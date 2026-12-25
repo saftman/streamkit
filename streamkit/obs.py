@@ -9,10 +9,13 @@ from typing import Optional
 
 def ws_url(host: str, port: int = 4455, tls: bool = False) -> str:
     """Build the obs-websocket URL for an OBS instance."""
-    if not host:
+    if not host or not host.strip():
         raise ValueError("host is empty")
     if not 1 <= port <= 65535:
         raise ValueError("invalid port")
+    host = host.strip()
+    if ":" in host and not (host.startswith("[") and host.endswith("]")):
+        host = f"[{host}]"
     return f"{'wss' if tls else 'ws'}://{host}:{port}"
 
 
@@ -42,12 +45,12 @@ def identify_payload(
             raise ValueError("event_subscriptions must not be negative")
         d["eventSubscriptions"] = event_subscriptions
     auth = hello.get("authentication")
-    if auth:
+    if auth is not None:
+        if not isinstance(auth, dict) or not auth.get("salt") or not auth.get("challenge"):
+            raise ValueError("hello authentication must contain salt and challenge")
         if not password:
             raise ValueError("hello requires authentication but no password was given")
-        salt = auth["salt"]
-        challenge = auth["challenge"]
-        d["authentication"] = auth_string(password, salt, challenge)
+        d["authentication"] = auth_string(password, str(auth["salt"]), str(auth["challenge"]))
     elif password:
         raise ValueError("password given but hello does not request authentication")
     return {"op": 1, "d": d}
