@@ -1,0 +1,29 @@
+name: Auto request review
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  request-reviewer:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request review from the maintainer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$AUTHOR" = "saftman" ]; then
+            echo "PR is from the maintainer; no review request needed."
+            exit 0
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/requested_reviewers" --jq '.users[].login' | grep -qx saftman; then
+            echo "saftman is already requested."
+            exit 0
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR/requested_reviewers" -f 'reviewers[]=saftman'

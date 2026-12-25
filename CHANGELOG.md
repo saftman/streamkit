@@ -7,6 +7,8 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 ### Added
 
 - `SECURITY.md` with private vulnerability reporting, a Dependabot config for GitHub Actions and pip, and project URLs and classifiers in `pyproject.toml`.
+- `.github/CODEOWNERS` and an `Auto request review` workflow that requests a review from `saftman` when a pull request from another person opens or reopens.
+- Branch protection on `main`: required CI checks must pass, and force pushes and branch deletion are blocked.
 
 ### Fixed
 
