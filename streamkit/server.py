@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -47,9 +48,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args(argv)
     if not WEB_DIR.is_dir():
-        print(f"error: dashboard assets not found at {WEB_DIR}")
+        print(f"error: dashboard assets not found at {WEB_DIR}", file=sys.stderr)
         return 1
-    server = create_server(args.host, args.port)
+    try:
+        server = create_server(args.host, args.port)
+    except (OSError, OverflowError, ValueError) as exc:
+        print(f"error: cannot start dashboard on {args.host}:{args.port}: {exc}", file=sys.stderr)
+        return 2
     host, port = server.server_address[:2]
     print(f"streamkit dashboard: http://{host}:{port}/", flush=True)
     try:
