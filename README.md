@@ -35,6 +35,7 @@ streamkit parse "srt://gw.example.com:6000?streamid=publish/live&latency=150"
 streamkit mask "rtmp://live.example.com/live/supersecretkey"
 streamkit presets 1080 60 --max-kbps 7500
 streamkit brb --text "Be right back" --image C:/overlays/brb.png --out brb.json
+printf '0 ok\n6 fail\n11 fail\n' | streamkit watchdog --drop-after 5
 ```
 
 ## Library examples

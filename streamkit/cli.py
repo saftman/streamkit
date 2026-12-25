@@ -4,13 +4,36 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from . import __version__
 from .ingest import mask_ingest, parse_ingest
 from .obs import brb_scene_collection
 from .presets import check_ceiling, recommend_preset
+from .watchdog import StreamWatchdog
+
+_OK_VALUES = {"ok", "1", "true"}
+_FAIL_VALUES = {"fail", "0", "false"}
+
+
+def _parse_heartbeat_line(line: str, lineno: int) -> Tuple[float, bool]:
+    parts = line.split()
+    if len(parts) != 2:
+        raise ValueError(f"line {lineno}: expected '<unix_seconds> <ok|fail>', got {line!r}")
+    try:
+        timestamp = float(parts[0])
+    except ValueError:
+        raise ValueError(f"line {lineno}: invalid timestamp {parts[0]!r}") from None
+    if not math.isfinite(timestamp):
+        raise ValueError(f"line {lineno}: invalid timestamp {parts[0]!r}")
+    status = parts[1].lower()
+    if status in _OK_VALUES:
+        return timestamp, True
+    if status in _FAIL_VALUES:
+        return timestamp, False
+    raise ValueError(f"line {lineno}: invalid status {parts[1]!r}")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,6 +60,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_dash = sub.add_parser("dashboard", help="serve the local web dashboard")
     p_dash.add_argument("--host", default="127.0.0.1")
     p_dash.add_argument("--port", type=int, default=8765)
+
+    p_watchdog = sub.add_parser("watchdog", help="read heartbeat lines from stdin and print BRB actions")
+    p_watchdog.add_argument("--drop-after", type=float, default=5.0, help="seconds down before show_brb")
+    p_watchdog.add_argument("--recover-after", type=float, default=3.0, help="seconds healthy before hide_brb")
     return parser
 
 
@@ -72,6 +99,16 @@ def main(argv: Optional[List[str]] = None) -> int:
                     handle.write(data + "\n")
             else:
                 print(data)
+        elif args.command == "watchdog":
+            dog = StreamWatchdog(drop_after_s=args.drop_after, recover_after_s=args.recover_after)
+            for lineno, raw in enumerate(sys.stdin, start=1):
+                stripped = raw.strip()
+                if not stripped:
+                    continue
+                now, ok = _parse_heartbeat_line(stripped, lineno)
+                action = dog.update(now, ok)
+                if action is not None:
+                    print(action)
     except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

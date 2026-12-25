@@ -173,9 +173,10 @@ class TestWatchdog(unittest.TestCase):
 
 
 class TestCli(unittest.TestCase):
-    def run_cli(self, *args):
+    def run_cli(self, *args, stdin=None):
         return subprocess.run(
             [sys.executable, "-m", "streamkit", *args],
+            input=stdin,
             capture_output=True,
             text=True,
             check=False,
@@ -195,6 +196,39 @@ class TestCli(unittest.TestCase):
         self.assertEqual(json.loads(res.stdout)["name"], "1080p60")
         self.assertEqual(len(json.loads(res.stdout)["warnings"]), 1)
         res = self.run_cli("parse", "not a url")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("error:", res.stderr)
+
+    def test_watchdog_drop_and_recover(self):
+        res = self.run_cli("watchdog", "--drop-after", "5", stdin="0 ok\n6 fail\n11 fail\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(res.stdout, "show_brb\n")
+
+        log = "\n0 true\n\n2 0\n5 false\n7 0\n9 1\n10 ok\n12 TRUE\n"
+        res = self.run_cli("watchdog", "--drop-after", "5", "--recover-after", "3", stdin=log)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(res.stdout, "show_brb\nhide_brb\n")
+
+    def test_watchdog_no_action_exits_quietly(self):
+        res = self.run_cli("watchdog", stdin="0 ok\n2 fail\n4 ok\n\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(res.stdout, "")
+
+    def test_watchdog_malformed_input_and_bad_flags(self):
+        bad_inputs = [
+            "only_one_field\n",
+            "0 ok extra\n",
+            "notanumber ok\n",
+            "nan ok\n",
+            "10 maybe\n",
+            "10 ok\n5 ok\n",
+        ]
+        for text in bad_inputs:
+            with self.subTest(stdin=text):
+                res = self.run_cli("watchdog", stdin=text)
+                self.assertEqual(res.returncode, 2)
+                self.assertIn("error:", res.stderr)
+        res = self.run_cli("watchdog", "--drop-after", "0", stdin="0 ok\n")
         self.assertEqual(res.returncode, 2)
         self.assertIn("error:", res.stderr)
 
