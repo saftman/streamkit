@@ -68,7 +68,7 @@ def parse_ingest(url: str) -> Ingest:
     host = parts.hostname
     if not host:
         raise ValueError("ingest URL has no host")
-    port = _parse_port(parts.port and str(parts.port) or "", scheme)
+    port = _parse_port("" if parts.port is None else str(parts.port), scheme)
 
     if scheme in ("rtmp", "rtmps"):
         target = parts.path.lstrip("/")
