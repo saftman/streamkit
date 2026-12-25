@@ -58,12 +58,17 @@ def brb_scene_collection(
     image_path: Optional[str] = None,
     live_scene: str = "Live",
     brb_scene: str = "BRB",
+    text_source_id: str = "text_gdiplus_v2",
 ) -> dict:
     """Build a minimal OBS scene collection with a Live and a BRB scene.
 
     The BRB scene contains a text source and, when ``image_path`` is given,
-    an image source. The returned dict can be saved as ``.json`` and imported
-    through OBS: Scene Collection -> Import.
+    an image source. OBS keeps a scene's items in ``settings.items``; the
+    returned dict uses that layout, so it can be saved as ``.json`` and
+    imported through OBS: Scene Collection -> Import.
+
+    ``text_source_id`` defaults to ``text_gdiplus_v2`` (OBS on Windows). On
+    macOS and Linux pass ``text_ft2_source_v2`` so OBS can load the text source.
     """
     if not text.strip() and not image_path:
         raise ValueError("BRB needs text or an image")
@@ -72,7 +77,7 @@ def brb_scene_collection(
     if text:
         sources.append({
             "name": "BRB Text",
-            "id": "text_gdiplus_v2",
+            "id": text_source_id,
             "settings": {"text": text, "font": {"face": "Arial", "size": 72}},
         })
         items.append({"name": "BRB Text", "sourceName": "BRB Text", "visible": True})
@@ -84,13 +89,23 @@ def brb_scene_collection(
         })
         items.append({"name": "BRB Image", "sourceName": "BRB Image", "visible": True})
 
+    for index, item in enumerate(items, start=1):
+        item["id"] = index
+        item["pos"] = {"x": 0.0, "y": 0.0}
+        item["scale"] = {"x": 1.0, "y": 1.0}
+        item["rot"] = 0.0
+
     return {
         "current_scene": live_scene,
         "current_program_scene": live_scene,
         "scene_order": [{"name": live_scene}, {"name": brb_scene}],
         "sources": [
-            {"name": live_scene, "id": "scene", "settings": {"id_counter": 1}},
-            {"name": brb_scene, "id": "scene", "settings": {"id_counter": 1}, "items": items},
+            {"name": live_scene, "id": "scene", "settings": {"id_counter": 1, "items": []}},
+            {
+                "name": brb_scene,
+                "id": "scene",
+                "settings": {"id_counter": len(items) + 1, "items": items},
+            },
             *sources,
         ],
     }

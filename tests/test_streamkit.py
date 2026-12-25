@@ -136,7 +136,7 @@ class TestObs(unittest.TestCase):
         names = [s["name"] for s in col["sources"]]
         self.assertEqual(names, ["Live", "BRB", "BRB Text", "BRB Image"])
         brb = col["sources"][1]
-        self.assertEqual([i["sourceName"] for i in brb["items"]], ["BRB Text", "BRB Image"])
+        self.assertEqual([i["sourceName"] for i in brb["settings"]["items"]], ["BRB Text", "BRB Image"])
         self.assertEqual(col["current_scene"], "Live")
 
     def test_brb_requires_content(self):
