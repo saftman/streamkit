@@ -16,6 +16,12 @@ jobs:
           # setup-python has no prebuilt Python 3.9 for the newest Ubuntu runner
           - python-version: "3.9"
             os: ubuntu-22.04
+          # The README and CLI examples cover Windows, and OBS source ids differ
+          # between Windows and macOS/Linux, so test on Windows too.
+          - os: windows-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.13"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
