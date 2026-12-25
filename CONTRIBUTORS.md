@@ -12,6 +12,7 @@ This list credits real, merged contributions. If your work was merged and you ar
 
 - [@moaedsamer](https://github.com/moaedsamer) — `streamkit watchdog` CLI subcommand ([#10](https://github.com/saftman/streamkit/pull/10)) and dashboard keyboard shortcuts with help dialog ([#15](https://github.com/saftman/streamkit/pull/15)).
 - [@aaqilmohamedkt](https://github.com/aaqilmohamedkt) — vertical (portrait) bitrate presets ([#16](https://github.com/saftman/streamkit/pull/16)), RTMP query-parameter masking ([#19](https://github.com/saftman/streamkit/pull/19)) and unit tests for the release tooling scripts ([#31](https://github.com/saftman/streamkit/pull/31)).
+- [@elmehdibajji45-lang](https://github.com/elmehdibajji45-lang) — CLI tests for `brb --out`, `brb --image`, blank text errors and error exit codes ([#11](https://github.com/saftman/streamkit/pull/11)).
 - [dependabot[bot]](https://github.com/apps/dependabot) — automated dependency updates for GitHub Actions and setuptools ([#12](https://github.com/saftman/streamkit/pull/12), [#13](https://github.com/saftman/streamkit/pull/13), [#14](https://github.com/saftman/streamkit/pull/14)).
 
 ## How contributions are credited
