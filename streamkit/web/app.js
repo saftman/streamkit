@@ -617,6 +617,46 @@
     drawChart();
   });
 
+  /* ---------- Backend status (real local API) ---------- */
+
+  async function refreshBackendStatus() {
+    const el = $("#api-status");
+    if (!el) return;
+    el.className = "api-status";
+    el.textContent = "API: checking…";
+    try {
+      const [healthRes, serversRes] = await Promise.all([
+        fetch("/api/health", { headers: { "Accept": "application/json" } }),
+        fetch("/api/servers", { headers: { "Accept": "application/json" } }),
+      ]);
+      if (!healthRes.ok || !serversRes.ok) {
+        const status = healthRes.ok ? serversRes.status : healthRes.status;
+        const err = new Error("HTTP " + status);
+        err.status = status;
+        throw err;
+      }
+      const health = await healthRes.json();
+      const servers = await serversRes.json();
+      const count = Array.isArray(servers.servers) ? servers.servers.length : 0;
+      const version = health && health.version ? String(health.version) : "unknown";
+      el.classList.add("ok");
+      el.textContent = "API: connected · v" + version + " · " + count + " server" + (count === 1 ? "" : "s");
+      el.title = "Local backend connected (real /api/health response)";
+    } catch (err) {
+      el.classList.add("err");
+      if (location.protocol === "file:") {
+        el.textContent = "API: unavailable (open via streamkit dashboard)";
+        el.title = "Open this page via `python -m streamkit dashboard` to use local API endpoints.";
+      } else if (err && err.status === 404) {
+        el.textContent = "API: not available";
+        el.title = "Local dashboard is running, but /api/health is not available in this build.";
+      } else {
+        el.textContent = "API: disconnected";
+        el.title = "Could not reach local API endpoints.";
+      }
+    }
+  }
+
   /* ---------- Boot ---------- */
 
   $("#target-select").value = state.target;
@@ -625,4 +665,6 @@
   resizeCanvas();
   drawChart();
   window.setInterval(sampleOnce, 1000);
+  refreshBackendStatus();
+  window.setInterval(refreshBackendStatus, 15000);
 })();
