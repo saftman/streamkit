@@ -170,7 +170,13 @@ class TestWatchdog(unittest.TestCase):
         with self.assertRaises(ValueError):
             w.update(4, True)
         with self.assertRaises(ValueError):
-            StreamWatchdog(drop_after_s=0)
+            w.update(float("nan"), True)
+        for bad in (0, -1, float("nan"), float("inf")):
+            with self.subTest(delay=bad):
+                with self.assertRaises(ValueError):
+                    StreamWatchdog(drop_after_s=bad)
+                with self.assertRaises(ValueError):
+                    StreamWatchdog(recover_after_s=bad)
 
 
 class TestCli(unittest.TestCase):
@@ -229,9 +235,12 @@ class TestCli(unittest.TestCase):
                 res = self.run_cli("watchdog", stdin=text)
                 self.assertEqual(res.returncode, 2)
                 self.assertIn("error:", res.stderr)
-        res = self.run_cli("watchdog", "--drop-after", "0", stdin="0 ok\n")
-        self.assertEqual(res.returncode, 2)
-        self.assertIn("error:", res.stderr)
+        for flag in ("--drop-after", "--recover-after"):
+            for value in ("0", "-1", "nan", "inf"):
+                with self.subTest(flag=flag, value=value):
+                    res = self.run_cli("watchdog", flag, value, stdin="0 ok\n")
+                    self.assertEqual(res.returncode, 2)
+                    self.assertIn("error:", res.stderr)
 
 
 class TestDashboard(unittest.TestCase):

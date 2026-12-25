@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 
@@ -16,6 +17,8 @@ class StreamWatchdog:
     """
 
     def __init__(self, drop_after_s: float = 5.0, recover_after_s: float = 3.0) -> None:
+        if not (math.isfinite(drop_after_s) and math.isfinite(recover_after_s)):
+            raise ValueError("delays must be finite numbers")
         if drop_after_s <= 0 or recover_after_s <= 0:
             raise ValueError("delays must be positive")
         self.drop_after_s = float(drop_after_s)
@@ -27,6 +30,8 @@ class StreamWatchdog:
         self._last_now: Optional[float] = None
 
     def update(self, now: float, ok: bool) -> Optional[str]:
+        if not math.isfinite(now):
+            raise ValueError("timestamp must be a finite number")
         if self._last_now is not None and now < self._last_now:
             raise ValueError("timestamps must not go backwards")
         self._last_now = now

@@ -12,6 +12,7 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ### Fixed
 
+- `StreamWatchdog` rejects non-finite (`nan`, `inf`) delays and timestamps with `ValueError`, so `streamkit watchdog --drop-after nan` exits with code 2 instead of running a watchdog that never triggers.
 - Built packages (wheel) now include `streamkit/web/*`, so `streamkit dashboard` works after a normal `pip install .`.
 - `POST /api/shutdown` requires the `X-Streamkit-Action: shutdown` header, so another website cannot stop the local server with a cross-origin request.
 - README: corrected the `StreamWatchdog` example (one `update` call cannot return `show_brb`), added install-from-clone steps and direct links to good first issues.
