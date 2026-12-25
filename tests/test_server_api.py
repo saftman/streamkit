@@ -86,6 +86,25 @@ class ServerApiTests(unittest.TestCase):
 
                 status, payload = self.request_json(
                     base + f"/api/servers/{server_id}",
+                    method="PUT",
+                    body={"name": "OBS Main", "port": 4456},
+                    headers={"X-Streamkit-Action": "servers:write"},
+                )
+                self.assertEqual(status, 200)
+                self.assertEqual(payload["name"], "OBS Main")
+                self.assertEqual(payload["port"], 4456)
+                self.assertEqual(payload["host"], "127.0.0.1")
+
+                status, payload = self.request_json(
+                    base + f"/api/servers/{server_id}",
+                    method="PUT",
+                    body={"port": 70000},
+                    headers={"X-Streamkit-Action": "servers:write"},
+                )
+                self.assertEqual(status, 400)
+
+                status, payload = self.request_json(
+                    base + f"/api/servers/{server_id}",
                     method="DELETE",
                     headers={"X-Streamkit-Action": "servers:write"},
                 )

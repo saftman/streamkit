@@ -98,6 +98,30 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             return
         self.send_error(404)
 
+    def do_PUT(self) -> None:  # noqa: N802 (stdlib naming)
+        path = urlsplit(self.path).path
+        if path.startswith("/api/servers/"):
+            if not self._require_action_header("servers:write"):
+                return
+            server_id = path.removeprefix("/api/servers/").strip("/")
+            if not server_id:
+                self._send_json(400, {"error": "server id is required"})
+                return
+            try:
+                payload = self._read_json_body()
+                if not isinstance(payload, dict):
+                    raise ValueError("JSON body must be an object")
+                updated = self.registry.update(server_id, payload)
+            except KeyError:
+                self._send_json(404, {"error": "server not found"})
+                return
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            self._send_json(200, updated)
+            return
+        self.send_error(404)
+
     def do_DELETE(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
         if path.startswith("/api/servers/"):
