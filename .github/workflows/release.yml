@@ -1,0 +1,268 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build (for example v0.1.0-alpha)"
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify source and tests
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      notes_file: ${{ steps.meta.outputs.notes_file }}
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Check tag, version and release notes
+        id: meta
+        run: python scripts/release/release_meta.py "$RELEASE_TAG" | tee -a "$GITHUB_OUTPUT"
+      - name: Record release commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Verify tag commit is on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "error: $RELEASE_TAG does not point to a commit on main" >&2
+            exit 1
+          fi
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Build source distributions
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet --disable-pip-version-check build
+          python -m build --outdir release-src
+          python - <<'PY'
+          import glob
+          import tarfile
+          import zipfile
+
+          wheel = glob.glob("release-src/*.whl")[0]
+          sdist = glob.glob("release-src/*.tar.gz")[0]
+          wheel_names = set(zipfile.ZipFile(wheel).namelist())
+          sdist_names = set(tarfile.open(sdist).getnames())
+          for name in ("streamkit/web/index.html", "streamkit/web/app.js", "streamkit/web/styles.css"):
+              assert name in wheel_names, f"{name} missing from {wheel}"
+              assert any(n.endswith("/" + name) for n in sdist_names), f"{name} missing from {sdist}"
+          print("source archives contain dashboard assets:", wheel, sdist)
+          PY
+          python -m venv wheel-venv
+          wheel-venv/bin/python -m pip install --quiet --disable-pip-version-check release-src/*.whl
+          wheel-venv/bin/streamkit --version
+      - name: Upload source distributions
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-dist
+          path: release-src/*
+          if-no-files-found: error
+          retention-days: 7
+
+  build-windows:
+    name: Build Windows binary
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install PyInstaller
+        run: python -m pip install --quiet --disable-pip-version-check "pyinstaller==6.22.3"
+      - name: Build executable
+        run: python -m PyInstaller --clean --noconfirm --distpath dist --workpath build/pyinstaller scripts/release/streamkit.spec
+      - name: Smoke-test executable
+        run: python scripts/release/smoke_test.py dist/streamkit.exe
+      - name: Create portable archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          PLATFORM="windows-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}"
+          python scripts/release/make_portable.py --binary dist/streamkit.exe --tag "$RELEASE_TAG" --platform "$PLATFORM" --out dist
+          cp dist/streamkit.exe "dist/streamkit-${RELEASE_TAG}-${PLATFORM}.exe"
+          ls -la dist
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-artifacts
+          path: |
+            dist/streamkit-v*-windows-*.exe
+            dist/streamkit-v*-windows-*-portable.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  build-linux:
+    name: Build Linux binary
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install PyInstaller
+        run: python -m pip install --quiet --disable-pip-version-check "pyinstaller==6.22.3"
+      - name: Build executable
+        run: python -m PyInstaller --clean --noconfirm --distpath dist --workpath build/pyinstaller scripts/release/streamkit.spec
+      - name: Smoke-test executable
+        run: python scripts/release/smoke_test.py dist/streamkit
+      - name: Create portable archive
+        run: |
+          set -euo pipefail
+          PLATFORM="linux-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}"
+          python scripts/release/make_portable.py --binary dist/streamkit --tag "$RELEASE_TAG" --platform "$PLATFORM" --out dist
+          mv dist/streamkit "dist/streamkit-${RELEASE_TAG}-${PLATFORM}"
+          ls -la dist
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-artifacts
+          path: dist/streamkit-v*-linux-*
+          if-no-files-found: error
+          retention-days: 7
+
+  build-macos:
+    name: Build macOS binary
+    needs: verify
+    runs-on: macos-latest
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install PyInstaller
+        run: python -m pip install --quiet --disable-pip-version-check "pyinstaller==6.22.3"
+      - name: Build executable
+        run: python -m PyInstaller --clean --noconfirm --distpath dist --workpath build/pyinstaller scripts/release/streamkit.spec
+      - name: Smoke-test executable
+        run: python scripts/release/smoke_test.py dist/streamkit
+      - name: Create portable archive
+        run: |
+          set -euo pipefail
+          PLATFORM="macos-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}"
+          python scripts/release/make_portable.py --binary dist/streamkit --tag "$RELEASE_TAG" --platform "$PLATFORM" --out dist
+          mv dist/streamkit "dist/streamkit-${RELEASE_TAG}-${PLATFORM}"
+          ls -la dist
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-artifacts
+          path: dist/streamkit-v*-macos-*
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Create draft prerelease
+    needs: [verify, build-windows, build-linux, build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Generate SHA256 checksums
+        run: |
+          set -euo pipefail
+          cd release-assets
+          FILES=$(find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' | sort)
+          COUNT=$(printf '%s\n' "$FILES" | grep -c . || true)
+          if [ "$COUNT" -lt 8 ]; then
+            echo "error: expected at least 8 release files, found $COUNT" >&2
+            ls -la
+            exit 1
+          fi
+          printf '%s\n' "$FILES" | xargs sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ env.RELEASE_TAG }}
+          NOTES_FILE: ${{ needs.verify.outputs.notes_file }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+          TITLE: StreamKit ${{ env.RELEASE_TAG }}
+        run: |
+          set -euo pipefail
+          test -f "$NOTES_FILE"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            IS_DRAFT=$(gh release view "$TAG" --json isDraft --jq .isDraft)
+            if [ "$IS_DRAFT" != "true" ]; then
+              echo "error: release $TAG is already published; refusing to change it." >&2
+              exit 1
+            fi
+            gh release upload "$TAG" release-assets/* --clobber
+            EDIT_ARGS=(--title "$TITLE" --notes-file "$NOTES_FILE")
+            if [ "$PRERELEASE" = "true" ]; then
+              EDIT_ARGS+=(--prerelease)
+            fi
+            gh release edit "$TAG" "${EDIT_ARGS[@]}"
+          else
+            EXTRA=()
+            if [ "$PRERELEASE" = "true" ]; then
+              EXTRA+=(--prerelease)
+            fi
+            gh release create "$TAG" release-assets/* \
+              --draft \
+              --target "$COMMIT" \
+              --title "$TITLE" \
+              --notes-file "$NOTES_FILE" \
+              "${EXTRA[@]}"
+          fi
+      - name: Confirm draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ env.RELEASE_TAG }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json tagName,isDraft,isPrerelease,url,assets \
+            --jq '"- tag: `" + .tagName + "`\n- draft: `" + (.isDraft|tostring) + "`\n- prerelease: `" + (.isPrerelease|tostring) + "`\n- url: " + .url + "\n- assets: " + ([.assets[].name] | join(", "))' | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "true" ]; then
+            echo "error: release $TAG is not a draft" >&2
+            exit 1
+          fi

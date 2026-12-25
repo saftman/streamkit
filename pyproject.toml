@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "streamkit"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Offline helpers and a local web dashboard for IRL streaming and OBS: RTMP/SRT/SRTLA ingest parsing, secret masking, bitrate presets, BRB scene collections and a stream-drop watchdog"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -39,6 +39,9 @@ streamkit = "streamkit.cli:main"
 
 [tool.setuptools]
 packages = ["streamkit"]
+
+[tool.setuptools.dynamic]
+version = {attr = "streamkit.__version__"}
 
 [tool.setuptools.package-data]
 streamkit = ["web/*.html", "web/*.css", "web/*.js"]
