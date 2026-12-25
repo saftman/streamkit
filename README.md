@@ -182,6 +182,7 @@ Thank you to everyone who contributed to StreamKit. The full list is in [CONTRIB
 - [@saftman](https://github.com/saftman) — maintainer: toolkit, dashboard, obs-websocket helpers, watchdog, CI, docs, security policy and release pipeline.
 - [@moaedsamer](https://github.com/moaedsamer) — `streamkit watchdog` CLI (#10) and dashboard keyboard shortcuts with help dialog (#15).
 - [@aaqilmohamedkt](https://github.com/aaqilmohamedkt) — portrait bitrate presets (#16), RTMP query-parameter masking (#19) and unit tests for the release tooling (#31).
+- [@elmehdibajji45-lang](https://github.com/elmehdibajji45-lang) — CLI tests for `brb --out`, `brb --image` and error exit codes (#11).
 - dependabot[bot] — automated GitHub Actions and setuptools dependency updates (#12, #13, #14).
 
 ## License
