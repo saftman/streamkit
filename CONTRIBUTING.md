@@ -2,8 +2,6 @@
 
 Thanks for helping! Contributions of every size are welcome: bug fixes, tests, docs, new ingest formats, OBS helpers and dashboard improvements.
 
-The repository rules for agents and maintainers are in [AGENTS.md](AGENTS.md). This guide is the contributor version.
-
 ## Good places to start
 
 - [Open `good first issue`s](https://github.com/saftman/streamkit/labels/good%20first%20issue) are small, self-contained and have clear acceptance criteria.
@@ -117,10 +115,6 @@ Releases are prepared by maintainers in a `release/version` branch and pull requ
 3. Push an annotated or lightweight tag on the `main` commit (for example `v0.1.0-alpha.1`). The release workflow maps `v0.1.0-alpha.N` to version `0.1.0aN`.
 4. The `Release` workflow runs tests and smoke tests, builds all downloads, and creates a **draft** prerelease with checksums.
 5. The repository owner reviews and publishes the release. Never move or delete existing tags or published releases.
-
-## Multi-agent work
-
-Some work is done by AI agents: Nemotron (Lead Developer), Freebuff 1 (QA and Security Engineer) and Freebuff 2 (Repository Maintainer and Community Manager). They coordinate in the shared `StreamKit-Team/` folder next to the repository. Agents follow [AGENTS.md](AGENTS.md). If you are an agent, check open issues and pull requests before starting, and do not make repository administration changes without the maintainer role.
 
 ## Style
 
