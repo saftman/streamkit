@@ -68,7 +68,8 @@ def parse_ingest(url: str) -> Ingest:
     host = parts.hostname
     if not host:
         raise ValueError("ingest URL has no host")
-    port = _parse_port(parts.port and str(parts.port) or "", scheme)
+    raw_port = "" if parts.port is None else str(parts.port)
+    port = _parse_port(raw_port, scheme)
 
     if scheme in ("rtmp", "rtmps"):
         target = parts.path.lstrip("/")
@@ -129,10 +130,11 @@ def _masked_query(query: str) -> str:
 def mask_ingest(url: str) -> str:
     """Return a log-safe copy of an ingest URL with keys masked.
 
-    RTMP(S): the path after the first segment (the stream key) is masked.
-    SRT/SRTLA: values of ``streamid``, ``passphrase``, ``key`` and ``token``
-    query parameters are masked. URL credentials (``user:password@``) are
-    masked for every scheme. Everything else is kept as written.
+    RTMP(S): the path after the first segment (the stream key) is masked,
+    and the query string is kept like for SRT.
+    For every scheme, values of ``streamid``, ``passphrase``, ``key`` and
+    ``token`` query parameters are masked. URL credentials
+    (``user:password@``) are masked too. Everything else is kept as written.
     """
     ingest = parse_ingest(url)
     parts = urlsplit(url.strip())
