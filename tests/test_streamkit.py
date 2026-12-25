@@ -3,6 +3,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import tempfile
 import threading
 import unittest
 import urllib.error
@@ -241,6 +242,27 @@ class TestCli(unittest.TestCase):
                     res = self.run_cli("watchdog", flag, value, stdin="0 ok\n")
                     self.assertEqual(res.returncode, 2)
                     self.assertIn("error:", res.stderr)
+
+    def test_brb_out_and_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out_path = Path(tmp) / "brb.json"
+            res = self.run_cli("brb", "--text", "BRB", "--out", str(out_path))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertEqual(res.stdout, "")
+            self.assertTrue(out_path.is_file())
+            data = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertIsInstance(data, dict)
+
+        bad = self.run_cli("brb", "--text", "  ")
+        self.assertEqual(bad.returncode, 2)
+        self.assertIn("error:", bad.stderr)
+
+        img = self.run_cli("brb", "--text", "BRB", "--image", "overlay.png")
+        self.assertEqual(img.returncode, 0, img.stderr)
+        payload = json.loads(img.stdout)
+        sources = {s["name"]: s for s in payload.get("sources", [])}
+        self.assertIn("BRB Image", sources)
+        self.assertEqual(sources["BRB Image"]["settings"]["file"], "overlay.png")
 
 
 class TestDashboard(unittest.TestCase):
