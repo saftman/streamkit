@@ -44,4 +44,4 @@ packages = ["streamkit"]
 version = {attr = "streamkit.__version__"}
 
 [tool.setuptools.package-data]
-streamkit = ["web/*.html", "web/*.css", "web/*.js"]
+streamkit = ["web/*.html", "web/*.css", "web/*.js", "web/*.svg", "web/*.ico"]

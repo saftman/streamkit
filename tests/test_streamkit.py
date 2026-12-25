@@ -246,9 +246,11 @@ class TestCli(unittest.TestCase):
 class TestDashboard(unittest.TestCase):
     def test_web_assets_exist(self):
         web = Path(obs.__file__).resolve().parent / "web"
-        for name in ("index.html", "styles.css", "app.js"):
+        for name in ("index.html", "styles.css", "app.js", "favicon.svg", "favicon.ico"):
             self.assertTrue((web / name).is_file(), name)
         html = (web / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="favicon.svg"', html)
+        self.assertIn('href="favicon.ico"', html)
         for marker in (
             "card-stream",
             "card-ingests",

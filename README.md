@@ -1,5 +1,9 @@
 # streamkit
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/saftman/streamkit/main/assets/streamkit-256.png" width="96" height="96" alt="StreamKit logo">
+</p>
+
 [![Latest release](https://img.shields.io/github/v/release/saftman/streamkit?include_prereleases&label=release)](https://github.com/saftman/streamkit/releases)
 [![CI](https://github.com/saftman/streamkit/actions/workflows/ci.yml/badge.svg)](https://github.com/saftman/streamkit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -10,7 +14,7 @@ Offline helpers and a local web dashboard for IRL streaming and OBS workflows, w
 
 `streamkit` is an open-source toolkit for people who stream from a phone or backpack rig through RTMP, SRT or SRTLA ingest and switch scenes in OBS. It does not connect to any cloud service: every function is local, deterministic and easy to test.
 
-**Current status:** `v0.1.0-alpha` — first public preview. The CLI tools and library helpers are ready to use. The dashboard is a local control-panel prototype and does **not** control OBS or an encoder yet. See [Known limitations](#known-limitations).
+**Current status:** `v0.1.0-alpha` — first public preview. The CLI tools and library helpers are ready to use. The dashboard is a local control-panel prototype and does **not** control OBS or an encoder yet. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
 
 ## Download
 
@@ -161,7 +165,7 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 
 Contributions are very welcome, also from first-time contributors!
 
-**Start here:** [open good first issues](https://github.com/saftman/streamkit/labels/good%20first%20issue) &middot; [help wanted](https://github.com/saftman/streamkit/labels/help%20wanted) &middot; [CHANGELOG](CHANGELOG.md) &middot; [release notes](docs/releases/v0.1.0-alpha.md)
+**Start here:** [open good first issues](https://github.com/saftman/streamkit/labels/good%20first%20issue) &middot; [help wanted](https://github.com/saftman/streamkit/labels/help%20wanted) &middot; [roadmap](ROADMAP.md) &middot; [contributors](CONTRIBUTORS.md) &middot; [CHANGELOG](CHANGELOG.md) &middot; [release notes](docs/releases/v0.1.0-alpha.md)
 
 - Issues labelled **`good first issue`** are small, self-contained and have clear acceptance criteria.
 - Issues labelled **`help wanted`** are bigger features with maintainer feedback.
@@ -173,11 +177,11 @@ No third-party runtime dependencies, no build step, no cloud account: a good pla
 
 ## Contributors
 
-Thank you to everyone who contributed to StreamKit:
+Thank you to everyone who contributed to StreamKit. The full list is in [CONTRIBUTORS.md](CONTRIBUTORS.md); highlights:
 
 - [@saftman](https://github.com/saftman) — maintainer: toolkit, dashboard, obs-websocket helpers, watchdog, CI, docs, security policy and release pipeline.
 - [@moaedsamer](https://github.com/moaedsamer) — `streamkit watchdog` CLI (#10) and dashboard keyboard shortcuts with help dialog (#15).
-- [@aaqilmohamedkt](https://github.com/aaqilmohamedkt) — portrait bitrate presets (#16) and RTMP query-parameter masking (#19).
+- [@aaqilmohamedkt](https://github.com/aaqilmohamedkt) — portrait bitrate presets (#16), RTMP query-parameter masking (#19) and unit tests for the release tooling (#31).
 - dependabot[bot] — automated GitHub Actions and setuptools dependency updates (#12, #13, #14).
 
 ## License
