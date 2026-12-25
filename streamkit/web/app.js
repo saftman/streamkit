@@ -282,6 +282,90 @@
     $("#hamburger").setAttribute("aria-expanded", "false");
   }
 
+  /* ---------- Keyboard shortcuts & help dialog ---------- */
+
+  function isEditableTarget(target) {
+    if (!target || typeof target !== "object") return false;
+    const tag = target.tagName ? target.tagName.toUpperCase() : "";
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return true;
+    return Boolean(target.isContentEditable);
+  }
+
+  function isShortcutsOpen() {
+    const dialog = $("#shortcuts-dialog");
+    return Boolean(dialog && !dialog.hidden);
+  }
+
+  function openShortcutsDialog() {
+    const dialog = $("#shortcuts-dialog");
+    const button = $("#shortcuts-btn");
+    if (!dialog) return;
+    closeMenu();
+    dialog.hidden = false;
+    if (button) button.setAttribute("aria-expanded", "true");
+    const closeBtn = $("#shortcuts-close");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeShortcutsDialog() {
+    const dialog = $("#shortcuts-dialog");
+    const button = $("#shortcuts-btn");
+    if (!dialog || dialog.hidden) return;
+    const restoreFocus = dialog.contains(document.activeElement);
+    dialog.hidden = true;
+    if (button) {
+      button.setAttribute("aria-expanded", "false");
+      if (restoreFocus) button.focus();
+    }
+  }
+
+  function toggleShortcutsDialog() {
+    if (isShortcutsOpen()) closeShortcutsDialog();
+    else openShortcutsDialog();
+  }
+
+  function handleShortcutKeydown(event) {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (isEditableTarget(event.target)) return;
+
+    const key = event.key;
+    if (key === "Escape") {
+      if (isShortcutsOpen() || $("#nav").classList.contains("open")) {
+        event.preventDefault();
+        closeShortcutsDialog();
+        closeMenu();
+      }
+      return;
+    }
+    if (key === "?") {
+      event.preventDefault();
+      toggleShortcutsDialog();
+      return;
+    }
+    if (/^[1-5]$/.test(key)) {
+      const scene = SCENES[Number(key) - 1];
+      if (!scene) return;
+      event.preventDefault();
+      state.scene = scene.id;
+      saveState();
+      renderDashboard();
+      return;
+    }
+    const lower = key.toLowerCase();
+    if (lower === "m") {
+      event.preventDefault();
+      state.ingests[0].muted = !state.ingests[0].muted;
+      saveState();
+      renderDashboard();
+    } else if (lower === "g") {
+      event.preventDefault();
+      showPage("dashboard");
+    } else if (lower === "k") {
+      event.preventDefault();
+      showPage("keys");
+    }
+  }
+
   /* ---------- Bitrate chart ---------- */
 
   const canvas = $("#bitrate-chart");
@@ -505,6 +589,13 @@
     const open = nav.classList.toggle("open");
     $("#hamburger").setAttribute("aria-expanded", String(open));
   });
+
+  $("#shortcuts-btn").addEventListener("click", toggleShortcutsDialog);
+  $("#shortcuts-close").addEventListener("click", closeShortcutsDialog);
+  $("#shortcuts-dialog").addEventListener("click", (event) => {
+    if (event.target === event.currentTarget) closeShortcutsDialog();
+  });
+  document.addEventListener("keydown", handleShortcutKeydown);
 
   $("#shutdown-btn").addEventListener("click", async () => {
     const button = $("#shutdown-btn");

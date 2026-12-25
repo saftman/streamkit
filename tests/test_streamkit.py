@@ -206,9 +206,22 @@ class TestDashboard(unittest.TestCase):
         for name in ("index.html", "styles.css", "app.js"):
             self.assertTrue((web / name).is_file(), name)
         html = (web / "index.html").read_text(encoding="utf-8")
-        for marker in ("card-stream", "card-ingests", "card-scene", "card-preview", "card-bitrate", "page-keys"):
+        for marker in (
+            "card-stream",
+            "card-ingests",
+            "card-scene",
+            "card-preview",
+            "card-bitrate",
+            "page-keys",
+            "shortcuts-btn",
+            "shortcuts-dialog",
+            "shortcuts-close",
+        ):
             self.assertIn(marker, html)
         self.assertNotIn("irltoolkit", html.lower())
+        js = (web / "app.js").read_text(encoding="utf-8")
+        for token in ("handleShortcutKeydown", "isEditableTarget", "shortcuts-dialog", 'key === "?"'):
+            self.assertIn(token, js)
 
     def test_server_serves_dashboard_and_shutdown(self):
         from streamkit.server import WEB_DIR, create_server

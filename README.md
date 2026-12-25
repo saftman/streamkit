@@ -11,7 +11,7 @@ Offline helpers and a local web dashboard for IRL streaming and OBS workflows, w
 
 ## Features
 
-- **Web dashboard** (`streamkit dashboard`): a dark control panel with Stream start/stop, three Ingest rows (Mute/Unmute/Fix), Scene buttons, Ingest Preview, a 60-second bitrate chart, a Stream Keys page with Show/Copy, and status pills. Responsive for desktop and phone. State is stored in the browser (`localStorage`); no account or cloud connection is needed.
+- **Web dashboard** (`streamkit dashboard`): a dark control panel with Stream start/stop, three Ingest rows (Mute/Unmute/Fix), Scene buttons, Ingest Preview, a 60-second bitrate chart, a Stream Keys page with Show/Copy, and status pills. Responsive for desktop and phone, with keyboard shortcuts (`1`–`5` scenes, `m` mute, `g`/`k` pages, `?` help, `Esc` close). State is stored in the browser (`localStorage`); no account or cloud connection is needed.
 - **Ingest URL parsing** for `rtmp://`, `rtmps://`, `srt://` and `srtla://` with default ports (1935, 443, 6000, 5000), SRT `mode`/`latency`/`streamid` support and clear `ValueError` messages.
 - **Log-safe masking** of stream keys, SRT `streamid` and `passphrase` values, so you can paste URLs into logs, issues or chat without leaking secrets.
 - **Bitrate presets** from 720p30 to 2160p60 with audio included and ingest-ceiling warnings that keep 10% headroom.
