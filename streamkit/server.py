@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hmac
 import json
+import os
+import queue
+import ssl
 import sys
 import threading
 import time
@@ -17,6 +21,7 @@ from .alerts import AlertStore, AlertStoreError
 from .health import get_health
 from .obs_probe import probe_obs
 from .servers import ServerRegistry
+from .state import DashboardState, StateConflict, StateError, StateStoreError
 from .setup import (
     SetupConfig,
     SetupStore,
@@ -30,6 +35,28 @@ from .setup import (
 )
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+class DashboardHTTPServer(ThreadingHTTPServer):
+    """Threading HTTP server that closes dashboard state and SSE clients cleanly."""
+
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.state_service: Optional[DashboardState] = None
+        self.auth_token: Optional[str] = None
+
+    def server_close(self) -> None:
+        state = getattr(self, "state_service", None)
+        if state is not None:
+            try:
+                state.close()
+            except Exception:
+                pass
+        super().server_close()
 
 
 class DashboardHandler(SimpleHTTPRequestHandler):
@@ -56,11 +83,100 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValueError(f"invalid JSON body: {exc}") from exc
 
+    def end_headers(self) -> None:  # noqa: N802 (stdlib naming)
+        path = urlsplit(self.path).path
+        if path == "/" or path.endswith((".html", ".js", ".css", ".svg", ".ico")):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def _require_action_header(self, expected: str) -> bool:
         if self.headers.get("X-Streamkit-Action") != expected:
             self._send_json(403, {"error": "Missing or invalid X-Streamkit-Action header"})
             return False
         return True
+
+    def _authorized(self) -> bool:
+        token = getattr(self.server, "auth_token", None)
+        if not token:
+            return True
+        header = self.headers.get("Authorization", "")
+        supplied = header[7:].strip() if header.startswith("Bearer ") else self.headers.get("X-Streamkit-Token", "")
+        return hmac.compare_digest(supplied.encode("utf-8"), str(token).encode("utf-8"))
+
+    def _require_auth(self) -> bool:
+        if self._authorized():
+            return True
+        body = json.dumps({"error": "Authentication required", "auth_required": True}).encode("utf-8")
+        self.send_response(401)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("WWW-Authenticate", 'Bearer realm="streamkit"')
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        return False
+
+    @property
+    def state_service(self) -> DashboardState:
+        state = getattr(self.server, "state_service", None)
+        if state is None:
+            state = DashboardState(
+                registry=self.registry,
+                alert_store=self.alert_store,
+                setup_store=self.setup_store,
+                state_path=getattr(self.server, "state_path", None),
+            )
+            self.server.state_service = state  # type: ignore[attr-defined]
+        return state
+
+    def _write_sse(self, event: str, payload: Any, event_id: Optional[int] = None) -> None:
+        lines: List[str] = []
+        if event_id is not None:
+            lines.append(f"id: {event_id}")
+        lines.append(f"event: {event}")
+        encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        lines.append(f"data: {encoded}")
+        self.wfile.write(("\n".join(lines) + "\n\n").encode("utf-8"))
+        self.wfile.flush()
+
+    def _handle_events(self) -> None:
+        state = self.state_service
+        query = parse_qs(urlsplit(self.path).query)
+        raw_since = self.headers.get("Last-Event-ID") or query.get("since", [""])[-1]
+        since: Optional[int] = None
+        if raw_since.strip().isdigit():
+            since = int(raw_since.strip())
+        try:
+            initial, subscriber = state.subscribe(since)
+        except Exception as exc:
+            self._send_json(500, {"error": f"cannot subscribe to state events: {exc}"})
+            return
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, no-transform")
+        self.send_header("Connection", "close")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()
+        try:
+            self.wfile.write(b"retry: 2000\n\n")
+            self.wfile.flush()
+            for event, payload, event_id in initial:
+                self._write_sse(event, payload, event_id)
+            while not state.closed:
+                try:
+                    item = subscriber.get(timeout=state.heartbeat_seconds)
+                except queue.Empty:
+                    self._write_sse("heartbeat", {"revision": state.revision, "at": time.time()})
+                    continue
+                if item is None:
+                    break
+                event = item.get("event", "state")
+                self._write_sse(event, item.get("data"), item.get("revision"))
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+            pass
+        finally:
+            state.unsubscribe(subscriber)
 
     @property
     def registry(self) -> ServerRegistry:
@@ -90,6 +206,17 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
+        if path.startswith("/api/") and not self._require_auth():
+            return
+        if path == "/api/state":
+            try:
+                self._send_json(200, self.state_service.snapshot())
+            except StateStoreError as exc:
+                self._send_json(500, {"error": str(exc)})
+            return
+        if path == "/api/events":
+            self._handle_events()
+            return
         if path == "/api/health":
             self._send_json(200, get_health())
             return
@@ -169,6 +296,35 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
+        if path.startswith("/api/") and not self._require_auth():
+            return
+        if path == "/api/state/command":
+            if not self._require_action_header("state:write"):
+                return
+            try:
+                payload = self._read_json_body()
+                if not isinstance(payload, dict):
+                    raise ValueError("JSON body must be an object")
+                result = self.state_service.apply_command(payload)
+            except StateConflict as exc:
+                self._send_json(
+                    409,
+                    {
+                        "error": str(exc),
+                        "conflict": True,
+                        "current_revision": exc.current_revision,
+                        "state": exc.state,
+                    },
+                )
+                return
+            except StateStoreError as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
+            except (StateError, ValueError) as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            self._send_json(200, result)
+            return
         if path == "/api/shutdown":
             # Require a custom header so another website cannot stop the server
             # with a cross-origin form or fetch (which cannot add this header).
@@ -188,6 +344,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc)})
                 return
+            self.state_service.external_update("servers.updated", f"Server added: {created.get('name', created.get('id', 'server'))}.")
             self._send_json(201, created)
             return
         if path == "/api/alerts/ack":
@@ -207,6 +364,8 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                     if "id" in payload:
                         raise ValueError("use either id or all, not both")
                     changed = self.alert_store.acknowledge_all()
+                    if changed:
+                        self.state_service.external_update("alerts.acknowledged", f"Acknowledged {changed} alert(s).")
                     self._send_json(
                         200,
                         {
@@ -229,6 +388,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             if record is None:
                 self._send_json(404, {"error": "alert not found"})
                 return
+            self.state_service.external_update("alerts.acknowledged", f"Alert acknowledged: {record.get('type', 'alert')}.")
             self._send_json(
                 200,
                 {
@@ -256,6 +416,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 base = existing or SetupConfig()
                 updated = apply_setup_update(base, payload)
                 self.setup_store.save(updated)
+                self.state_service.external_update("setup.saved", "Setup settings saved.")
                 self._send_json(200, public_setup_payload(updated, configured=True))
                 return
             if action == "verify":
@@ -267,6 +428,12 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 updated = config.with_verification(report["status"] == "ok", time.time())
                 if updated != config:
                     self.setup_store.save(updated)
+                message = (
+                    "Setup verification passed."
+                    if report["status"] == "ok"
+                    else f"Setup verification finished with status {report['status']}."
+                )
+                self.state_service.external_update("setup.verify", message)
                 self._send_json(
                     200,
                     {
@@ -294,6 +461,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 elif not isinstance(password, str):
                     raise ValueError("password must be a string")
                 result = probe_obs(host, port, password=password, tls=tls)
+                self.state_service.record_obs_probe(result.to_dict())
                 self._send_json(200, result.to_dict())
                 return
             if action == "reveal":
@@ -337,6 +505,8 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def do_PUT(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
+        if path.startswith("/api/") and not self._require_auth():
+            return
         if path.startswith("/api/servers/"):
             if not self._require_action_header("servers:write"):
                 return
@@ -355,12 +525,15 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc)})
                 return
+            self.state_service.external_update("servers.updated", f"Server updated: {updated.get('name', updated.get('id', 'server'))}.")
             self._send_json(200, updated)
             return
         self.send_error(404)
 
     def do_DELETE(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
+        if path.startswith("/api/") and not self._require_auth():
+            return
         if path.startswith("/api/servers/"):
             if not self._require_action_header("servers:write"):
                 return
@@ -372,6 +545,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             if not deleted:
                 self._send_json(404, {"error": "server not found"})
                 return
+            self.state_service.external_update("servers.updated", "Server removed from the registry.")
             self._send_json(200, {"ok": True, "id": server_id})
             return
         self.send_error(404)
@@ -387,16 +561,40 @@ def create_server(
     registry_path: str | Path | None = None,
     alert_path: str | Path | None = None,
     setup_path: str | Path | None = None,
-) -> ThreadingHTTPServer:
+    state_path: str | Path | None = None,
+    state_service: Optional[DashboardState] = None,
+    monitor_probe: Any = None,
+    monitor_interval: float = 2.0,
+    auto_monitor: bool = False,
+    heartbeat_seconds: float = 10.0,
+    obs_stale_after: float = 30.0,
+    auth_token: Optional[str] = None,
+) -> DashboardHTTPServer:
     """Create the dashboard HTTP server bound to host/port (port 0 = ephemeral)."""
     registry = ServerRegistry(registry_path)
     alert_store = AlertStore(alert_path)
     setup_store = SetupStore(setup_path)
+    if state_service is None:
+        if state_path is None and setup_path is not None:
+            state_path = Path(setup_path).with_name("dashboard-state.json")
+        state_service = DashboardState(
+            registry=registry,
+            alert_store=alert_store,
+            setup_store=setup_store,
+            state_path=state_path,
+            monitor_probe=monitor_probe,
+            heartbeat_seconds=heartbeat_seconds,
+            obs_stale_after=obs_stale_after,
+        )
     handler = functools.partial(DashboardHandler, directory=str(WEB_DIR))
-    server = ThreadingHTTPServer((host, port), handler)
+    server = DashboardHTTPServer((host, port), handler)
     server.server_registry = registry  # type: ignore[attr-defined]
     server.alert_store = alert_store  # type: ignore[attr-defined]
     server.setup_store = setup_store  # type: ignore[attr-defined]
+    server.state_service = state_service  # type: ignore[attr-defined]
+    server.auth_token = auth_token  # type: ignore[attr-defined]
+    if auto_monitor:
+        state_service.start_monitor(interval=monitor_interval)
     return server
 
 
@@ -407,10 +605,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--registry-path", default=None, help="Path to local server registry JSON file")
     parser.add_argument("--alert-path", default=None, help="Path to local alert store JSON file")
     parser.add_argument("--setup-path", default=None, help="Path to local setup config JSON file")
+    parser.add_argument("--state-path", default=None, help="Path to local dashboard state JSON file")
+    parser.add_argument("--tls-cert", default=None, help="TLS certificate PEM file for HTTPS")
+    parser.add_argument("--tls-key", default=None, help="TLS private key PEM file for HTTPS")
     args = parser.parse_args(argv)
     if not WEB_DIR.is_dir():
         print(f"error: dashboard assets not found at {WEB_DIR}", file=sys.stderr)
         return 1
+    auth_token = os.environ.get("STREAMKIT_DASHBOARD_TOKEN", "").strip() or None
+    non_loopback = args.host not in _LOOPBACK_HOSTS
+    if auth_token is not None and len(auth_token) < 16:
+        print("error: STREAMKIT_DASHBOARD_TOKEN must be at least 16 characters", file=sys.stderr)
+        return 2
+    if non_loopback and not auth_token:
+        print(
+            "error: binding the dashboard to a non-loopback host requires STREAMKIT_DASHBOARD_TOKEN (at least 16 characters)",
+            file=sys.stderr,
+        )
+        return 2
+    if bool(args.tls_cert) != bool(args.tls_key):
+        print("error: --tls-cert and --tls-key must be used together", file=sys.stderr)
+        return 2
     try:
         server = create_server(
             args.host,
@@ -418,12 +633,30 @@ def main(argv: Optional[List[str]] = None) -> int:
             registry_path=args.registry_path,
             alert_path=args.alert_path,
             setup_path=args.setup_path,
+            state_path=args.state_path,
+            auto_monitor=True,
+            auth_token=auth_token,
         )
-    except (OSError, OverflowError, ValueError) as exc:
+        tls_enabled = False
+        if args.tls_cert and args.tls_key:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.load_cert_chain(certfile=args.tls_cert, keyfile=args.tls_key)
+            server.socket = context.wrap_socket(server.socket, server_side=True)
+            tls_enabled = True
+    except (OSError, OverflowError, ValueError, ssl.SSLError) as exc:
         print(f"error: cannot start dashboard on {args.host}:{args.port}: {exc}", file=sys.stderr)
         return 2
     host, port = server.server_address[:2]
-    print(f"streamkit dashboard: http://{host}:{port}/", flush=True)
+    scheme = "https" if tls_enabled else "http"
+    if tls_enabled:
+        host = args.host
+    if non_loopback and not tls_enabled:
+        print(
+            "warning: token authentication is enabled without TLS. Use --tls-cert/--tls-key or a TLS tunnel for remote connections.",
+            file=sys.stderr,
+            flush=True,
+        )
+    print(f"streamkit dashboard: {scheme}://{host}:{port}/", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
