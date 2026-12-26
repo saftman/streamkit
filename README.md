@@ -312,6 +312,7 @@ _Generated automatically from merged pull requests through 2026-12-26. "Issues p
 | <img src="https://avatars.githubusercontent.com/u/252640096?u=be49339f80a9575138dcf9fdf70335e0f3a3c20a&amp;v=4" width="32" height="32" alt=""> <a href="https://github.com/elmehdibajji45-lang">@elmehdibajji45-lang</a> | 1 | 1<br><sub><a href="https://github.com/saftman/streamkit/issues/1">#1</a></sub> | <a href="https://github.com/saftman/streamkit/pull/11">#11</a> |
 | <img src="https://avatars.githubusercontent.com/u/140731900?v=4" width="32" height="32" alt=""> <a href="https://github.com/zaiduuxd">@zaiduuxd</a> | 1 | 1<br><sub><a href="https://github.com/saftman/streamkit/issues/63">#63</a></sub> | <a href="https://github.com/saftman/streamkit/pull/100">#100</a> |
 | <img src="https://avatars.githubusercontent.com/in/29110?v=4" width="32" height="32" alt=""> <a href="https://github.com/apps/dependabot">dependabot[bot]</a> | 3 | 0 | <a href="https://github.com/saftman/streamkit/pull/13">#13</a> · <a href="https://github.com/saftman/streamkit/pull/14">#14</a> · <a href="https://github.com/saftman/streamkit/pull/12">#12</a> |
+| <img src="https://avatars.githubusercontent.com/in/15368?v=4" width="32" height="32" alt=""> <a href="https://github.com/apps/github-actions">github-actions[bot]</a> | 1 | 0 | <a href="https://github.com/saftman/streamkit/pull/106">#106</a> |
 <!-- contributors:end -->
 
 ## License
