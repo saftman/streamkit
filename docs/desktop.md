@@ -6,9 +6,9 @@ StreamKit Desktop is the no-CLI version of the local dashboard. It starts the da
 
 | Platform | Release asset | Start |
 | --- | --- | --- |
-| Windows x64 | `streamkit-v0.2.0-alpha-windows-x64-desktop.zip` | Extract and double-click `StreamKit.exe`. |
-| Linux x64 | `streamkit-v0.2.0-alpha-linux-x64-desktop.tar.gz` | Extract and double-click `StreamKit` or `StreamKit.desktop` (allow launching if asked). |
-| macOS (runner architecture) | `streamkit-v0.2.0-alpha-macos-<arch>-desktop.zip` | Extract and open `StreamKit.app`. |
+| Windows x64 | `streamkit-v0.3.0-alpha-windows-x64-desktop.zip` | Extract and double-click `StreamKit.exe`. |
+| Linux x64 | `streamkit-v0.3.0-alpha-linux-x64-desktop.tar.gz` | Extract and double-click `StreamKit` or `StreamKit.desktop` (allow launching if asked). |
+| macOS (runner architecture) | `streamkit-v0.3.0-alpha-macos-<arch>-desktop.zip` | Extract and open `StreamKit.app`. |
 
 The desktop builds are not code-signed. Verify the SHA256 checksum before you allow an unsigned app to run. On Windows SmartScreen may show **More info → Run anyway**. On macOS use **System Settings → Privacy & Security → Open Anyway** after checking the checksum.
 
