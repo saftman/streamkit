@@ -1,0 +1,81 @@
+name: CI Failure Assistant
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: ci-failure-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Summarize CI failure
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT: ${{ github.event.workflow_run.event }}
+        run: |
+          set -euo pipefail
+          api() { gh api -H "Accept: application/vnd.github+json" "$@"; }
+
+          jobs=$(api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100")
+          failed=$(echo "$jobs" | jq -r '.jobs[] | select(.conclusion=="failure" or .conclusion=="timed_out" or .conclusion=="cancelled") | "- " + .name + " (" + (.conclusion // "unknown") + "): " + .html_url')
+          if [ -z "$failed" ]; then
+            failed="- No failed jobs details available. See run: $RUN_URL"
+          fi
+
+          prs=$(api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '.[].number' 2>/dev/null || true)
+          marker="<!-- streamkit:ci-failure:$RUN_ID -->"
+          {
+            echo "CI failure detected (automated maintainer assistant)."
+            echo ""
+            echo "- Workflow: $RUN_NAME"
+            echo "- Run: $RUN_URL"
+            echo "- Event: $EVENT"
+            echo "- Branch: $HEAD_BRANCH"
+            echo "- Commit: \`$HEAD_SHA\`"
+            echo ""
+            echo "Failed jobs:"
+            echo "$failed"
+            echo ""
+            echo "Next steps:"
+            echo "- Open the failed job log and fix the first real error."
+            echo "- Reproduce locally with \`python -m unittest discover -s tests -v\`."
+            echo "- Push an update to the same branch/PR."
+            echo ""
+            echo "$marker"
+          } > /tmp/body.md
+
+          if [ -n "$prs" ]; then
+            for pr in $prs; do
+              existing=$(api "repos/$REPO/issues/$pr/comments?per_page=100" --jq '.[].body' | grep -F "$marker" || true)
+              if [ -z "$existing" ]; then
+                gh pr comment "$pr" --repo "$REPO" --body-file /tmp/body.md >/dev/null || true
+              fi
+            done
+          else
+            echo "No associated PR found; writing summary only."
+          fi
+
+          {
+            echo "# CI Failure Assistant"
+            echo ""
+            cat /tmp/body.md
+          } >> "$GITHUB_STEP_SUMMARY"

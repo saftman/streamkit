@@ -1,0 +1,123 @@
+name: PR Manager
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-manager-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  manage:
+    if: github.actor != 'dependabot[bot]' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Analyze PR and apply labels/comments
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          PR_ADDITIONS: ${{ github.event.pull_request.additions }}
+          PR_DELETIONS: ${{ github.event.pull_request.deletions }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        run: |
+          set -euo pipefail
+          api() { gh api -H "Accept: application/vnd.github+json" "$@"; }
+
+          add_label() {
+            local label="$1"
+            gh label create "$label" --repo "$REPO" --force >/dev/null 2>&1 || true
+            api -X POST "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=$label" >/dev/null 2>&1 || true
+          }
+
+          remove_label() {
+            local label="$1"
+            api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/$label" >/dev/null 2>&1 || true
+          }
+
+          post_once() {
+            local marker="$1"
+            local body="$2"
+            local found
+            found=$(api "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -F "$marker" || true)
+            if [ -z "$found" ]; then
+              printf '%s\n\n%s\n' "$body" "$marker" > /tmp/comment.md
+              gh pr comment "$PR_NUMBER" --repo "$REPO" --body-file /tmp/comment.md >/dev/null
+            fi
+          }
+
+          # First-time contributor detection
+          author_count=$(api "repos/$REPO/pulls?state=all&per_page=100" --jq "[.[] | select(.user.login==\"$PR_AUTHOR\")] | length")
+          if [ "${author_count:-0}" -le 1 ]; then
+            add_label "first-contribution"
+            post_once "<!-- streamkit:first-contribution -->" "Thanks for your contribution, @$PR_AUTHOR! A maintainer will review this PR. If CI fails, check the Actions logs and push an update to this same branch."
+          fi
+
+          # Missing description
+          body_len=$(printf '%s' "${PR_BODY:-}" | wc -c | tr -d ' ')
+          if [ "$body_len" -lt 20 ]; then
+            add_label "needs-description"
+            post_once "<!-- streamkit:needs-description -->" "Hi @$PR_AUTHOR — please add a short PR description (what changed, how to test, linked issue like \`Closes #123\`). This helps reviewers and automated checks."
+          else
+            remove_label "needs-description"
+          fi
+
+          # Linked issue detection
+          if printf '%s\n%s\n' "$PR_TITLE" "${PR_BODY:-}" | grep -Eqi '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+'; then
+            add_label "has-linked-issue"
+            remove_label "needs-linked-issue"
+          else
+            add_label "needs-linked-issue"
+          fi
+
+          # Size labels
+          total_changes=$(( ${PR_ADDITIONS:-0} + ${PR_DELETIONS:-0} ))
+          for l in size/XS size/S size/M size/L size/XL; do remove_label "$l"; done
+          if [ "$total_changes" -le 20 ]; then add_label "size/XS";
+          elif [ "$total_changes" -le 100 ]; then add_label "size/S";
+          elif [ "$total_changes" -le 300 ]; then add_label "size/M";
+          elif [ "$total_changes" -le 800 ]; then add_label "size/L";
+          else add_label "size/XL"; fi
+
+          # Missing tests heuristic (code changed but no tests/)
+          files=$(api "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')
+          has_code=$(printf '%s\n' "$files" | grep -E '^streamkit/.*\.py$|^scripts/.*\.py$' || true)
+          has_tests=$(printf '%s\n' "$files" | grep -E '^tests/.*\.py$' || true)
+          if [ -n "$has_code" ] && [ -z "$has_tests" ]; then
+            add_label "needs-tests"
+          else
+            remove_label "needs-tests"
+          fi
+
+          # Overlap warning (other open PRs touching same files)
+          overlap=""
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            others=$(api "repos/$REPO/pulls?state=open&per_page=50" --jq ".[] | select(.number != $PR_NUMBER) | .number" || true)
+            for n in $others; do
+              if api "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -Fxq "$f"; then
+                overlap="$overlap #$n($f)"
+              fi
+            done
+          done < <(printf '%s\n' "$files" | head -20)
+          if [ -n "$overlap" ]; then
+            # unique PR numbers only in message
+            prs=$(printf '%s\n' $overlap | sed -n 's/.*#\([0-9][0-9]*\).*/#\1/p' | sort -u | tr '\n' ' ')
+            post_once "<!-- streamkit:overlap -->" "Heads up: this PR may overlap with other open PR(s): ${prs}. Please coordinate to avoid conflicts."
+          fi
+
+          echo "PR manager completed for #$PR_NUMBER"
