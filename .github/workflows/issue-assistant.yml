@@ -1,0 +1,130 @@
+name: Issue Assistant
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: issue-assistant-${{ github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    if: github.event_name == 'issues' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Triage new/updated issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          set -euo pipefail
+          api() { gh api -H "Accept: application/vnd.github+json" "$@"; }
+          add_label() { gh label create "$1" --repo "$REPO" --force >/dev/null 2>&1 || true; api -X POST "repos/$REPO/issues/$ISSUE_NUMBER/labels" -f "labels[]=$1" >/dev/null 2>&1 || true; }
+          post_once() {
+            local marker="$1"; local body="$2"
+            local found
+            found=$(api "repos/$REPO/issues/$ISSUE_NUMBER/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -F "$marker" || true)
+            if [ -z "$found" ]; then printf '%s\n\n%s\n' "$body" "$marker" > /tmp/c.md; gh issue comment "$ISSUE_NUMBER" --repo "$REPO" --body-file /tmp/c.md >/dev/null; fi
+          }
+
+          text=$(printf '%s\n%s\n' "$ISSUE_TITLE" "${ISSUE_BODY:-}" | tr '[:upper:]' '[:lower:]')
+
+          # Type labels
+          if printf '%s' "$text" | grep -Eq '\b(bug|crash|error|broken|regression|traceback)\b'; then add_label "bug"; fi
+          if printf '%s' "$text" | grep -Eq '\b(feature|enhancement|proposal|request|support)\b'; then add_label "enhancement"; fi
+          if printf '%s' "$text" | grep -Eq '\b(question|how do|how to|help)\b'; then add_label "question"; fi
+
+          # Security-sensitive report: label and advise private route
+          if printf '%s' "$text" | grep -Eq '\b(security|vulnerability|cve|exploit|rce|xss|csrf|ssrf|token leak|secret leak)\b'; then
+            add_label "security"
+            post_once "<!-- streamkit:security -->" "Thanks for the report, @$ISSUE_AUTHOR. This looks security-sensitive. Please avoid posting exploit details or secrets publicly. A maintainer can follow up; if sensitive details are needed, share them privately with the repository owner."
+          fi
+
+          # Missing reproduction/info for bug
+          if printf '%s' "$text" | grep -Eq '\b(bug|crash|error|broken|regression|traceback)\b'; then
+            if ! printf '%s' "$text" | grep -Eq '\b(steps|reproduce|expected|actual|version|windows|linux|mac|python)\b'; then
+              add_label "needs-info"
+              post_once "<!-- streamkit:needs-info -->" "Thanks for opening this issue, @$ISSUE_AUTHOR. To help maintainers reproduce it, please include: steps to reproduce, expected vs actual behavior, OS/Python version, and relevant logs/output (with secrets removed)."
+            fi
+          fi
+
+          # Duplicate hint (simple title-word search)
+          words=$(printf '%s' "$ISSUE_TITLE" | tr -cd '[:alnum:] ' | tr ' ' '\n' | awk 'length($0)>3' | head -5 | tr '\n' ' ')
+          if [ -n "$words" ]; then
+            q=$(printf '%s' "$words" | sed 's/ /+/g')
+            dup=$(api "search/issues?q=repo:$REPO+is:issue+$(printf '%s' "$q")" --jq "[.items[] | select(.number != $ISSUE_NUMBER) | \"#\" + (.number|tostring) + \" \" + .title][0:3] | .[]" 2>/dev/null || true)
+            if [ -n "$dup" ]; then
+              post_once "<!-- streamkit:possible-dup -->" "Possible related issues (please check before duplicating work):\n$dup"
+            fi
+          fi
+
+  respond:
+    if: github.event_name == 'issue_comment' && github.actor != 'github-actions[bot]' && !contains(github.event.comment.body, '<!-- streamkit:auto-reply -->')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Respond to contributor comments
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+          IS_PR: ${{ github.event.issue.pull_request.url != '' }}
+        run: |
+          set -euo pipefail
+          api() { gh api -H "Accept: application/vnd.github+json" "$@"; }
+          body_lc=$(printf '%s' "${COMMENT_BODY:-}" | tr '[:upper:]' '[:lower:]')
+          reply=""
+
+          # Claim / assignment request
+          if printf '%s' "$body_lc" | grep -Eq '(can i work on this|can i take this|i would like to work on this|i'\''d like to take this|please assign|assign this to me|can you assign)'; then
+            if [ "$IS_PR" = "true" ]; then
+              reply="Thanks @$COMMENT_AUTHOR! If you meant a PR review/status question, please include the PR number and what you need help with."
+            else
+              assignees=$(api "repos/$REPO/issues/$ISSUE_NUMBER" --jq '.assignees | length')
+              labels=$(api "repos/$REPO/issues/$ISSUE_NUMBER" --jq '[.labels[].name] | join(",")')
+              state=$(api "repos/$REPO/issues/$ISSUE_NUMBER" --jq '.state')
+              if [ "$state" != "open" ]; then
+                reply="Thanks for your interest, @$COMMENT_AUTHOR. This issue is not currently open."
+              elif [ "${assignees:-0}" -gt 0 ]; then
+                current=$(api "repos/$REPO/issues/$ISSUE_NUMBER" --jq '[.assignees[].login] | join(", @")')
+                reply="Thanks for your interest, @$COMMENT_AUTHOR. This issue is already assigned to @$current. Please pick another open issue with the \`good first issue\` or \`help wanted\` label."
+              else
+                # assign commenter
+                api -X POST "repos/$REPO/issues/$ISSUE_NUMBER/assignees" -f "assignees[]=$COMMENT_AUTHOR" >/dev/null 2>&1 || true
+                gh label create "claimed" --repo "$REPO" --force >/dev/null 2>&1 || true
+                api -X POST "repos/$REPO/issues/$ISSUE_NUMBER/labels" -f "labels[]=claimed" >/dev/null 2>&1 || true
+                reply="Thanks @$COMMENT_AUTHOR — I assigned this issue to you (automated maintainer assistant). Please comment if you stop working on it so others can help. See CONTRIBUTING.md for setup and test instructions."
+              fi
+            fi
+          fi
+
+          # Setup / CI help
+          if [ -z "$reply" ] && printf '%s' "$body_lc" | grep -Eq '(how do i run tests|setup|install|ci fail|tests fail|failing)'; then
+            reply="Hi @$COMMENT_AUTHOR (automated maintainer assistant): run \`python -m unittest discover -s tests -v\` locally (Python 3.9+). For the dashboard: \`python -m streamkit dashboard\`. If CI fails, open the failed Actions job and paste the relevant error (without secrets)."
+          fi
+
+          # Status question
+          if [ -z "$reply" ] && printf '%s' "$body_lc" | grep -Eq '(status|any update|is this done|ready to merge)'; then
+            reply="Hi @$COMMENT_AUTHOR (automated maintainer assistant): maintainers track status via issue/PR labels and CI checks. If you need a maintainer decision, please wait for @saftman to review."
+          fi
+
+          if [ -n "$reply" ]; then
+            # prevent duplicate same reply marker per comment type
+            marker="<!-- streamkit:auto-reply -->"
+            printf '%s\n\n%s\n' "$reply" "$marker" > /tmp/reply.md
+            gh issue comment "$ISSUE_NUMBER" --repo "$REPO" --body-file /tmp/reply.md >/dev/null
+          fi
