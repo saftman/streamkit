@@ -14,7 +14,7 @@ Open-source helpers and a local web dashboard for IRL streaming and OBS workflow
 
 `streamkit` is an open-source toolkit for people who stream from a phone or backpack rig through RTMP, SRT or SRTLA ingest and switch scenes in OBS. It includes foundations for a self-hosted IRL setup: a MediaMTX relay config generator, real bitrate and metrics helpers, an automatic scene-switching engine and documented encoder compatibility. It needs no cloud service and no StreamKit account: every function runs locally or on infrastructure you control.
 
-**Current status:** `v0.1.0-alpha` — first public preview. The CLI tools and library helpers are ready to use. The relay, bitrate, scene-engine and encoder-profile modules are foundations: relay config generation is ready, while live OBS transport and dashboard wiring are still open. The dashboard is a local control-panel prototype and does **not** control OBS or an encoder yet. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
+**Current status:** `v0.1.0-alpha` — first public preview. The CLI tools and library helpers are ready to use. The new setup wizard (`streamkit setup` and the dashboard Setup page) guides deployment, source, ingest, OBS connection testing, automation settings and verification. Live OBS scene switching and encoder control are still open. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
 
 ## Download
 
@@ -70,7 +70,9 @@ The buttons change local browser state only; OBS is not connected in this releas
 
 ## Features
 
-- **Web dashboard** (`streamkit dashboard`): a dark control panel with Stream start/stop, three Ingest rows (Mute/Unmute/Fix), Scene buttons, Ingest Preview, a 60-second bitrate chart, a Stream Keys page with Show/Copy, and status pills. Responsive for desktop and phone, with keyboard shortcuts (`1`–`5` scenes, `m` mute, `g`/`k` pages, `?` help, `Esc` close). State is stored in the browser (`localStorage`); no account or cloud connection is needed.
+- **First-run setup wizard** (`streamkit setup` and dashboard **Setup** page): six guided steps for deployment (local, home server, VPS, hybrid), source (smartphone, hardware encoder, OBS, custom SRT/RTMP), ingest settings with copyable masked endpoints, OBS WebSocket connection test and scene discovery, automation scenes/thresholds/recovery delay, and verification. Saves progress, shows clear errors and troubleshooting, validates configuration, stores secrets privately and masks them in the UI. Includes safe configuration export, redacted diagnostic reports and generated MediaMTX config download. See the [setup guides](docs/guides/first-stream.md).
+- **OBS WebSocket 5 probe** (`streamkit.obs_probe`): real handshake, optional SHA-256 authentication and `GetSceneList` request with clear error codes for connection refused, timeout, authentication required/failed, TLS and protocol errors. Passwords are never returned in responses.
+- **Web dashboard** (`streamkit dashboard`): a dark control panel with Stream start/stop, three Ingest rows (Mute/Unmute/Fix), Scene buttons, Ingest Preview, a 60-second bitrate chart, a Setup page, a Stream Keys page with Show/Copy, and status pills. Responsive for desktop and phone, with keyboard shortcuts (`1`–`5` scenes, `m` mute, `g`/`k` pages, `?` help, `Esc` close). Dashboard simulation state is stored in the browser (`localStorage`); setup settings are saved by the local backend.
 - **Ingest URL parsing** for `rtmp://`, `rtmps://`, `srt://` and `srtla://` with default ports (1935, 443, 6000, 5000), SRT `mode`/`latency`/`streamid` support and clear `ValueError` messages.
 - **Log-safe masking** of stream keys, URL passwords, SRT `streamid`/`passphrase` values and secret RTMP query parameters (`key`, `token`, etc.), so you can paste URLs into logs, issues or chat without leaking secrets.
 - **Bitrate presets** from 720p30 to 2160p60 with audio included and ingest-ceiling warnings that keep 10% headroom.
@@ -110,7 +112,25 @@ printf '0 ok\n6 fail\n11 fail\n' | streamkit watchdog --drop-after 5
 streamkit encoders --ingest srt
 streamkit encoders moblin
 streamkit relay relay.json --out mediamtx.yml
+streamkit setup
+streamkit setup show
+streamkit setup verify
+streamkit setup diagnose --verify --out diagnostic.json
+streamkit setup export --out setup-export.json
+streamkit setup relay --out mediamtx.yml
 ```
+
+`streamkit setup` runs the interactive wizard. `streamkit setup --answers answers.json` runs it non-interactively. `streamkit setup show --reveal` prints real ingest URLs; keep that output private. `streamkit setup` and the dashboard Setup page share `~/.streamkit/setup.json` (override with `--config` or `streamkit dashboard --setup-path`).
+
+## Guides
+
+- [First IRL stream](docs/guides/first-stream.md)
+- [Windows home hosting](docs/guides/windows-home-hosting.md)
+- [Linux VPS hosting](docs/guides/linux-vps-hosting.md)
+- [Docker installation status](docs/guides/docker.md)
+- [OBS configuration](docs/guides/obs-configuration.md)
+- [Smartphone encoder setup](docs/guides/smartphone-encoder.md)
+- [Troubleshooting connection problems](docs/guides/troubleshooting.md)
 
 `streamkit parse` prints raw URL parts, including the stream key. Use `streamkit mask` before you share URLs publicly.
 
@@ -218,8 +238,10 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 
 ## Known limitations
 
-- **The dashboard is a local control panel only.** Buttons change local state in your browser. It does not control OBS or start a real encoder yet. The bitrate chart plots a local estimate of the configured ingests, not measured network traffic. The "OBS not connected" pill is always shown until an obs-websocket client is wired in, and the Ingest Preview is a local placeholder.
-- **Stream keys** are stored only in your browser's `localStorage` and are never sent to the server.
+- **The dashboard is a local control panel only.** Simulation buttons change local state in your browser. It does not control OBS scene switching or start a real encoder yet. The bitrate chart plots a local estimate of the configured ingests, not measured network traffic. The "OBS not connected" pill is not wired to live status yet, and the Ingest Preview is a local placeholder. The Setup page does test the OBS WebSocket connection and discover scenes, and saves the scene mapping for the reliability engine; sending live scene-switch commands is still separate work.
+- **Setup depends on MediaMTX and OBS.** The wizard generates and verifies configuration, starts no relay process and installs nothing. Server availability is checked only for local deployments because the MediaMTX API listens on loopback on the relay host; remote deployments show that check as skipped. OBS connectivity was tested against a local obs-websocket 5 test server, not a live OBS instance in the onboarding work. Physical encoders, phones and a real VPS were not tested.
+- **Digits vs. secrets in setup.** Stream keys and the OBS password are stored in the private setup file (`~/.streamkit/setup.json` by default, mode 0600 where supported). They are masked in API responses, safe exports and diagnostic reports. `mediamtx.yml` still contains stream key path names and must stay private. The dashboard Stream Keys page remains browser-only `localStorage` and is not sent to the server.
+- **No QR setup generation and no Docker package yet.** Moblin (`moblin://` deep links) and Larix Broadcaster (Larix Grove) have app-side QR/deep-link import, but StreamKit does not generate QR codes. No official Docker image or Compose file is shipped; see [docs/guides/docker.md](docs/guides/docker.md).
 - **Parsing and masking** are offline; no connection is opened.
 - **BRB scene collection:** in `v0.1.0-alpha`, `streamkit brb` writes scene items outside `settings.items`, so OBS may import an empty BRB scene; the fix is open in PR #21. The text source uses the Windows OBS source id `text_gdiplus_v2`. Import it in OBS via **Scene Collection → Import** and check it in your OBS version.
 - **Relay config is not a bundled media server.** StreamKit generates a config for MediaMTX, which you install and run separately. The generated config was validated with MediaMTX v1.23.0 and tested locally with FFmpeg 7.0.2 synthetic RTMP and SRT streams (including a passphrase-protected SRT path and forwarding to a second relay). It has **not** been tested with physical encoders, smartphones, bonded cellular networks or production traffic. Plain RTMP and SRT publisher ingest are generated; RTMPS ingest is not (it needs a TLS certificate), and MediaMTX does not terminate SRTLA directly.

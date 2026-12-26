@@ -61,8 +61,10 @@ StreamKit is an offline toolkit. The Python package contains small, focused modu
 | `streamkit/ingest.py` | Parse and mask RTMP(S)/SRT/SRTLA ingest URLs |
 | `streamkit/presets.py` | Bitrate presets, portrait presets and ingest ceiling checks |
 | `streamkit/obs.py` | obs-websocket 5 Identify payloads, connection URLs and BRB scene collections |
+| `streamkit/obs_probe.py` | Stdlib obs-websocket 5 connection test and scene discovery for setup |
+| `streamkit/setup.py` | Guided setup config, private store, ingest endpoints, verification and redacted diagnostics |
 | `streamkit/watchdog.py` | Stream-drop state machine for BRB scene switching |
-| `streamkit/cli.py` | `streamkit` command-line entry point |
+| `streamkit/cli.py` | `streamkit` command-line entry point, including `streamkit setup` |
 | `streamkit/server.py` | Local stdlib HTTP server for the dashboard |
 | `streamkit/web/` | Dashboard HTML, CSS and JavaScript (no build step) |
 | `tests/` | `unittest` tests |
