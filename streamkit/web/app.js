@@ -263,18 +263,730 @@
     }, 1200);
   }
 
+  /* ---------- Setup wizard page ---------- */
+
+  const SETUP_STEP_KEYS = ["deployment", "source", "ingest", "obs", "automation", "verify"];
+  const SETUP_TAB_LABELS = ["Deployment", "Source", "Ingest", "OBS", "Automation", "Verify"];
+  const setupState = { loaded: false, payload: null, step: 0, scenes: [], verification: null, busy: false };
+  let setupStatusTimer = 0;
+
+  function setupShowError(message) {
+    const el = $("#setup-error");
+    if (!el) return;
+    if (!message) {
+      el.hidden = true;
+      el.textContent = "";
+      return;
+    }
+    el.hidden = false;
+    el.textContent = message;
+  }
+
+  function setupShowStatus(message) {
+    const el = $("#setup-status");
+    if (!el) return;
+    if (!message) {
+      el.hidden = true;
+      el.textContent = "";
+      return;
+    }
+    el.hidden = false;
+    el.textContent = message;
+    window.clearTimeout(setupStatusTimer);
+    setupStatusTimer = window.setTimeout(() => {
+      el.hidden = true;
+      el.textContent = "";
+    }, 5000);
+  }
+
+  async function setupRequest(url, options = {}) {
+    const method = options.method || "GET";
+    const headers = { Accept: "application/json" };
+    const opts = { method, headers };
+    if (options.body !== null && options.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(options.body);
+    }
+    if (method !== "GET") headers["X-Streamkit-Action"] = "setup:write";
+    let res;
+    try {
+      res = await fetch(url, opts);
+    } catch (err) {
+      throw new Error("Cannot reach the local StreamKit API. Start it with: python -m streamkit dashboard");
+    }
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (err) {
+      data = null;
+    }
+    if (!res.ok) {
+      const error = new Error(data && data.error ? String(data.error) : "Request failed (HTTP " + res.status + ")");
+      error.status = res.status;
+      throw error;
+    }
+    return data || {};
+  }
+
+  function randomSetupKey(prefix) {
+    const bytes = new Uint8Array(8);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    return prefix + "-" + hex;
+  }
+
+  function setupHostPort(host, port) {
+    const clean = String(host || "").trim();
+    if (clean.includes(":") && !clean.startsWith("[")) return "[" + clean + "]:" + port;
+    return clean + ":" + port;
+  }
+
+  function setupNumber(selector, label, opts = {}) {
+    const input = $(selector);
+    const raw = input ? input.value.trim() : "";
+    if (raw === "") throw new Error(label + " is required.");
+    const value = Number(raw);
+    if (!Number.isFinite(value) || (opts.integer && !Number.isInteger(value))) {
+      throw new Error(label + " must be " + (opts.integer ? "a whole number." : "a number."));
+    }
+    if (opts.min !== undefined && value < opts.min) throw new Error(label + " must be at least " + opts.min + ".");
+    if (opts.positive && value <= 0) throw new Error(label + " must be greater than 0.");
+    return value;
+  }
+
+  function renderSetupOptions() {
+    if (!setupState.payload) return;
+    const config = setupState.payload.config;
+    const options = setupState.payload.options || {};
+    $("#setup-deployments").innerHTML = (options.deployments || [])
+      .map(
+        (item) => `
+          <label class="setup-option">
+            <input type="radio" name="setup-deployment" value="${escapeHtml(item.key)}"${item.key === config.deployment ? " checked" : ""}>
+            <span>
+              <span class="setup-option-title">${escapeHtml(item.label)}</span>
+              <span class="setup-option-desc">${escapeHtml(item.description)}</span>
+              <span class="setup-option-guide">Guide: ${escapeHtml(item.guide || "")}</span>
+            </span>
+          </label>`
+      )
+      .join("");
+    $("#setup-sources").innerHTML = (options.sources || [])
+      .map(
+        (item) => `
+          <label class="setup-option">
+            <input type="radio" name="setup-source" value="${escapeHtml(item.key)}"${item.key === config.source ? " checked" : ""}>
+            <span>
+              <span class="setup-option-title">${escapeHtml(item.label)}</span>
+              <span class="setup-option-desc">${escapeHtml(item.description)}</span>
+              <span class="setup-option-guide">Guide: ${escapeHtml(item.guide || "")}</span>
+            </span>
+          </label>`
+      )
+      .join("");
+  }
+
+  function renderSetupProgress() {
+    if (!setupState.payload) return;
+    const progress = setupState.payload.progress;
+    $("#setup-progress-text").textContent =
+      progress.completed + " of " + progress.total + " steps complete" + (setupState.payload.config.verified_at ? " · verified" : "");
+    $("#setup-progress-bar").style.width = progress.percent + "%";
+  }
+
+  function renderSetupTabs() {
+    if (!setupState.payload) return;
+    const steps = setupState.payload.progress.steps || [];
+    $("#setup-tabs").innerHTML = steps
+      .map((step, i) => {
+        const active = i === setupState.step;
+        const label = SETUP_TAB_LABELS[i] || step.title;
+        return `<button type="button" role="tab" aria-selected="${active}" class="setup-tab${active ? " active" : ""}${step.complete ? " done" : ""}" data-setup-step="${i}" title="${escapeHtml(step.title)}"><span class="setup-tab-dot"></span>${i + 1}. ${escapeHtml(label)}</button>`;
+      })
+      .join("");
+  }
+
+  function renderSetupPanel() {
+    $$("[data-setup-panel]").forEach((panel) => {
+      panel.hidden = Number(panel.dataset.setupPanel) !== setupState.step;
+    });
+    $("#setup-back").hidden = setupState.step === 0;
+    const next = $("#setup-next");
+    next.hidden = setupState.step === 5;
+    next.textContent = setupState.step === 4 ? "Save & go to verify" : "Save & next";
+  }
+
+  function renderSetupDatalist() {
+    $("#setup-scene-options").innerHTML = setupState.scenes
+      .map((scene) => `<option value="${escapeHtml(scene)}"></option>`)
+      .join("");
+  }
+
+  function refreshSetupSecretHints() {
+    if (!setupState.payload) return;
+    const c = setupState.payload.config;
+    const keyInput = $("#setup-stream-key");
+    keyInput.placeholder = c.stream_key_configured
+      ? "Saved: " + c.stream_key_masked + " (leave blank to keep)"
+      : "Enter a stream key (leave blank for default)";
+    $("#setup-stream-key-note").textContent = c.stream_key_configured
+      ? "Saved key: " + c.stream_key_masked + ". Enter a new value only to replace it."
+      : "No key saved yet. Leave blank to use the default path name 'main'.";
+    $("#setup-backup-key").placeholder = c.backup_stream_key_masked
+      ? "Saved: " + c.backup_stream_key_masked + " (leave blank to keep)"
+      : "Backup stream key (leave blank to generate)";
+    $("#setup-obs-password").placeholder = c.obs_password_configured
+      ? "Saved password is set (leave blank to keep)"
+      : "No password saved";
+  }
+
+  function fillSetupForms() {
+    if (!setupState.payload) return;
+    const c = setupState.payload.config;
+    $("#setup-advertise-host").value = c.advertise_host;
+    $("#setup-protocol").value = c.preferred_protocol;
+    $("#setup-rtmp-port").value = c.rtmp_port;
+    $("#setup-srt-port").value = c.srt_port;
+    $("#setup-srt-latency").value = c.srt_min_latency_ms;
+    $("#setup-stream-key").value = "";
+    $("#setup-backup-enabled").checked = Boolean(c.backup_stream_key_masked);
+    $("#setup-backup-key").value = "";
+    $("#setup-obs-host").value = c.obs_host;
+    $("#setup-obs-port").value = c.obs_port;
+    $("#setup-obs-tls").checked = Boolean(c.obs_tls);
+    $("#setup-obs-password").value = "";
+    $("#setup-live-scene").value = c.live_scene;
+    $("#setup-brb-scene").value = c.brb_scene;
+    $("#setup-connection-lost-scene").value = c.connection_lost_scene;
+    $("#setup-reconnecting-scene").value = c.reconnecting_scene;
+    $("#setup-low-bitrate").value = c.low_bitrate_kbps;
+    $("#setup-recovery-delay").value = c.recovery_delay_s;
+    refreshSetupSecretHints();
+  }
+
+  function readSetupDraft() {
+    const c = setupState.payload.config;
+    const dep = document.querySelector('input[name="setup-deployment"]:checked');
+    const src = document.querySelector('input[name="setup-source"]:checked');
+    return {
+      deployment: dep ? dep.value : c.deployment,
+      source: src ? src.value : c.source,
+      protocol: $("#setup-protocol").value,
+      advertiseHost: $("#setup-advertise-host").value.trim(),
+      streamKey: $("#setup-stream-key").value.trim(),
+      backupEnabled: $("#setup-backup-enabled").checked,
+      backupKey: $("#setup-backup-key").value.trim(),
+      obsHost: $("#setup-obs-host").value.trim(),
+      obsPort: $("#setup-obs-port").value.trim(),
+      obsTls: $("#setup-obs-tls").checked,
+      obsPassword: $("#setup-obs-password").value,
+      liveScene: $("#setup-live-scene").value.trim(),
+      brbScene: $("#setup-brb-scene").value.trim(),
+      connectionLostScene: $("#setup-connection-lost-scene").value.trim(),
+      reconnectingScene: $("#setup-reconnecting-scene").value.trim(),
+    };
+  }
+
+  function setupIngestPayload(draft, c) {
+    const payload = {
+      preferred_protocol: draft.protocol,
+      advertise_host: draft.advertiseHost,
+      rtmp_port: setupNumber("#setup-rtmp-port", "RTMP port", { integer: true, min: 1 }),
+      srt_port: setupNumber("#setup-srt-port", "SRT port", { integer: true, min: 1 }),
+      srt_min_latency_ms: setupNumber("#setup-srt-latency", "SRT latency", { integer: true, min: 1 }),
+    };
+    if (draft.streamKey) payload.stream_key = draft.streamKey;
+    if (!draft.backupEnabled) {
+      payload.backup_stream_key = null;
+    } else if (draft.backupKey) {
+      payload.backup_stream_key = draft.backupKey;
+    } else if (!c.backup_stream_key_masked) {
+      payload.backup_stream_key = randomSetupKey("backup");
+    }
+    return payload;
+  }
+
+  function setupCompletedWith(stepKey) {
+    const completed = new Set(setupState.payload.config.completed_steps || []);
+    if (stepKey) completed.add(stepKey);
+    return Array.from(completed);
+  }
+
+  function buildAllSetupPayload() {
+    const c = setupState.payload.config;
+    const draft = readSetupDraft();
+    const payload = {
+      deployment: draft.deployment,
+      source: draft.source,
+      ...setupIngestPayload(draft, c),
+      obs_host: draft.obsHost,
+      obs_port: setupNumber("#setup-obs-port", "OBS port", { integer: true, min: 1 }),
+      obs_tls: draft.obsTls,
+      live_scene: draft.liveScene,
+      brb_scene: draft.brbScene,
+      connection_lost_scene: draft.connectionLostScene,
+      reconnecting_scene: draft.reconnectingScene,
+      low_bitrate_kbps: setupNumber("#setup-low-bitrate", "Low bitrate threshold", { positive: true }),
+      recovery_delay_s: setupNumber("#setup-recovery-delay", "Recovery delay", { min: 0 }),
+    };
+    if (draft.obsPassword) payload.obs_password = draft.obsPassword;
+    const completed = new Set(c.completed_steps || []);
+    SETUP_STEP_KEYS.slice(0, 5).forEach((key) => completed.add(key));
+    payload.completed_steps = Array.from(completed);
+    return payload;
+  }
+
+  function buildStepSetupPayload(stepIndex) {
+    if (stepIndex === 5) return buildAllSetupPayload();
+    const c = setupState.payload.config;
+    const draft = readSetupDraft();
+    const stepKey = SETUP_STEP_KEYS[stepIndex];
+    const completed = setupCompletedWith(stepKey);
+    if (stepKey === "deployment") return { deployment: draft.deployment, completed_steps: completed };
+    if (stepKey === "source") {
+      return { source: draft.source, preferred_protocol: draft.protocol, completed_steps: completed };
+    }
+    if (stepKey === "ingest") return { ...setupIngestPayload(draft, c), completed_steps: completed };
+    if (stepKey === "obs") {
+      const payload = {
+        obs_host: draft.obsHost,
+        obs_port: setupNumber("#setup-obs-port", "OBS port", { integer: true, min: 1 }),
+        obs_tls: draft.obsTls,
+        completed_steps: completed,
+      };
+      if (draft.obsPassword) payload.obs_password = draft.obsPassword;
+      return payload;
+    }
+    return {
+      live_scene: draft.liveScene,
+      brb_scene: draft.brbScene,
+      connection_lost_scene: draft.connectionLostScene,
+      reconnecting_scene: draft.reconnectingScene,
+      low_bitrate_kbps: setupNumber("#setup-low-bitrate", "Low bitrate threshold", { positive: true }),
+      recovery_delay_s: setupNumber("#setup-recovery-delay", "Recovery delay", { min: 0 }),
+      completed_steps: completed,
+    };
+  }
+
+  async function saveSetupPayload(payload, successMessage) {
+    if (setupState.busy) return null;
+    setupState.busy = true;
+    setupShowError("");
+    try {
+      const data = await setupRequest("/api/setup", { method: "POST", body: payload });
+      setupState.payload = data;
+      setupState.revealed = null;
+      $("#setup-stream-key").value = "";
+      $("#setup-backup-key").value = "";
+      $("#setup-obs-password").value = "";
+      renderSetupAll();
+      if (successMessage) setupShowStatus(successMessage);
+      return data;
+    } catch (err) {
+      setupShowError(err.message);
+      return null;
+    } finally {
+      setupState.busy = false;
+    }
+  }
+
+  function renderSetupEndpoints() {
+    if (!setupState.payload) return;
+    const c = setupState.payload.config;
+    const draft = readSetupDraft();
+    const host = draft.advertiseHost || c.advertise_host;
+    const rtmpPort = Number($("#setup-rtmp-port").value) || c.rtmp_port;
+    const srtPort = Number($("#setup-srt-port").value) || c.srt_port;
+    const latency = Number($("#setup-srt-latency").value) || c.srt_min_latency_ms;
+    const keyShown = c.stream_key_masked || "****";
+    const backupShown = c.backup_stream_key_masked || "****";
+    const rows = [
+      { key: "rtmp", label: "RTMP URL", value: "rtmp://" + setupHostPort(host, rtmpPort) + "/" + keyShown, secret: true },
+      {
+        key: "srt",
+        label: "SRT URL",
+        value: "srt://" + setupHostPort(host, srtPort) + "?streamid=publish:" + keyShown + "&latency=" + latency,
+        secret: true,
+      },
+      { key: "obs-server", label: "OBS server", value: "rtmp://" + setupHostPort(host, rtmpPort) + "/", secret: false },
+      { key: "obs-key", label: "OBS stream key", value: keyShown, secret: true },
+    ];
+    if (draft.backupEnabled) {
+      rows.push(
+        { key: "backup-rtmp", label: "Backup RTMP URL", value: "rtmp://" + setupHostPort(host, rtmpPort) + "/" + backupShown, secret: true },
+        {
+          key: "backup-srt",
+          label: "Backup SRT URL",
+          value: "srt://" + setupHostPort(host, srtPort) + "?streamid=publish:" + backupShown + "&latency=" + latency,
+          secret: true,
+        },
+        { key: "backup-obs-key", label: "Backup stream key", value: backupShown, secret: true }
+      );
+    }
+    $("#setup-endpoints").innerHTML = rows
+      .map(
+        (row) => `
+          <div class="setup-endpoint">
+            <span class="setup-endpoint-label">${escapeHtml(row.label)}</span>
+            <code data-endpoint-value="${row.key}" data-masked="${escapeHtml(row.value)}">${escapeHtml(row.value)}</code>
+            <span class="setup-endpoint-actions">
+              <button class="btn-mini" type="button" data-endpoint-copy="${row.key}">Copy</button>
+              ${row.secret ? `<button class="btn-mini" type="button" data-endpoint-show="${row.key}" aria-pressed="false">Show</button>` : ""}
+            </span>
+          </div>`
+      )
+      .join("");
+    const notes = setupState.payload.deployment_instructions || [];
+    $("#setup-deployment-notes").innerHTML = notes.length
+      ? notes.map((note) => `<li>${escapeHtml(note)}</li>`).join("")
+      : "<li>Run verification for deployment-specific notes.</li>";
+  }
+
+  function renderSetupAll() {
+    if (!setupState.payload) return;
+    renderSetupOptions();
+    renderSetupProgress();
+    renderSetupTabs();
+    renderSetupPanel();
+    refreshSetupSecretHints();
+    renderSetupEndpoints();
+  }
+
+  function goToSetupStep(index) {
+    setupState.step = Math.max(0, Math.min(5, index));
+    setupShowError("");
+    renderSetupTabs();
+    renderSetupPanel();
+  }
+
+  async function loadSetup() {
+    try {
+      const data = await setupRequest("/api/setup");
+      setupState.payload = data;
+      setupState.loaded = true;
+      setupState.scenes = [];
+      fillSetupForms();
+      const steps = data.progress.steps || [];
+      const nextIncomplete = steps.findIndex((step) => !step.complete);
+      setupState.step = nextIncomplete >= 0 ? nextIncomplete : 5;
+      renderSetupAll();
+      renderSetupDatalist();
+    } catch (err) {
+      $("#setup-progress-text").textContent = "Unavailable";
+      setupShowError("Could not load setup: " + err.message);
+    }
+  }
+
+  async function setupNext() {
+    let payload;
+    try {
+      payload = buildStepSetupPayload(setupState.step);
+    } catch (err) {
+      setupShowError(err.message);
+      return;
+    }
+    const saved = await saveSetupPayload(payload, "Progress saved.");
+    if (!saved) return;
+    if (setupState.step < 5) goToSetupStep(setupState.step + 1);
+  }
+
+  async function revealSetupEndpoints() {
+    if (!setupState.revealed || !setupState.revealed.endpoints) {
+      let payload;
+      try {
+        payload = buildStepSetupPayload(2);
+      } catch (err) {
+        setupShowError(err.message);
+        return null;
+      }
+      const saved = await saveSetupPayload(payload, null);
+      if (!saved) return null;
+      try {
+        const data = await setupRequest("/api/setup/reveal", { method: "POST", body: { field: "ingest" } });
+        setupState.revealed = { endpoints: data.endpoints || {} };
+      } catch (err) {
+        setupShowError(err.message);
+        return null;
+      }
+    }
+    return setupState.revealed.endpoints;
+  }
+
+  function revealedEndpointValue(endpoints, epKey) {
+    if (!endpoints) return "";
+    const isBackup = epKey.startsWith("backup-");
+    const item = isBackup ? endpoints.backup : endpoints.primary;
+    const kind = isBackup ? epKey.slice(7) : epKey;
+    if (!item) return "";
+    if (kind === "rtmp") return item.rtmp_url || "";
+    if (kind === "srt") return item.srt_url || "";
+    if (kind === "obs-server") return item.obs_rtmp_server || "";
+    if (kind === "obs-key") return item.obs_stream_key || "";
+    return "";
+  }
+
+  function obsTroubleshootingHints(code) {
+    if (code === "auth_required" || code === "auth_failed") {
+      return ["Open OBS -> Tools -> WebSocket Server Settings and check the password.", "Enter the same password in StreamKit and test again."];
+    }
+    if (code === "connection_refused") {
+      return ["Start OBS and enable Tools -> WebSocket Server Settings -> Enable WebSocket server.", "Check the OBS host and port (default 4455)."];
+    }
+    if (code === "timeout") return ["Check that OBS is running and not blocked by a firewall or VPN.", "Confirm OBS listens on the selected WebSocket port."];
+    if (code === "host_not_found") return ["Check the OBS host name or IP address. Use 127.0.0.1 when OBS runs on this computer."];
+    if (code === "tls_error") return ["Use ws:// unless OBS uses a trusted TLS certificate."];
+    return ["Open OBS -> Tools -> WebSocket Server Settings and enable the WebSocket server, then test again."];
+  }
+
+  function renderObsResult(result) {
+    const el = $("#setup-obs-result");
+    el.hidden = false;
+    if (result && result.ok) {
+      setupState.scenes = Array.isArray(result.scenes) ? result.scenes.slice() : [];
+      renderSetupDatalist();
+      const chips = setupState.scenes.length
+        ? `<div class="setup-scenes">${setupState.scenes.map((scene) => `<span class="setup-scene-chip">${escapeHtml(scene)}</span>`).join("")}</div>`
+        : '<p class="setup-hint">OBS reported no scenes.</p>';
+      el.innerHTML = `
+        <h4>OBS connection OK</h4>
+        <div class="setup-check-detail">obs-websocket ${escapeHtml(result.obs_websocket_version || "version unknown")}${result.current_scene ? " · current program scene: " + escapeHtml(result.current_scene) : ""}</div>
+        <div class="setup-subhead"><strong>Scenes discovered</strong> <span class="setup-hint">Scene names are available as suggestions in step 5.</span></div>
+        ${chips}`;
+      return;
+    }
+    const code = result && result.error_code ? result.error_code : "";
+    const hints = obsTroubleshootingHints(code);
+    el.innerHTML = `
+      <h4>OBS connection failed</h4>
+      <div class="setup-check-detail">${escapeHtml((result && result.error) || "Could not connect to OBS.")}</div>
+      <ul class="setup-troubleshoot">${hints.map((hint) => `<li>${escapeHtml(hint)}</li>`).join("")}</ul>`;
+  }
+
+  async function testObsConnection() {
+    const button = $("#setup-obs-test");
+    let payload;
+    try {
+      const host = $("#setup-obs-host").value.trim();
+      if (!host) throw new Error("Enter the OBS WebSocket host (use 127.0.0.1 when OBS runs on this computer).");
+      payload = {
+        host,
+        port: setupNumber("#setup-obs-port", "OBS port", { integer: true, min: 1 }),
+        tls: $("#setup-obs-tls").checked,
+      };
+      const password = $("#setup-obs-password").value;
+      if (password) payload.password = password;
+    } catch (err) {
+      renderObsResult({ ok: false, error: err.message, error_code: "" });
+      return;
+    }
+    setupShowError("");
+    button.disabled = true;
+    button.textContent = "Testing OBS…";
+    try {
+      const result = await setupRequest("/api/setup/obs/test", { method: "POST", body: payload });
+      renderObsResult(result);
+    } catch (err) {
+      renderObsResult({ ok: false, error: err.message, error_code: "" });
+    } finally {
+      button.disabled = false;
+      button.textContent = "Test OBS connection & discover scenes";
+    }
+  }
+
+  function renderSetupVerification(report) {
+    const el = $("#setup-verify-result");
+    el.hidden = false;
+    const statusText =
+      report.status === "ok"
+        ? "All checks passed. Setup verified."
+        : report.status === "partial"
+        ? "Some checks could not be completed. Review the details below."
+        : "Some checks failed. Use the troubleshooting steps below.";
+    const checkItems = (report.checks || [])
+      .map((check) => {
+        const state = String(check.status || "skipped");
+        return `
+          <li class="check-${escapeHtml(state)}">
+            <div class="setup-check-title">${escapeHtml(check.label || check.key)} <span class="setup-check-state">${escapeHtml(state)}</span></div>
+            <div class="setup-check-detail">${escapeHtml(check.detail || "")}</div>
+          </li>`;
+      })
+      .join("");
+    const troubleshooting = (report.troubleshooting || [])
+      .map(
+        (item) => `
+          <div class="setup-subhead"><strong>Fix: ${escapeHtml(item.check)}</strong></div>
+          <div class="setup-check-detail">${escapeHtml(item.problem || "")}</div>
+          <ul class="setup-troubleshoot">${(item.suggestions || []).map((suggestion) => `<li>${escapeHtml(suggestion)}</li>`).join("")}</ul>`
+      )
+      .join("");
+    el.innerHTML = `<h4>${escapeHtml(statusText)}</h4><ul class="setup-checks">${checkItems}</ul>${troubleshooting}`;
+    const testList = $("#setup-test-stream");
+    const testSteps = report.test_stream || [];
+    testList.innerHTML = testSteps.length
+      ? testSteps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")
+      : "<li>No test stream steps available.</li>";
+  }
+
+  async function runSetupVerify() {
+    const button = $("#setup-verify-btn");
+    let payload;
+    try {
+      payload = buildAllSetupPayload();
+    } catch (err) {
+      setupShowError(err.message);
+      return;
+    }
+    const saved = await saveSetupPayload(payload, null);
+    if (!saved) return;
+    setupShowError("");
+    button.disabled = true;
+    button.textContent = "Running checks…";
+    try {
+      const data = await setupRequest("/api/setup/verify", { method: "POST" });
+      setupState.payload = data.setup;
+      setupState.verification = data.verification;
+      renderSetupAll();
+      renderSetupVerification(data.verification);
+      if (data.verification.status === "ok") setupShowStatus("All checks passed. Setup verified.");
+      else if (data.verification.status === "partial") setupShowStatus("Verification finished. Some checks were skipped or need a live stream.");
+      else setupShowStatus("Verification finished. Fix the failed checks and run it again.");
+    } catch (err) {
+      setupShowError(err.message);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Run setup verification";
+    }
+  }
+
+  function downloadSetupText(filename, text, type) {
+    const blob = new Blob([text], { type: type || "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function downloadSetupRelay() {
+    try {
+      const data = await setupRequest("/api/setup/relay", { method: "POST" });
+      downloadSetupText(data.filename || "mediamtx.yml", data.yaml || "", "text/yaml");
+      setupShowStatus("Downloaded " + (data.filename || "mediamtx.yml") + ". It contains stream keys; keep it private.");
+    } catch (err) {
+      setupShowError(err.message);
+    }
+  }
+
+  async function downloadSetupDiagnostic() {
+    try {
+      const data = await setupRequest("/api/setup/diagnostic");
+      downloadSetupText("streamkit-diagnostic.json", JSON.stringify(data, null, 2) + "\n");
+      setupShowStatus("Downloaded diagnostic report with secrets removed.");
+    } catch (err) {
+      setupShowError(err.message);
+    }
+  }
+
+  async function downloadSetupExport() {
+    try {
+      const data = await setupRequest("/api/setup/export");
+      downloadSetupText("streamkit-setup-export.json", JSON.stringify(data, null, 2) + "\n");
+      setupShowStatus("Downloaded safe setup export (no secrets).");
+    } catch (err) {
+      setupShowError(err.message);
+    }
+  }
+
+  $("#setup-tabs").addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-setup-step]");
+    if (tab) goToSetupStep(Number(tab.dataset.setupStep));
+  });
+
+  $("#setup-sources").addEventListener("change", (event) => {
+    const input = event.target.closest('input[name="setup-source"]');
+    if (!input || !setupState.payload) return;
+    const source = (setupState.payload.options.sources || []).find((item) => item.key === input.value);
+    if (source && source.default_protocol) $("#setup-protocol").value = source.default_protocol;
+  });
+
+  $("#page-setup").addEventListener("input", () => {
+    if (setupState.payload) renderSetupEndpoints();
+  });
+  $("#setup-backup-enabled").addEventListener("change", () => {
+    if (setupState.payload) renderSetupEndpoints();
+  });
+
+  $("#setup-endpoints").addEventListener("click", async (event) => {
+    const copyButton = event.target.closest("[data-endpoint-copy]");
+    const showButton = event.target.closest("[data-endpoint-show]");
+    if (copyButton) {
+      const epKey = copyButton.dataset.endpointCopy;
+      const endpoints = await revealSetupEndpoints();
+      if (!endpoints) return;
+      const liveButton = $(`[data-endpoint-copy="${epKey}"]`) || copyButton;
+      const ok = await copyText(revealedEndpointValue(endpoints, epKey));
+      flashButton(liveButton, ok ? "Copied!" : "Copy failed");
+      return;
+    }
+    if (showButton) {
+      const epKey = showButton.dataset.endpointShow;
+      if (showButton.getAttribute("aria-pressed") === "true") {
+        const codeEl = $(`[data-endpoint-value="${epKey}"]`);
+        if (codeEl) codeEl.textContent = codeEl.dataset.masked || "****";
+        showButton.textContent = "Show";
+        showButton.setAttribute("aria-pressed", "false");
+        return;
+      }
+      const endpoints = await revealSetupEndpoints();
+      if (!endpoints) return;
+      const liveCode = $(`[data-endpoint-value="${epKey}"]`);
+      const liveShow = $(`[data-endpoint-show="${epKey}"]`);
+      if (!liveCode || !liveShow) return;
+      liveCode.textContent = revealedEndpointValue(endpoints, epKey);
+      liveShow.textContent = "Hide";
+      liveShow.setAttribute("aria-pressed", "true");
+    }
+  });
+
+  $("#setup-back").addEventListener("click", () => {
+    if (setupState.step > 0) goToSetupStep(setupState.step - 1);
+  });
+  $("#setup-next").addEventListener("click", setupNext);
+  $("#setup-obs-test").addEventListener("click", testObsConnection);
+  $("#setup-verify-btn").addEventListener("click", runSetupVerify);
+  $("#setup-save-btn").addEventListener("click", async () => {
+    try {
+      await saveSetupPayload(buildAllSetupPayload(), "Settings saved.");
+    } catch (err) {
+      setupShowError(err.message);
+    }
+  });
+  $("#setup-download-relay").addEventListener("click", downloadSetupRelay);
+  $("#setup-download-diagnostic").addEventListener("click", downloadSetupDiagnostic);
+  $("#setup-download-export").addEventListener("click", downloadSetupExport);
+
   /* ---------- Navigator: pages, menu, target ---------- */
 
   function showPage(name) {
-    const page = name === "keys" ? "keys" : "dashboard";
+    const page = name === "keys" ? "keys" : name === "setup" ? "setup" : "dashboard";
     $("#page-dashboard").hidden = page !== "dashboard";
     $("#page-keys").hidden = page !== "keys";
+    $("#page-setup").hidden = page !== "setup";
     $$(".nav-link").forEach((btn) => btn.classList.toggle("active", btn.dataset.page === page));
     closeMenu();
     if (page === "dashboard") {
       resizeCanvas();
       drawChart();
     }
+    if (page === "setup" && !setupState.loaded) loadSetup();
   }
 
   function closeMenu() {
@@ -667,4 +1379,5 @@
   window.setInterval(sampleOnce, 1000);
   refreshBackendStatus();
   window.setInterval(refreshBackendStatus, 15000);
+  loadSetup();
 })();

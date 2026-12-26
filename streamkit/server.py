@@ -7,6 +7,7 @@ import functools
 import json
 import sys
 import threading
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
@@ -14,7 +15,19 @@ from urllib.parse import parse_qs, urlsplit
 
 from .alerts import AlertStore, AlertStoreError
 from .health import get_health
+from .obs_probe import probe_obs
 from .servers import ServerRegistry
+from .setup import (
+    SetupConfig,
+    SetupStore,
+    SetupStoreError,
+    apply_setup_update,
+    build_diagnostic_report,
+    ingest_endpoints,
+    public_setup_payload,
+    render_relay_yaml,
+    verify_setup,
+)
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
@@ -64,6 +77,17 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             self.server.alert_store = store  # type: ignore[attr-defined]
         return store
 
+    @property
+    def setup_store(self) -> SetupStore:
+        store = getattr(self.server, "setup_store", None)
+        if store is None:
+            store = SetupStore(getattr(self.server, "setup_path", None))
+            self.server.setup_store = store  # type: ignore[attr-defined]
+        return store
+
+    def _load_setup(self) -> Optional[SetupConfig]:
+        return self.setup_store.load()
+
     def do_GET(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
         if path == "/api/health":
@@ -104,6 +128,42 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 self._send_json(500, {"error": str(exc)})
                 return
             self._send_json(200, {"alerts": alerts, "unread_count": unread_count})
+            return
+        if path == "/api/setup":
+            try:
+                config = self._load_setup()
+            except SetupStoreError as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
+            configured = config is not None
+            self._send_json(200, public_setup_payload(config or SetupConfig(), configured=configured))
+            return
+        if path == "/api/setup/diagnostic":
+            query = parse_qs(urlsplit(self.path).query)
+            raw_verify = query.get("verify", ["false"])[-1].lower()
+            if raw_verify not in ("true", "false", "1", "0"):
+                self._send_json(400, {"error": "verify must be true or false"})
+                return
+            try:
+                config = self._load_setup()
+                verification = None
+                if config is not None and raw_verify in ("true", "1"):
+                    verification = verify_setup(config, probe=True)
+            except SetupStoreError as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
+            self._send_json(200, build_diagnostic_report(config, verification=verification))
+            return
+        if path == "/api/setup/export":
+            try:
+                config = self._load_setup()
+            except SetupStoreError as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
+            if config is None:
+                self._send_json(404, {"error": "no saved setup"})
+                return
+            self._send_json(200, config.safe_export())
             return
         super().do_GET()
 
@@ -178,7 +238,102 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 },
             )
             return
+        if path.startswith("/api/setup"):
+            self._post_setup(path)
+            return
         self.send_error(404)
+
+    def _post_setup(self, path: str) -> None:
+        if not self._require_action_header("setup:write"):
+            return
+        action = path.removeprefix("/api/setup").strip("/")
+        try:
+            if action == "":
+                payload = self._read_json_body()
+                if not isinstance(payload, dict):
+                    raise ValueError("JSON body must be an object")
+                existing = self._load_setup()
+                base = existing or SetupConfig()
+                updated = apply_setup_update(base, payload)
+                self.setup_store.save(updated)
+                self._send_json(200, public_setup_payload(updated, configured=True))
+                return
+            if action == "verify":
+                config = self._load_setup()
+                if config is None:
+                    self._send_json(404, {"error": "no saved setup"})
+                    return
+                report = verify_setup(config, probe=True)
+                updated = config.with_verification(report["status"] == "ok", time.time())
+                if updated != config:
+                    self.setup_store.save(updated)
+                self._send_json(
+                    200,
+                    {
+                        "verification": report,
+                        "setup": public_setup_payload(updated, configured=True),
+                    },
+                )
+                return
+            if action == "obs/test":
+                payload = self._read_json_body()
+                if not isinstance(payload, dict):
+                    raise ValueError("JSON body must be an object")
+                unknown = sorted(set(payload) - {"host", "port", "tls", "password"})
+                if unknown:
+                    raise ValueError(f"unknown field(s): {', '.join(unknown)}")
+                saved = self._load_setup() or SetupConfig()
+                host = payload.get("host", saved.obs_host)
+                port = payload.get("port", saved.obs_port)
+                tls = payload.get("tls", saved.obs_tls)
+                if not isinstance(tls, bool):
+                    raise ValueError("tls must be a boolean")
+                password = payload.get("password")
+                if password is None or password == "":
+                    password = saved.obs_password or None
+                elif not isinstance(password, str):
+                    raise ValueError("password must be a string")
+                result = probe_obs(host, port, password=password, tls=tls)
+                self._send_json(200, result.to_dict())
+                return
+            if action == "reveal":
+                payload = self._read_json_body()
+                if not isinstance(payload, dict):
+                    raise ValueError("JSON body must be an object")
+                unknown = sorted(set(payload) - {"field"})
+                if unknown:
+                    raise ValueError(f"unknown field(s): {', '.join(unknown)}")
+                field_name = payload.get("field")
+                if field_name not in ("ingest", "stream_key", "backup_stream_key", "obs_password"):
+                    raise ValueError("field must be one of: ingest, stream_key, backup_stream_key, obs_password")
+                config = self._load_setup()
+                if config is None:
+                    self._send_json(404, {"error": "no saved setup"})
+                    return
+                if field_name == "ingest":
+                    self._send_json(200, {"endpoints": ingest_endpoints(config, reveal=True)})
+                elif field_name == "stream_key":
+                    self._send_json(200, {"stream_key": config.stream_key})
+                elif field_name == "backup_stream_key":
+                    self._send_json(200, {"backup_stream_key": config.backup_stream_key})
+                else:
+                    self._send_json(200, {"obs_password": config.obs_password})
+                return
+            if action == "relay":
+                config = self._load_setup()
+                if config is None:
+                    self._send_json(404, {"error": "no saved setup"})
+                    return
+                self._send_json(
+                    200,
+                    {"filename": "mediamtx.yml", "yaml": render_relay_yaml(config)},
+                )
+                return
+            self._send_json(404, {"error": "unknown setup endpoint"})
+        except SetupStoreError as exc:
+            self._send_json(500, {"error": str(exc)})
+        except ValueError as exc:
+            self._send_json(400, {"error": str(exc)})
 
     def do_PUT(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
@@ -231,14 +386,17 @@ def create_server(
     *,
     registry_path: str | Path | None = None,
     alert_path: str | Path | None = None,
+    setup_path: str | Path | None = None,
 ) -> ThreadingHTTPServer:
     """Create the dashboard HTTP server bound to host/port (port 0 = ephemeral)."""
     registry = ServerRegistry(registry_path)
     alert_store = AlertStore(alert_path)
+    setup_store = SetupStore(setup_path)
     handler = functools.partial(DashboardHandler, directory=str(WEB_DIR))
     server = ThreadingHTTPServer((host, port), handler)
     server.server_registry = registry  # type: ignore[attr-defined]
     server.alert_store = alert_store  # type: ignore[attr-defined]
+    server.setup_store = setup_store  # type: ignore[attr-defined]
     return server
 
 
@@ -248,13 +406,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--registry-path", default=None, help="Path to local server registry JSON file")
     parser.add_argument("--alert-path", default=None, help="Path to local alert store JSON file")
+    parser.add_argument("--setup-path", default=None, help="Path to local setup config JSON file")
     args = parser.parse_args(argv)
     if not WEB_DIR.is_dir():
         print(f"error: dashboard assets not found at {WEB_DIR}", file=sys.stderr)
         return 1
     try:
         server = create_server(
-            args.host, args.port, registry_path=args.registry_path, alert_path=args.alert_path
+            args.host,
+            args.port,
+            registry_path=args.registry_path,
+            alert_path=args.alert_path,
+            setup_path=args.setup_path,
         )
     except (OSError, OverflowError, ValueError) as exc:
         print(f"error: cannot start dashboard on {args.host}:{args.port}: {exc}", file=sys.stderr)

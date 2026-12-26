@@ -28,6 +28,7 @@
   </button>
   <nav class="nav" id="nav">
     <button class="nav-link active" data-page="dashboard">Dashboard</button>
+    <button class="nav-link" data-page="setup">Setup</button>
     <button class="nav-link" data-page="keys">Stream Keys</button>
     <label class="nav-target">Target
       <select id="target-select" aria-label="Stream target">
@@ -109,6 +110,143 @@
         <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
       </header>
       <div class="card-body" id="keys-list"></div>
+    </section>
+  </section>
+
+  <section class="page" id="page-setup" hidden>
+    <section class="card setup-card">
+      <header class="card-head">
+        <h2>Setup Wizard</h2>
+        <span class="setup-progress-text" id="setup-progress-text">Loading…</span>
+        <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </header>
+      <div class="card-body">
+        <div class="setup-progress" aria-hidden="true"><div class="setup-progress-bar" id="setup-progress-bar"></div></div>
+        <div class="setup-tabs" id="setup-tabs" role="tablist" aria-label="Setup steps"></div>
+        <div class="setup-error" id="setup-error" role="alert" hidden></div>
+        <div class="setup-status" id="setup-status" role="status" aria-live="polite" hidden></div>
+
+        <div class="setup-panel" data-setup-panel="0" hidden>
+          <h3>Step 1: Choose deployment type</h3>
+          <p class="setup-hint">Where will the MediaMTX relay run? Only supported options are listed.</p>
+          <div class="setup-options" id="setup-deployments"></div>
+        </div>
+
+        <div class="setup-panel" data-setup-panel="1" hidden>
+          <h3>Step 2: Choose streaming source</h3>
+          <p class="setup-hint">Pick the device or app that sends video to the relay.</p>
+          <div class="setup-options" id="setup-sources"></div>
+        </div>
+
+        <div class="setup-panel" data-setup-panel="2" hidden>
+          <h3>Step 3: Configure ingest</h3>
+          <div class="setup-grid-2">
+            <label class="setup-field">Server address (reachable by the encoder)
+              <input id="setup-advertise-host" type="text" autocomplete="off" spellcheck="false" placeholder="127.0.0.1 or relay.example.com">
+            </label>
+            <label class="setup-field">Preferred protocol for instructions
+              <select id="setup-protocol">
+                <option value="rtmp">RTMP</option>
+                <option value="srt">SRT</option>
+              </select>
+            </label>
+          </div>
+          <div class="setup-grid-3">
+            <label class="setup-field">RTMP port
+              <input id="setup-rtmp-port" type="number" min="1" max="65535" step="1">
+            </label>
+            <label class="setup-field">SRT port
+              <input id="setup-srt-port" type="number" min="1" max="65535" step="1">
+            </label>
+            <label class="setup-field">SRT latency (ms)
+              <input id="setup-srt-latency" type="number" min="1" max="60000" step="1">
+            </label>
+          </div>
+          <div class="setup-grid-2">
+            <label class="setup-field">Stream key / ingest path name
+              <input id="setup-stream-key" type="password" autocomplete="off" spellcheck="false" placeholder="Leave blank to keep current key">
+              <span class="setup-hint" id="setup-stream-key-note"></span>
+            </label>
+            <div class="setup-field">
+              <label class="setup-check"><input id="setup-backup-enabled" type="checkbox"> Add a backup ingest path for source failover</label>
+              <input id="setup-backup-key" type="password" autocomplete="off" spellcheck="false" placeholder="Backup stream key (leave blank to keep or generate)" aria-label="Backup stream key">
+              <span class="setup-hint">Failover switches sources when the main source drops. It is not network bonding.</span>
+            </div>
+          </div>
+          <div class="setup-subhead"><strong>Connection details</strong> <span class="setup-hint">Stream keys stay hidden until you reveal or copy them.</span></div>
+          <div class="setup-endpoints" id="setup-endpoints"></div>
+          <div class="setup-subhead"><strong>Deployment notes</strong></div>
+          <ul class="setup-list" id="setup-deployment-notes"></ul>
+        </div>
+
+        <div class="setup-panel" data-setup-panel="3" hidden>
+          <h3>Step 4: Connect OBS</h3>
+          <p class="setup-hint">Enable Tools &rarr; WebSocket Server Settings in OBS. The password is sent only to your local StreamKit backend and is never shown again.</p>
+          <div class="setup-grid-3">
+            <label class="setup-field">OBS WebSocket address
+              <input id="setup-obs-host" type="text" autocomplete="off" spellcheck="false" placeholder="127.0.0.1">
+            </label>
+            <label class="setup-field">Port
+              <input id="setup-obs-port" type="number" min="1" max="65535" step="1">
+            </label>
+            <label class="setup-field">Secure password
+              <input id="setup-obs-password" type="password" autocomplete="off" spellcheck="false" placeholder="Leave blank to keep saved password">
+            </label>
+          </div>
+          <label class="setup-check"><input id="setup-obs-tls" type="checkbox"> Use TLS (wss://). OBS uses a self-signed certificate by default, so enable this only with a trusted certificate.</label>
+          <div class="setup-actions">
+            <button class="btn btn-blue btn-setup" id="setup-obs-test" type="button">Test OBS connection &amp; discover scenes</button>
+          </div>
+          <div class="setup-result" id="setup-obs-result" hidden></div>
+        </div>
+
+        <div class="setup-panel" data-setup-panel="4" hidden>
+          <h3>Step 5: Configure automation</h3>
+          <p class="setup-hint">Choose the OBS scenes used for live, BRB, connection lost and reconnecting states.</p>
+          <datalist id="setup-scene-options"></datalist>
+          <div class="setup-grid-2">
+            <label class="setup-field">Live scene
+              <input id="setup-live-scene" type="text" list="setup-scene-options" autocomplete="off">
+            </label>
+            <label class="setup-field">BRB scene
+              <input id="setup-brb-scene" type="text" list="setup-scene-options" autocomplete="off">
+            </label>
+            <label class="setup-field">Connection lost scene
+              <input id="setup-connection-lost-scene" type="text" list="setup-scene-options" autocomplete="off">
+            </label>
+            <label class="setup-field">Reconnecting scene
+              <input id="setup-reconnecting-scene" type="text" list="setup-scene-options" autocomplete="off">
+            </label>
+            <label class="setup-field">Low bitrate threshold (kbps)
+              <input id="setup-low-bitrate" type="number" min="1" step="1">
+            </label>
+            <label class="setup-field">Recovery delay (seconds)
+              <input id="setup-recovery-delay" type="number" min="0" step="0.5">
+            </label>
+          </div>
+        </div>
+
+        <div class="setup-panel" data-setup-panel="5" hidden>
+          <h3>Step 6: Verify setup</h3>
+          <p class="setup-hint">Run the checks below with MediaMTX, OBS and your encoder ready. Verification is saved only when every required check passes.</p>
+          <div class="setup-actions">
+            <button class="btn btn-green btn-setup" id="setup-verify-btn" type="button">Run setup verification</button>
+            <button class="btn btn-blue btn-setup" id="setup-save-btn" type="button">Save settings</button>
+            <button class="btn-mini" id="setup-download-relay" type="button">Download MediaMTX config</button>
+            <button class="btn-mini" id="setup-download-diagnostic" type="button">Download diagnostic report (secrets removed)</button>
+            <button class="btn-mini" id="setup-download-export" type="button">Export safe configuration</button>
+          </div>
+          <p class="setup-hint">The MediaMTX config contains stream keys. Keep it private. Diagnostic reports and safe exports never include passwords or stream keys.</p>
+          <div class="setup-result" id="setup-verify-result" hidden></div>
+          <div class="setup-subhead"><strong>Test stream instructions</strong></div>
+          <ol class="setup-list" id="setup-test-stream"><li>Run verification to see the test stream steps for your setup.</li></ol>
+        </div>
+
+        <div class="setup-nav">
+          <button class="btn-mini" id="setup-back" type="button">Back</button>
+          <button class="btn btn-blue btn-setup" id="setup-next" type="button">Save &amp; next</button>
+        </div>
+      </div>
     </section>
   </section>
 </main>

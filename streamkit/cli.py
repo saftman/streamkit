@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import math
 import sys
-from typing import List, Optional, Tuple
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import __version__
 from .encoders import VERIFIED_ON, get_encoder_profile, list_encoder_profiles, profiles_for_ingest
@@ -14,6 +16,22 @@ from .ingest import mask_ingest, parse_ingest
 from .obs import brb_scene_collection
 from .presets import check_ceiling, recommend_portrait_preset, recommend_preset
 from .relay_config import load_relay_spec, relay_summary, write_mediamtx_config
+from .setup import (
+    DEPLOYMENTS,
+    PROTOCOLS,
+    SOURCES,
+    STEP_KEYS,
+    SetupConfig,
+    SetupStore,
+    apply_setup_update,
+    build_diagnostic_report,
+    deployment_instructions,
+    ingest_endpoints,
+    public_setup_payload,
+    test_stream_instructions,
+    verify_setup,
+    write_setup_relay,
+)
 from .watchdog import StreamWatchdog
 
 _OK_VALUES = {"ok", "1", "true"}
@@ -63,6 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_dash = sub.add_parser("dashboard", help="serve the local web dashboard")
     p_dash.add_argument("--host", default="127.0.0.1")
     p_dash.add_argument("--port", type=int, default=8765)
+    p_dash.add_argument("--setup-path", default=None, help="path to local setup config JSON file")
 
     p_watchdog = sub.add_parser("watchdog", help="read heartbeat lines from stdin and print BRB actions")
     p_watchdog.add_argument("--drop-after", type=float, default=5.0, help="seconds down before show_brb")
@@ -84,23 +103,491 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="only show encoders that publish this protocol directly to the relay (rtmp or srt)",
     )
+
+    p_setup = sub.add_parser("setup", help="guided first-run setup, verification and diagnostics")
+    setup_sub = p_setup.add_subparsers(dest="setup_command", required=True)
+
+    p_init = setup_sub.add_parser("init", help="run the guided setup wizard")
+    p_init.add_argument("--config", default=None, help="path to the setup config JSON file")
+    p_init.add_argument("--answers", default=None, help="JSON file with answers for non-interactive setup")
+    p_init.add_argument("--relay-out", default=None, help="write the generated MediaMTX YAML to this path")
+    p_init.add_argument("--force", action="store_true", help="overwrite --relay-out if it exists")
+    p_init.add_argument("--show-secrets", action="store_true", help="print copyable ingest URLs with the real stream key")
+
+    p_show = setup_sub.add_parser("show", help="show saved setup settings and progress with secrets masked")
+    p_show.add_argument("--config", default=None, help="path to the setup config JSON file")
+    p_show.add_argument("--reveal", action="store_true", help="include copyable ingest URLs with the real stream key")
+
+    p_verify = setup_sub.add_parser("verify", help="verify ingest, OBS and server connectivity")
+    p_verify.add_argument("--config", default=None, help="path to the setup config JSON file")
+    p_verify.add_argument("--no-probe", action="store_true", help="validate config only; skip network probes")
+
+    p_diag = setup_sub.add_parser("diagnose", help="export a diagnostic report with all secrets removed")
+    p_diag.add_argument("--config", default=None, help="path to the setup config JSON file")
+    p_diag.add_argument("--out", default=None, help="write the JSON report to this file")
+    p_diag.add_argument("--verify", action="store_true", help="include real connectivity checks in the report")
+
+    p_export = setup_sub.add_parser("export", help="export safe setup settings without secrets")
+    p_export.add_argument("--config", default=None, help="path to the setup config JSON file")
+    p_export.add_argument("--out", default=None, help="write the JSON export to this file")
+
+    p_setup_relay = setup_sub.add_parser("relay", help="write the generated MediaMTX YAML from saved setup")
+    p_setup_relay.add_argument("--config", default=None, help="path to the setup config JSON file")
+    p_setup_relay.add_argument("--out", required=True, help="path for the generated MediaMTX YAML")
+    p_setup_relay.add_argument("--force", action="store_true", help="overwrite --out if it already exists")
     return parser
 
 
+# -- setup CLI helpers ------------------------------------------------------
+
+
+def _setup_store(path: Optional[str]) -> SetupStore:
+    return SetupStore(path)
+
+
+def _load_setup_or_fail(store: SetupStore) -> SetupConfig:
+    config = store.load()
+    if config is None:
+        raise ValueError(f"no setup config found at {store.path}; run 'streamkit setup' first")
+    return config
+
+
+def _setup_summary(
+    config: SetupConfig,
+    *,
+    store: SetupStore,
+    reveal: bool = False,
+    relay_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    payload = public_setup_payload(config, configured=True)
+    payload["config_path"] = str(store.path)
+    payload["test_stream"] = test_stream_instructions(config, reveal=reveal)
+    payload["deployment_instructions"] = deployment_instructions(config)
+    if relay_path is not None:
+        payload["relay_path"] = str(relay_path)
+    if reveal:
+        payload["endpoints_revealed"] = ingest_endpoints(config, reveal=True)
+    return payload
+
+
+def _ask_text(prompt: str, default: str) -> str:
+    suffix = f" [{default}]" if default else ""
+    try:
+        value = input(f"{prompt}{suffix}: ").strip()
+    except EOFError:
+        raise ValueError("setup input ended early") from None
+    return value if value else default
+
+
+def _ask_yes_no(prompt: str, default: bool) -> bool:
+    marker = "Y/n" if default else "y/N"
+    try:
+        answer = input(f"{prompt} [{marker}]: ").strip().lower()
+    except EOFError:
+        raise ValueError("setup input ended early") from None
+    if not answer:
+        return default
+    if answer in ("y", "yes", "j", "ja"):
+        return True
+    if answer in ("n", "no", "nein"):
+        return False
+    print("Please answer yes or no.")
+    return _ask_yes_no(prompt, default)
+
+
+def _ask_valid(prompt: str, default: str, validator: Callable[[str], Any]) -> Any:
+    while True:
+        raw = _ask_text(prompt, default)
+        try:
+            return validator(raw)
+        except ValueError as exc:
+            print(f"Error: {exc}")
+
+
+def _field_validator(current: SetupConfig, field_name: str) -> Callable[[str], Any]:
+    def validator(value: str) -> Any:
+        candidate = _change(current, **{field_name: value})
+        return getattr(candidate, field_name)
+
+    return validator
+
+
+def _change(current: SetupConfig, **changes: Any) -> SetupConfig:
+    data = current.to_dict()
+    data.pop("version", None)
+    data.update(changes)
+    return SetupConfig.from_dict(data)
+
+
+def _ask_choice(prompt: str, options: Dict[str, Dict[str, Any]], current: str) -> str:
+    keys = list(options)
+    print(prompt)
+    for index, key in enumerate(keys, start=1):
+        info = options[key]
+        print(f"  {index}. {info['label']} - {info['description']}")
+    default_index = str(keys.index(current) + 1) if current in keys else "1"
+    while True:
+        raw = _ask_text("Choose a number", default_index)
+        if raw.isdigit() and 1 <= int(raw) <= len(keys):
+            return keys[int(raw) - 1]
+        print(f"Error: choose a number from 1 to {len(keys)}")
+
+
+def _ask_port(prompt: str, default: int) -> int:
+    def validator(raw: str) -> int:
+        try:
+            value = int(raw)
+        except ValueError:
+            raise ValueError("Enter a whole number between 1 and 65535.") from None
+        if not 1 <= value <= 65535:
+            raise ValueError("Port must be between 1 and 65535.")
+        return value
+
+    return _ask_valid(prompt, str(default), validator)
+
+
+def _ask_int(prompt: str, default: int, *, minimum: int, maximum: int) -> int:
+    def validator(raw: str) -> int:
+        try:
+            value = int(raw)
+        except ValueError:
+            raise ValueError("Enter a whole number.") from None
+        if not minimum <= value <= maximum:
+            raise ValueError(f"Value must be between {minimum} and {maximum}.")
+        return value
+
+    return _ask_valid(prompt, str(default), validator)
+
+
+def _ask_float(prompt: str, default: float, *, positive: bool = False, allow_zero: bool = True) -> float:
+    def validator(raw: str) -> float:
+        try:
+            value = float(raw)
+        except ValueError:
+            raise ValueError("Enter a number.") from None
+        if not math.isfinite(value):
+            raise ValueError("Enter a finite number.")
+        if positive and value <= 0:
+            raise ValueError("Value must be greater than zero.")
+        if not allow_zero and value < 0:
+            raise ValueError("Value must not be negative.")
+        return value
+
+    return _ask_valid(prompt, f"{default:g}", validator)
+
+
+def _ask_key(prompt: str, current: SetupConfig, field_name: str, fallback: str) -> str:
+    existing_value = current.stream_key if field_name == "stream_key" else current.backup_stream_key
+    helper = "leave blank to keep the saved key" if existing_value else f"leave blank for {fallback!r}"
+    while True:
+        try:
+            raw = input(f"{prompt} ({helper}): ").strip()
+        except EOFError:
+            raise ValueError("setup input ended early") from None
+        value = raw if raw else (existing_value or fallback)
+        try:
+            candidate = _change(current, **{field_name: value})
+            return getattr(candidate, field_name)
+        except ValueError as exc:
+            print(f"Error: {exc}")
+
+
+def _run_setup_init(args: argparse.Namespace) -> int:
+    store = _setup_store(args.config)
+    existing = store.load()
+    if args.answers:
+        try:
+            raw = Path(args.answers).read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ValueError(f"could not read setup answers: {exc}") from None
+        try:
+            answers = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"invalid setup answers JSON: {exc}") from None
+        if not isinstance(answers, dict):
+            raise ValueError("setup answers must be a JSON object")
+        base = existing or SetupConfig()
+        payload = dict(answers)
+        payload.pop("version", None)
+        updated = apply_setup_update(base, payload)
+        if "completed_steps" not in answers:
+            updated = updated.with_completed("deployment", "source", "ingest", "obs", "automation")
+        store.save(updated)
+        relay_path = None
+        if args.relay_out:
+            relay_path = write_setup_relay(updated, args.relay_out, force=args.force)
+        print(
+            json.dumps(
+                _setup_summary(updated, store=store, reveal=args.show_secrets, relay_path=relay_path),
+                indent=2,
+            )
+        )
+        return 0
+
+    config = existing or SetupConfig()
+    print("StreamKit setup wizard")
+    print(f"Saved settings: {store.path} (private file)")
+    print("Press Enter to keep the value in brackets.")
+
+    # Step 1: deployment.
+    deployment = _ask_choice("Step 1/6: Choose deployment type", DEPLOYMENTS, config.deployment)
+    if deployment != config.deployment:
+        # Use the new deployment's suggested host only when the old value was a default.
+        old_default = DEPLOYMENTS[config.deployment]["default_advertise_host"]
+        new_default = DEPLOYMENTS[deployment]["default_advertise_host"]
+        if config.advertise_host == old_default:
+            config = _change(config, deployment=deployment, advertise_host=new_default)
+        else:
+            config = _change(config, deployment=deployment)
+    config = config.with_completed("deployment")
+    store.save(config)
+    print(f"Progress saved: {config.progress()['completed']}/6")
+    print("Notes:")
+    for note in DEPLOYMENTS[deployment]["notes"]:
+        print(f"  - {note}")
+
+    # Step 2: source.
+    source = _ask_choice("Step 2/6: Choose streaming source", SOURCES, config.source)
+    if source != config.source:
+        config = _change(
+            config,
+            source=source,
+            preferred_protocol=SOURCES[source]["default_protocol"],
+        )
+    else:
+        config = _change(config, source=source)
+    config = config.with_completed("source")
+    store.save(config)
+    print(f"Progress saved: {config.progress()['completed']}/6")
+
+    # Step 3: ingest.
+    print("Step 3/6: Configure ingest")
+    protocol_default = config.preferred_protocol
+    protocol = _ask_choice_plain("Preferred protocol for the setup instructions (rtmp or srt)", list(PROTOCOLS), protocol_default)
+    advertise_host = _ask_valid(
+        "Server address (IP or hostname reachable by the encoder)",
+        config.advertise_host,
+        _field_validator(config, "advertise_host"),
+    )
+    config = _change(config, advertise_host=advertise_host)
+    rtmp_port = _ask_port("RTMP port", config.rtmp_port)
+    config = _change(config, rtmp_port=rtmp_port)
+    srt_port = _ask_port("SRT port", config.srt_port)
+    config = _change(config, srt_port=srt_port)
+    latency = _ask_int("SRT latency in milliseconds", config.srt_min_latency_ms, minimum=1, maximum=60000)
+    config = _change(config, srt_min_latency_ms=latency)
+    print("The stream key is stored only in the private setup file.")
+    stream_key = _ask_key("Stream key / ingest path name", config, "stream_key", "main")
+    config = _change(config, stream_key=stream_key)
+    has_backup = config.backup_stream_key is not None
+    if _ask_yes_no("Add a backup ingest path for source failover (not network bonding)?", has_backup):
+        backup_key = _ask_key("Backup stream key / ingest path name", config, "backup_stream_key", "backup")
+        config = _change(config, backup_stream_key=backup_key)
+    else:
+        config = _change(config, backup_stream_key=None)
+    config = _change(config, preferred_protocol=protocol)
+    config = config.with_completed("ingest")
+    store.save(config)
+    print(f"Progress saved: {config.progress()['completed']}/6")
+    print("Ingest address (masked): " + ingest_endpoints(config)["primary"][f"{protocol}_url"])
+
+    # Step 4: OBS.
+    print("Step 4/6: Connect OBS")
+    obs_host = _ask_valid(
+        "OBS WebSocket host",
+        config.obs_host,
+        _field_validator(config, "obs_host"),
+    )
+    config = _change(config, obs_host=obs_host)
+    obs_port = _ask_port("OBS WebSocket port", config.obs_port)
+    config = _change(config, obs_port=obs_port)
+    obs_tls = _ask_yes_no("Use TLS (wss://) for OBS WebSocket?", config.obs_tls)
+    config = _change(config, obs_tls=obs_tls)
+    saved_password = config.obs_password
+    prompt = "OBS WebSocket password (leave blank to keep the saved password)" if saved_password else "OBS WebSocket password (leave blank if not set)"
+    try:
+        password_input = getpass.getpass(prompt + ": ")
+    except (EOFError, KeyboardInterrupt):
+        raise ValueError("setup input ended early") from None
+    if password_input:
+        config = _change(config, obs_password=password_input)
+    print(f"OBS WebSocket URL: {config.obs_ws_url()}")
+    if _ask_yes_no("Test the OBS connection now?", True):
+        from .obs_probe import probe_obs
+
+        result = probe_obs(config.obs_host, config.obs_port, password=config.obs_password or None, tls=config.obs_tls, timeout=2.0)
+        if result.ok:
+            print(f"OBS connected (obs-websocket {result.obs_websocket_version or 'unknown'}).")
+            print("Scenes: " + (", ".join(result.scenes) if result.scenes else "(none reported)"))
+            if result.current_scene:
+                print(f"Current program scene: {result.current_scene}")
+        else:
+            print(f"OBS connection failed: {result.error}")
+            print("You can fix OBS and test again with 'streamkit setup verify'.")
+    config = config.with_completed("obs")
+    store.save(config)
+    print(f"Progress saved: {config.progress()['completed']}/6")
+
+    # Step 5: automation.
+    print("Step 5/6: Configure automation")
+    default_mapping = {
+        "live_scene": "Live scene",
+        "brb_scene": "BRB scene",
+        "connection_lost_scene": "Connection lost scene",
+        "reconnecting_scene": "Reconnecting scene",
+    }
+    for field_name, label in default_mapping.items():
+        value = _ask_valid(
+            label,
+            getattr(config, field_name),
+            _field_validator(config, field_name),
+        )
+        config = _change(config, **{field_name: value})
+    low = _ask_float("Low bitrate threshold in kbps", config.low_bitrate_kbps, positive=True, allow_zero=False)
+    config = _change(config, low_bitrate_kbps=low)
+    recovery = _ask_float("Recovery delay in seconds", config.recovery_delay_s, allow_zero=True)
+    config = _change(config, recovery_delay_s=recovery)
+    config = config.with_completed("automation")
+    store.save(config)
+    print(f"Progress saved: {config.progress()['completed']}/6")
+
+    # Step 6: verify.
+    print("Step 6/6: Verify setup")
+    if _ask_yes_no("Run connectivity checks now? (MediaMTX and OBS must be running)", True):
+        report = verify_setup(config, probe=True, timeout=2.0)
+        for check in report["checks"]:
+            marker = {"ok": "OK", "failed": "FAILED", "warning": "WARN", "skipped": "SKIPPED"}.get(check["status"], check["status"])
+            print(f"  [{marker}] {check['label']}: {check['detail']}")
+        if report["discovered_scenes"]:
+            print("Scenes found in OBS: " + ", ".join(report["discovered_scenes"]))
+        for item in report["troubleshooting"]:
+            print(f"How to fix {item['check']}:")
+            for suggestion in item["suggestions"]:
+                print(f"  - {suggestion}")
+        if report["status"] == "ok":
+            config = config.with_verification(True)
+            print("All checks passed. Setup verified.")
+        else:
+            print("Some checks did not pass yet. Fix the items above and run 'streamkit setup verify'.")
+    store.save(config)
+    print(f"Progress: {config.progress()['completed']}/6 ({config.progress()['percent']}%)")
+
+    # Relay config.
+    relay_path = None
+    if args.relay_out:
+        relay_path = write_setup_relay(config, args.relay_out, force=args.force)
+        print(f"MediaMTX config written: {relay_path}")
+    elif _ask_yes_no("Write the MediaMTX relay config now?", True):
+        default_relay = str(Path.cwd() / "mediamtx.yml")
+        target = _ask_text("Path for MediaMTX config", default_relay)
+        force = args.force
+        if Path(target).exists() and not force:
+            force = _ask_yes_no(f"{target} exists. Overwrite it?", False)
+        if force or not Path(target).exists():
+            relay_path = write_setup_relay(config, target, force=force)
+            print(f"MediaMTX config written: {relay_path}")
+        else:
+            print("Kept the existing MediaMTX config. Generate a new one later with 'streamkit setup relay --out PATH'.")
+
+    reveal = args.show_secrets or _ask_yes_no("Show the copyable ingest URL with the real stream key now?", False)
+    summary = _setup_summary(config, store=store, reveal=reveal, relay_path=relay_path)
+    print(json.dumps(summary, indent=2))
+    if not reveal:
+        print("Stream key hidden. Run 'streamkit setup show --reveal' to print the copyable ingest URL.")
+    return 0
+
+
+def _ask_choice_plain(prompt: str, options: List[str], current: str) -> str:
+    print(prompt)
+    for index, option in enumerate(options, start=1):
+        print(f"  {index}. {option}")
+    default_index = str(options.index(current) + 1) if current in options else "1"
+    while True:
+        raw = _ask_text("Choose a number", default_index)
+        if raw.isdigit() and 1 <= int(raw) <= len(options):
+            return options[int(raw) - 1]
+        print(f"Error: choose a number from 1 to {len(options)}")
+
+
+def _run_setup_command(args: argparse.Namespace) -> int:
+    command = args.setup_command
+    store = _setup_store(getattr(args, "config", None))
+    if command == "init":
+        return _run_setup_init(args)
+    if command == "show":
+        config = _load_setup_or_fail(store)
+        summary = _setup_summary(config, store=store, reveal=args.reveal)
+        print(json.dumps(summary, indent=2))
+        return 0
+    if command == "verify":
+        config = _load_setup_or_fail(store)
+        report = verify_setup(config, probe=not args.no_probe)
+        if report["status"] == "ok":
+            updated = config.with_verification(True)
+            store.save(updated)
+        elif config.verified_at is not None:
+            store.save(config.with_verification(False))
+        print(json.dumps(report, indent=2))
+        return 1 if report["status"] == "failed" else 0
+    if command == "diagnose":
+        config = store.load()
+        if args.config and config is None:
+            raise ValueError(f"no setup config found at {store.path}")
+        verification = verify_setup(config, probe=True) if (config is not None and args.verify) else None
+        report = build_diagnostic_report(config, verification=verification)
+        if args.out:
+            target = Path(args.out)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            print(json.dumps({"report_path": str(target)}, indent=2))
+        else:
+            print(json.dumps(report, indent=2))
+        return 0
+    if command == "export":
+        config = _load_setup_or_fail(store)
+        payload = config.safe_export()
+        text = json.dumps(payload, indent=2) + "\n"
+        if args.out:
+            target = Path(args.out)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+            print(json.dumps({"export_path": str(args.out)}, indent=2))
+        else:
+            print(text, end="")
+        return 0
+    if command == "relay":
+        config = _load_setup_or_fail(store)
+        target = write_setup_relay(config, args.out, force=args.force)
+        print(json.dumps({"config_path": str(target)}, indent=2))
+        return 0
+    raise ValueError(f"unknown setup command: {command!r}")
+
+
 def main(argv: Optional[List[str]] = None) -> int:
-    args = build_parser().parse_args(argv)
+    raw = list(sys.argv[1:] if argv is None else argv)
+    if raw and raw[0] == "setup":
+        if len(raw) == 1:
+            raw.append("init")
+        elif raw[1].startswith("-") and raw[1] not in ("-h", "--help"):
+            raw.insert(1, "init")
+    args = build_parser().parse_args(raw)
     if args.command == "dashboard":
         from .server import main as serve_dashboard
 
-        return serve_dashboard(["--host", args.host, "--port", str(args.port)])
+        serve = ["--host", args.host, "--port", str(args.port)]
+        if args.setup_path:
+            serve.extend(["--setup-path", args.setup_path])
+        return serve_dashboard(serve)
     try:
+        if args.command == "setup":
+            return _run_setup_command(args)
         if args.command == "parse":
             print(json.dumps(parse_ingest(args.url).to_dict(), indent=2))
         elif args.command == "mask":
             print(mask_ingest(args.url))
         elif args.command == "presets":
             preset = (recommend_portrait_preset(args.fps) if args.portrait else recommend_preset(args.height, args.fps))
-            
+
             out = {
                 "name": preset.name,
                 "width": preset.width,
@@ -122,8 +609,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(data)
         elif args.command == "watchdog":
             dog = StreamWatchdog(drop_after_s=args.drop_after, recover_after_s=args.recover_after)
-            for lineno, raw in enumerate(sys.stdin, start=1):
-                stripped = raw.strip()
+            for lineno, raw_line in enumerate(sys.stdin, start=1):
+                stripped = raw_line.strip()
                 if not stripped:
                     continue
                 now, ok = _parse_heartbeat_line(stripped, lineno)

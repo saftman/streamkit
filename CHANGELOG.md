@@ -6,6 +6,13 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ### Added
 
+- First-run setup wizard (`streamkit setup` and dashboard **Setup** page): six steps for deployment, streaming source, ingest, OBS, automation and verification. Includes progress tracking, editable settings, copyable ingest endpoints with masked keys, secure password entry, configuration validation, safe export and redacted diagnostic report export. Only supported deployment, source and protocol options are offered.
+- `streamkit.setup`: setup config model with validation, a private atomic JSON store (`~/.streamkit/setup.json` by default, mode 0600 where supported), masked endpoints, MediaMTX relay and reliability config derivation, real connectivity verification with troubleshooting hints, test stream instructions and secret-free diagnostic reports. Verification never includes raw MediaMTX path names.
+- `streamkit.obs_probe`: stdlib obs-websocket 5 probe with handshake validation, optional SHA-256 authentication, `GetSceneList` scene discovery, friendly error codes and masked client frames.
+- Setup API endpoints on the local dashboard: `GET /api/setup`, `POST /api/setup`, `POST /api/setup/verify`, `POST /api/setup/obs/test`, `POST /api/setup/reveal`, `POST /api/setup/relay`, `GET /api/setup/export` and `GET /api/setup/diagnostic`. Write actions require the `X-Streamkit-Action: setup:write` header; reveal actions are explicit POST requests and never expose secrets in regular GET responses.
+- CLI setup commands: `streamkit setup [init]`, `show`, `verify`, `diagnose`, `export` and `relay`, plus `streamkit dashboard --setup-path`.
+- Onboarding guides in `docs/guides/`: first IRL stream, Windows home hosting, Linux VPS hosting, Docker status, OBS configuration, smartphone encoder setup and connectivity troubleshooting. Includes an evaluation of Moblin `moblin://` deep links and Larix Grove QR import; StreamKit does not generate QR codes yet.
+- Tests for setup configuration, secret redaction, verification success/failure/skipped paths using local fake TCP, HTTP, OBS WebSocket and relay API services, setup API auth and error handling, and setup CLI commands and interactive wizard.
 - `streamkit.relay_config` and `streamkit relay`: generate a MediaMTX YAML config from a JSON spec for self-hosted RTMP/SRT IRL relays. Supports multiple publisher paths, SRT publish passphrases, RTMP/SRT/RTSP forwards, loopback-only API and Prometheus metrics, redacted summaries and private output files. Disables unused RTSP/HLS/WebRTC/MoQ/UI/playback listeners.
 - `streamkit.bitrate`: real bitrate from monotonic byte counters (`BitrateMonitor`) and MediaMTX Prometheus metrics (`path_inbound_bytes`). Returns `None` instead of fabricated values and rejects stale or backwards samples.
 - `streamkit.scene_engine`: configurable IRL scene-switching state machine with `starting_soon`, `live`, `low_bitrate`, `connection_lost`, `reconnecting`, `brb` and `stream_ended` states, thresholds, hysteresis, delays, manual overrides, history and obs-websocket 5 scene request payloads.
@@ -23,7 +30,8 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 - Local testing with FFmpeg 7.0.2 generated test streams verified RTMP publish, passphrase-protected SRT publish, RTMP forward, SRT forward and bitrate measurement from MediaMTX metrics (about 1116 kbps RTMP and 865 kbps SRT in the recorded run). Paths went offline when the test encoders stopped.
 - Compatibility verification used synthetic streams only; physical encoders, mobile apps, bonded cellular and production networks were not tested.
 - A recorded local reliability integration run with MediaMTX v1.23.0 and FFmpeg 7.0.2 synthetic RTMP/SRT streams measured disconnect detection after about 1.1 s, failover after about 2.2 s and failback about 3.8 s after the primary encoder restarted. This is one observation of configured local recovery behavior, not a benchmark or a guarantee.
-- Dashboard pages do not display stored alerts yet, and no live OBS WebSocket client is included; the reliability engine supplies OBS scene requests as payloads.
+- Dashboard pages do not display stored alerts yet. The setup wizard includes an obs-websocket 5 connection test and scene discovery; live scene switching from the reliability engine is still not wired into a persistent OBS client.
+- Docker packaging is not included and was not tested; the onboarding work ran on a computer without Docker. QR code generation for Moblin or Larix is evaluated but not implemented.
 
 ## [0.1.0-alpha] - 2026-12-25
 
