@@ -4,31 +4,138 @@ from __future__ import annotations
 
 import argparse
 import functools
+import json
 import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
+from urllib.parse import urlsplit
+
+from .health import get_health
+from .servers import ServerRegistry
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
 
 class DashboardHandler(SimpleHTTPRequestHandler):
-    """Serve the static dashboard and a small /api/shutdown endpoint."""
+    """Serve the static dashboard and local-only API endpoints."""
+
+    server_registry: ServerRegistry
+
+    def _send_json(self, status: int, payload: Any) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_json_body(self) -> Any:
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        raw = self.rfile.read(length) if length > 0 else b"{}"
+        if not raw:
+            return {}
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"invalid JSON body: {exc}") from exc
+
+    def _require_action_header(self, expected: str) -> bool:
+        if self.headers.get("X-Streamkit-Action") != expected:
+            self._send_json(403, {"error": "Missing or invalid X-Streamkit-Action header"})
+            return False
+        return True
+
+    @property
+    def registry(self) -> ServerRegistry:
+        reg = getattr(self.server, "server_registry", None)
+        if reg is None:
+            reg = ServerRegistry()
+        return reg
+
+    def do_GET(self) -> None:  # noqa: N802 (stdlib naming)
+        path = urlsplit(self.path).path
+        if path == "/api/health":
+            self._send_json(200, get_health())
+            return
+        if path == "/api/servers":
+            self._send_json(200, {"servers": self.registry.list()})
+            return
+        if path.startswith("/api/servers/"):
+            server_id = path.removeprefix("/api/servers/").strip("/")
+            item = self.registry.get(server_id)
+            if item is None:
+                self._send_json(404, {"error": "server not found"})
+                return
+            self._send_json(200, item)
+            return
+        super().do_GET()
 
     def do_POST(self) -> None:  # noqa: N802 (stdlib naming)
-        if self.path.split("?", 1)[0] == "/api/shutdown":
+        path = urlsplit(self.path).path
+        if path == "/api/shutdown":
             # Require a custom header so another website cannot stop the server
             # with a cross-origin form or fetch (which cannot add this header).
-            if self.headers.get("X-Streamkit-Action") != "shutdown":
-                self.send_error(403, "Missing X-Streamkit-Action header")
+            if not self._require_action_header("shutdown"):
                 return
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(b'{"ok":true}')
+            self._send_json(200, {"ok": True})
             threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
+        if path == "/api/servers":
+            if not self._require_action_header("servers:write"):
+                return
+            try:
+                payload = self._read_json_body()
+                if not isinstance(payload, dict):
+                    raise ValueError("JSON body must be an object")
+                created = self.registry.register(payload)
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            self._send_json(201, created)
+            return
+        self.send_error(404)
+
+    def do_PUT(self) -> None:  # noqa: N802 (stdlib naming)
+        path = urlsplit(self.path).path
+        if path.startswith("/api/servers/"):
+            if not self._require_action_header("servers:write"):
+                return
+            server_id = path.removeprefix("/api/servers/").strip("/")
+            if not server_id:
+                self._send_json(400, {"error": "server id is required"})
+                return
+            try:
+                payload = self._read_json_body()
+                if not isinstance(payload, dict):
+                    raise ValueError("JSON body must be an object")
+                updated = self.registry.update(server_id, payload)
+            except KeyError:
+                self._send_json(404, {"error": "server not found"})
+                return
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            self._send_json(200, updated)
+            return
+        self.send_error(404)
+
+    def do_DELETE(self) -> None:  # noqa: N802 (stdlib naming)
+        path = urlsplit(self.path).path
+        if path.startswith("/api/servers/"):
+            if not self._require_action_header("servers:write"):
+                return
+            server_id = path.removeprefix("/api/servers/").strip("/")
+            if not server_id:
+                self._send_json(400, {"error": "server id is required"})
+                return
+            deleted = self.registry.delete(server_id)
+            if not deleted:
+                self._send_json(404, {"error": "server not found"})
+                return
+            self._send_json(200, {"ok": True, "id": server_id})
             return
         self.send_error(404)
 
@@ -36,22 +143,30 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         return
 
 
-def create_server(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPServer:
+def create_server(
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    *,
+    registry_path: str | Path | None = None,
+) -> ThreadingHTTPServer:
     """Create the dashboard HTTP server bound to host/port (port 0 = ephemeral)."""
     handler = functools.partial(DashboardHandler, directory=str(WEB_DIR))
-    return ThreadingHTTPServer((host, port), handler)
+    server = ThreadingHTTPServer((host, port), handler)
+    server.server_registry = ServerRegistry(registry_path)  # type: ignore[attr-defined]
+    return server
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="streamkit dashboard", description="Serve the local streamkit dashboard")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--registry-path", default=None, help="Path to local server registry JSON file")
     args = parser.parse_args(argv)
     if not WEB_DIR.is_dir():
         print(f"error: dashboard assets not found at {WEB_DIR}", file=sys.stderr)
         return 1
     try:
-        server = create_server(args.host, args.port)
+        server = create_server(args.host, args.port, registry_path=args.registry_path)
     except (OSError, OverflowError, ValueError) as exc:
         print(f"error: cannot start dashboard on {args.host}:{args.port}: {exc}", file=sys.stderr)
         return 2
