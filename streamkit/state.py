@@ -26,7 +26,7 @@ from typing import Any, Callable, Deque, Dict, List, Mapping, Optional, Tuple, U
 
 from .alerts import AlertStore, AlertStoreError
 from .health import get_health
-from .ingest import mask_secret
+from .ingest import mask_secret, parse_ingest
 from .metrics import parse_mediamtx_paths
 from .servers import ServerRegistry
 from .setup import (
@@ -71,11 +71,66 @@ def _finite(value: Any, name: str) -> float:
     return number
 
 
+def _default_ingests() -> List[Dict[str, str]]:
+    return [{"name": f"Ingest {index}", "url": ""} for index in range(1, 4)]
+
+
+def _validate_ingests(raw: Any, existing: Optional[List[Dict[str, str]]] = None) -> List[Dict[str, str]]:
+    if raw is None:
+        return copy.deepcopy(existing) if existing is not None else _default_ingests()
+    if not isinstance(raw, list) or len(raw) != 3:
+        raise ValueError("settings.ingests must contain exactly three ingests")
+    validated: List[Dict[str, str]] = []
+    for index, item in enumerate(raw):
+        if not isinstance(item, Mapping):
+            raise ValueError(f"Ingest {index + 1} settings must be an object")
+        name = item.get("name", "")
+        if not isinstance(name, str):
+            raise ValueError(f"Ingest {index + 1} name must be text")
+        name = name.strip()
+        if not name or len(name) > 80 or any(ord(char) < 32 for char in name):
+            raise ValueError(f"Ingest {index + 1} name must be 1 to 80 characters")
+        url = item.get("url", "")
+        if url is None:
+            url = ""
+        if not isinstance(url, str):
+            raise ValueError(f"Ingest {index + 1} URL must be text")
+        url = url.strip()
+        if not url and existing is not None and not item.get("clear_url"):
+            url = existing[index].get("url", "")
+        if url:
+            if len(url) > 2048:
+                raise ValueError(f"Ingest {index + 1} URL is too long")
+            try:
+                parse_ingest(url)
+            except ValueError as exc:
+                raise ValueError(f"Ingest {index + 1} URL is invalid: {exc}") from exc
+        validated.append({"name": name, "url": url})
+    return validated
+
+
+def _public_ingests(ingests: List[Dict[str, str]]) -> List[Dict[str, Any]]:
+    public: List[Dict[str, Any]] = []
+    for index, item in enumerate(ingests):
+        url = item.get("url", "")
+        parsed = parse_ingest(url) if url else None
+        public.append({
+            "id": f"ingest-{index + 1}",
+            "name": item.get("name", f"Ingest {index + 1}"),
+            "configured": bool(url),
+            "masked_url": f"{parsed.scheme}://{parsed.host}:{parsed.port}/****" if parsed else "",
+            "scheme": parsed.scheme if parsed else "",
+            "host": parsed.host if parsed else "",
+        })
+    return public
+
+
 def _default_prefs() -> Dict[str, Any]:
     return {
         "version": STATE_VERSION,
         "automation": {"enabled": True, "manual_override": None, "updated_at": None},
-        "settings": {"stream_target": STREAM_TARGETS[0], "updated_at": None},
+        "settings": {
+            "ingests": _default_ingests(),"stream_target": STREAM_TARGETS[0], "updated_at": None},
     }
 
 
@@ -107,7 +162,11 @@ def _validate_prefs(data: Any) -> Dict[str, Any]:
     s_updated = settings.get("updated_at")
     if s_updated is not None:
         s_updated = _finite(s_updated, "settings.updated_at")
-    prefs["settings"] = {"stream_target": target, "updated_at": s_updated}
+    try:
+        ingests = _validate_ingests(settings.get("ingests"))
+    except ValueError as exc:
+        raise StateStoreError(str(exc)) from exc
+    prefs["settings"] = {"stream_target": target, "ingests": ingests, "updated_at": s_updated}
     return prefs
 
 
@@ -683,6 +742,7 @@ class DashboardState:
         return {
             "stream_target": settings["stream_target"],
             "available_targets": list(STREAM_TARGETS),
+            "ingests": _public_ingests(settings.get("ingests") or _default_ingests()),
             "updated_at": settings.get("updated_at"),
         }
 
@@ -852,15 +912,22 @@ class DashboardState:
     def _apply_settings_command(
         candidate: Dict[str, Any], args: Mapping[str, Any], now: float
     ) -> Tuple[Dict[str, Any], str]:
-        unknown = sorted(set(args) - {"stream_target"})
+        unknown = sorted(set(args) - {"stream_target", "ingests"})
         if unknown:
             raise ValueError(f"unknown settings field(s): {', '.join(unknown)}")
-        target = args.get("stream_target")
+        if "stream_target" not in args and "ingests" not in args:
+            raise ValueError("settings.update requires stream_target or ingests")
+        target = args.get("stream_target", candidate["settings"].get("stream_target"))
         if not isinstance(target, str) or target not in STREAM_TARGETS:
             raise ValueError(f"stream_target must be one of: {', '.join(STREAM_TARGETS)}")
         candidate["settings"]["stream_target"] = target
+        if "ingests" in args:
+            candidate["settings"]["ingests"] = _validate_ingests(
+                args.get("ingests"), candidate["settings"].get("ingests") or _default_ingests()
+            )
         candidate["settings"]["updated_at"] = now
-        return {"stream_target": target}, f"Stream target set to {target}."
+        message = "Ingest settings saved." if "ingests" in args else f"Stream target set to {target}."
+        return {"stream_target": target, "ingests": _public_ingests(candidate["settings"].get("ingests") or _default_ingests())}, message
 
     # -- lifecycle ----------------------------------------------------------
     def close(self) -> None:
