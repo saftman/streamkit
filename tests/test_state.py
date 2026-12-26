@@ -284,6 +284,27 @@ class StateTests(StateFixture):
         with self.assertRaises(StateStoreError):
             self.make_state()
 
+    def test_ingest_settings_persist_masked_and_validate(self):
+        state = self.make_state()
+        initial = state.snapshot()["settings"]["ingests"]
+        self.assertEqual(len(initial), 3)
+        self.assertFalse(any(item["configured"] for item in initial))
+        result = state.apply_command({"type": "settings.update", "payload": {"ingests": [{"name": "Main", "url": "rtmp://ingest.example.com/live/secretkey"}, {"name": "Backup", "url": "srt://backup.example.com:8890?streamid=abc"}, {"name": "Ingest 3", "url": ""}]}}, now=100.0)
+        self.assertTrue(result["ingests"][0]["configured"])
+        self.assertEqual(result["ingests"][0]["masked_url"], "rtmp://ingest.example.com:1935/****")
+        self.assertNotIn("secretkey", json.dumps(result))
+        self.assertNotIn("secretkey", json.dumps(state.snapshot()))
+        reloaded = self.make_state()
+        self.assertEqual(reloaded.snapshot()["settings"]["ingests"][0]["name"], "Main")
+        self.assertTrue(reloaded.snapshot()["settings"]["ingests"][1]["configured"])
+        with self.assertRaises(ValueError):
+            reloaded.apply_command({"type": "settings.update", "payload": {"ingests": [{"name": "Main", "url": "https://example.com/live"}, {"name": "Backup", "url": ""}, {"name": "Ingest 3", "url": ""}]}}, now=101.0)
+        self.assertTrue(reloaded.snapshot()["settings"]["ingests"][0]["configured"])
+        reloaded.apply_command({"type": "settings.update", "payload": {"ingests": [{"name": "Main", "url": "", "clear_url": True}, {"name": "Backup", "url": ""}, {"name": "Ingest 3", "url": ""}]}}, now=102.0)
+        cleared = reloaded.snapshot()["settings"]["ingests"]
+        self.assertFalse(cleared[0]["configured"])
+        self.assertTrue(cleared[1]["configured"])
+
     def test_subscribe_initial_snapshot_replay_gap_and_close(self):
         state = self.make_state()
         initial, sub = state.subscribe()
