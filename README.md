@@ -10,51 +10,45 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
 [![Good first issues](https://img.shields.io/badge/contributions-good%20first%20issues-7057ff.svg)](https://github.com/saftman/streamkit/labels/good%20first%20issue)
 
-Open-source helpers and a local web dashboard for IRL streaming and OBS workflows, written in pure Python (stdlib only, Python 3.9–3.13). Download a standalone executable for Windows, Linux or macOS, or install from source.
+Open-source helpers and a local web dashboard for IRL streaming and OBS workflows, written in pure Python (stdlib only, Python 3.9–3.13).
 
 `streamkit` is an open-source toolkit for people who stream from a phone or backpack rig through RTMP, SRT or SRTLA ingest and switch scenes in OBS. It includes foundations for a self-hosted IRL setup: a MediaMTX relay config generator, real bitrate and metrics helpers, an automatic scene-switching engine and documented encoder compatibility. It needs no cloud service and no StreamKit account: every function runs locally or on infrastructure you control.
 
-**Current status:** `v0.1.0-alpha` — first public preview. The CLI tools and library helpers are ready to use. The new setup wizard (`streamkit setup` and the dashboard Setup page) guides deployment, source, ingest, OBS connection testing, automation settings and verification. Live OBS scene switching and encoder control are still open. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
+**Current status:** `v0.1.0-alpha` source preview. The CLI tools and library helpers are ready to use. The new setup wizard (`streamkit setup` and the dashboard Setup page) guides deployment, source, ingest, OBS connection testing, automation settings and verification. Live OBS scene switching and encoder control are still open. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
 
-## Download
+## Quickstart
 
-Get the latest prerelease from the [Releases page](https://github.com/saftman/streamkit/releases). No Python installation is needed for the standalone builds.
+Install from this repository. The package named `streamkit` on PyPI belongs to a separate project.
 
-### Windows
+### Windows (PowerShell)
 
-1. Download `streamkit-v0.1.0-alpha-windows-x64-portable.zip` (recommended) or the standalone `streamkit-v0.1.0-alpha-windows-x64.exe` from the [v0.1.0-alpha release](https://github.com/saftman/streamkit/releases/tag/v0.1.0-alpha).
-2. Extract the ZIP (or put the `.exe` in any folder).
-3. Run it from a terminal:
+These commands use Python 3.11.
 
-   ```powershell
-   .\streamkit.exe --version
-   .\streamkit.exe dashboard
-   ```
-
-The executable is not code-signed, so Windows SmartScreen may warn you. Verify the file against `SHA256SUMS.txt` from the release assets before running it.
+```powershell
+git clone https://github.com/saftman/streamkit.git
+Set-Location streamkit
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
+.\.venv\Scripts\python.exe -m streamkit --version
+.\.venv\Scripts\python.exe -m streamkit dashboard --port 8765
+```
 
 ### Linux and macOS
 
-Portable archives are built and smoke-tested by the release workflow on GitHub-hosted runners. Download the archive for your platform from the [latest release](https://github.com/saftman/streamkit/releases), for example `streamkit-v0.1.0-alpha-linux-x64-portable.tar.gz`:
-
 ```bash
-tar -xzf streamkit-v0.1.0-alpha-linux-x64-portable.tar.gz
-./streamkit --version
-./streamkit dashboard
-```
-
-macOS binaries are not notarized by Apple. Allow the app in **System Settings → Privacy & Security** only after you verified the checksum.
-
-### From source (Python 3.9+)
-
-```bash
-git clone --branch v0.1.0-alpha https://github.com/saftman/streamkit.git
+git clone https://github.com/saftman/streamkit.git
 cd streamkit
-python -m pip install .
-streamkit --version
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/python -m streamkit --version
+.venv/bin/python -m streamkit dashboard --port 8765
 ```
 
-StreamKit is not published on PyPI yet. While you work on the code, use `python -m pip install -e .` instead so changes apply without reinstalling. No runtime dependencies.
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) and choose **Setup**. The dashboard starts locally, so you can explore it before connecting OBS or an encoder. Press `Ctrl+C` in the terminal to stop it.
+
+### Standalone downloads
+
+Published standalone builds appear on [GitHub Releases](https://github.com/saftman/streamkit/releases). If your platform has a release asset, verify it against the release's `SHA256SUMS.txt` and run `streamkit dashboard` from the extracted archive (use `.\streamkit.exe dashboard` on Windows). Standalone builds include Python.
 
 ## Screenshots
 
