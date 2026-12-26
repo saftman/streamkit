@@ -2,275 +2,454 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>streamkit – IRL control panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0e12">
+  <title>StreamKit — Broadcast Dashboard</title>
+  <meta name="application-name" content="StreamKit Dashboard">
+  <meta name="generator" content="streamkit">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 7.5h9.5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Zm11.5 4.2 5.5-3.2v7l-5.5-3.2Z"/></symbol>
-  <symbol id="i-cam-off" viewBox="0 0 24 24"><path d="M3 7.5h9.5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Zm11.5 4.2 5.5-3.2v7l-5.5-3.2Z"/><path d="M3.5 3.5l17 17" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
-  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2.5a3.2 3.2 0 0 0-3.2 3.2v5.2a3.2 3.2 0 0 0 6.4 0V5.7A3.2 3.2 0 0 0 12 2.5ZM4.8 10.9H7a5 5 0 0 0 10 0h2.2a7.2 7.2 0 0 1-6 7v2.1h3v2H7.8v-2h3v-2.1a7.2 7.2 0 0 1-6-7Z"/></symbol>
-  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M12 2.5a3.2 3.2 0 0 0-3.2 3.2v5.2a3.2 3.2 0 0 0 6.4 0V5.7A3.2 3.2 0 0 0 12 2.5ZM4.8 10.9H7a5 5 0 0 0 10 0h2.2a7.2 7.2 0 0 1-6 7v2.1h3v2H7.8v-2h3v-2.1a7.2 7.2 0 0 1-6-7Z"/><path d="M3.5 3.5l17 17" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
-  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-bot" viewBox="0 0 24 24"><path d="M11 2h2v3h-2z"/><rect x="4" y="6" width="16" height="14" rx="3"/><circle cx="9" cy="13" r="1.6" fill="#0b4fae"/><circle cx="15" cy="13" r="1.6" fill="#0b4fae"/><rect x="8.5" y="16.4" width="7" height="1.5" rx=".7" fill="#0b4fae"/></symbol>
-  <symbol id="i-image" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 14h16l-5-7-3.5 4.5L9 12l-5 6Z"/><circle cx="7.6" cy="8.6" r="1.6" fill="#0b4fae"/></symbol>
-  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-overview" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.4"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></symbol>
+  <symbol id="i-obs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="2.5"/><path d="m17 10 4-2.5v9L17 14"/><circle cx="8.5" cy="10" r="1.5"/><path d="m4 17 4.5-4 3 2.5 2.5-2 2.8 3.5"/></symbol>
+  <symbol id="i-automation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.2 6h9.6M6.1 8l4.8 8M17.9 8l-4.8 8"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-7 4.5 14 2.5-7H21"/></symbol>
+  <symbol id="i-sources" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 14.5 9.5"/><path d="M7 16.5 5.5 18a3.2 3.2 0 0 1-4.5-4.5L4.5 10a3.2 3.2 0 0 1 4.5 0"/><path d="m17 7.5 1.5-1.5a3.2 3.2 0 0 1 4.5 4.5L19.5 14a3.2 3.2 0 0 1-4.5 0" transform="translate(-1 0)"/></symbol>
+  <symbol id="i-alerts" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-recordings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-plugins" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v5M16 3v5"/><path d="M5 8h14v4a7 7 0 0 1-14 0V8ZM12 19v2"/></symbol>
+  <symbol id="i-deploy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-diagnostics" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9 3 3-3 3M12.5 15H17"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+  <symbol id="i-setup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="m8.5 9 1.5 1.5L12.5 8M14 9.5h2.5M8.5 14.5H11M14 14.5h2.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M6.1 9A7 7 0 0 1 18.8 7.2L20 11M4 13l1.2 3.8A7 7 0 0 0 17.9 15"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8.5a14 14 0 0 1 19 0M5.5 12a9.5 9.5 0 0 1 13 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8.5a14 14 0 0 1 6.2-3.2M13.5 5.1a14 14 0 0 1 8 3.4M5.5 12a9.5 9.5 0 0 1 3.7-2.2M15 9.9a9.5 9.5 0 0 1 3.5 2.1M8.5 15.5a5 5 0 0 1 5.4-.8"/><path d="m3 3 18 18"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 22 20H2L12 3.5Z"/><path d="M12 9.5v4.5M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.1 3.8M6.2 7.6A17 17 0 0 0 2.5 12S6 18 12 18a9.3 9.3 0 0 0 3-.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-live-dot" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="5"/></symbol>
+  <symbol id="i-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.8 2.3c-.8.5-1.3 1-1.3 2M12 17h.01"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v9"/><path d="M7.1 6.3a8 8 0 1 0 9.8 0"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M13 10l2 2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
 </svg>
 
-<header class="topbar">
-  <button class="brand" data-page="dashboard" title="streamkit dashboard">
-    <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="5" fill="#1c2126" stroke="#3a434d"/><path d="M8 10.5 13 16l-5 5.5V10.5Zm8 0L21 16l-5 5.5V10.5Z" fill="#27c24c"/></svg></span>
-    <span class="brand-name">streamkit</span>
-  </button>
-  <nav class="nav" id="nav">
-    <button class="nav-link active" data-page="dashboard">Dashboard</button>
-    <button class="nav-link" data-page="setup">Setup</button>
-    <button class="nav-link" data-page="keys">Stream Keys</button>
-    <label class="nav-target">Target
-      <select id="target-select" aria-label="Stream target">
-        <option>Twitch</option>
-        <option>YouTube</option>
-        <option>Custom RTMP/SRT</option>
-      </select>
-    </label>
-    <span class="top-streaming" id="top-streaming">Not streaming</span>
-    <span class="api-status" id="api-status" role="status" aria-live="polite" title="Local backend status">API: checking…</span>
-    <button class="shutdown" id="shutdown-btn">&#9211; Shutdown server</button>
-  </nav>
-  <button class="help-btn" id="shortcuts-btn" type="button" aria-label="Keyboard shortcuts" aria-haspopup="dialog" aria-controls="shortcuts-dialog" aria-expanded="false" title="Keyboard shortcuts (?)">?</button>
-  <button class="hamburger" id="hamburger" type="button" aria-label="Toggle menu" aria-expanded="false">☰</button>
-</header>
+<div class="app-shell" id="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="sidebar-top">
+      <button class="brand" type="button" data-page="overview" aria-label="StreamKit overview">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="7" fill="#13233a" stroke="#2b466c"/><path d="M8 21V11l5 4-5 4M15 21V11l5 4-5 4" fill="none" stroke="#5b9dff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="9" r="2.4" fill="#35d07f"/></svg>
+        </span>
+        <span class="brand-text"><strong>StreamKit</strong><span>Broadcast control</span></span>
+      </button>
+      <button class="icon-btn sidebar-close" id="sidebar-close" type="button" aria-label="Close navigation"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <nav class="nav-groups">
+      <div class="nav-group">
+        <span class="nav-label">Operate</span>
+        <button class="nav-link active" type="button" data-page="overview"><svg class="icon"><use href="#i-overview"/></svg><span>Overview</span></button>
+        <button class="nav-link" type="button" data-page="live"><svg class="icon"><use href="#i-live"/></svg><span>Live Control</span><span class="nav-badge" id="nav-live-badge" hidden>LIVE</span></button>
+        <button class="nav-link" type="button" data-page="obs"><svg class="icon"><use href="#i-obs"/></svg><span>OBS Control</span></button>
+        <button class="nav-link" type="button" data-page="automation"><svg class="icon"><use href="#i-automation"/></svg><span>Scene Automation</span></button>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Monitor</span>
+        <button class="nav-link" type="button" data-page="network"><svg class="icon"><use href="#i-network"/></svg><span>Network Monitoring</span></button>
+        <button class="nav-link" type="button" data-page="ingests"><svg class="icon"><use href="#i-server"/></svg><span>Ingest Servers</span></button>
+        <button class="nav-link" type="button" data-page="keys"><svg class="icon"><use href="#i-key"/></svg><span>Stream Sources</span></button>
+        <button class="nav-link" type="button" data-page="alerts"><svg class="icon"><use href="#i-alerts"/></svg><span>Alerts</span><span class="nav-badge nav-badge-warn" id="nav-alert-badge" hidden>0</span></button>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Library</span>
+        <button class="nav-link" type="button" data-page="recordings"><svg class="icon"><use href="#i-recordings"/></svg><span>Recordings</span></button>
+        <button class="nav-link" type="button" data-page="plugins"><svg class="icon"><use href="#i-plugins"/></svg><span>Plugins</span></button>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">System</span>
+        <button class="nav-link" type="button" data-page="deploy"><svg class="icon"><use href="#i-deploy"/></svg><span>Deployment</span></button>
+        <button class="nav-link" type="button" data-page="diagnostics"><svg class="icon"><use href="#i-diagnostics"/></svg><span>Diagnostics</span></button>
+        <button class="nav-link" type="button" data-page="settings"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
+        <button class="nav-link nav-link-setup" type="button" data-page="setup"><svg class="icon"><use href="#i-setup"/></svg><span>First-run setup</span><span class="nav-dot" id="nav-setup-dot"></span></button>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="server-card">
+        <div class="server-card-row"><span class="status-dot" id="sidebar-api-dot"></span><strong id="sidebar-api-label">Connecting…</strong></div>
+        <div class="server-card-meta" id="sidebar-api-meta">Local StreamKit server</div>
+        <div class="server-card-meta" id="sidebar-sync-meta">State revision —</div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
 
-<main>
-  <section class="page" id="page-dashboard">
-    <div class="grid grid-3">
-      <section class="card" id="card-stream">
-        <header class="card-head">
-          <h2>Stream</h2>
-          <span class="badge badge-red" id="stream-badge">Offline</span>
-          <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
-        </header>
-        <div class="card-body stack">
-          <button class="btn btn-green" id="btn-start"><svg class="icon" aria-hidden="true"><use href="#i-cam"/></svg> Start</button>
-          <button class="btn btn-red" id="btn-stop"><svg class="icon" aria-hidden="true"><use href="#i-cam-off"/></svg> Stop</button>
-        </div>
-      </section>
+  <div class="workspace">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="hamburger" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <div class="topbar-title">
+        <span class="topbar-kicker" id="topbar-kicker">Operate</span>
+        <h1 id="topbar-title">Overview</h1>
+      </div>
+      <div class="topbar-actions">
+        <span class="sync-pill sync-connecting" id="sync-pill" role="status" aria-live="polite"><span class="status-dot"></span><span id="sync-label">Connecting…</span></span>
+        <span class="rev-label" id="revision-label">rev —</span>
+        <button class="icon-btn" id="refresh-btn" type="button" aria-label="Refresh snapshot" title="Refresh snapshot"><svg class="icon"><use href="#i-refresh"/></svg></button>
+        <button class="icon-btn" id="auth-btn" type="button" aria-label="Connection security" title="Connection security"><svg class="icon"><use href="#i-shield"/></svg></button>
+        <button class="icon-btn" id="shortcuts-btn" type="button" aria-label="Keyboard shortcuts" aria-haspopup="dialog" aria-controls="shortcuts-dialog" aria-expanded="false" title="Keyboard shortcuts (?)"><svg class="icon"><use href="#i-help"/></svg></button>
+      </div>
+    </header>
 
-      <section class="card" id="card-ingests">
-        <header class="card-head">
-          <h2>Ingests</h2>
-          <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
-        </header>
-        <div class="card-body" id="ingest-list"></div>
-      </section>
-
-      <section class="card" id="card-scene">
-        <header class="card-head">
-          <h2>Scene</h2>
-          <span class="badge badge-green" id="scene-badge">Ingest</span>
-          <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
-        </header>
-        <div class="card-body stack" id="scene-list"></div>
-      </section>
+    <div class="sync-banner" id="sync-banner" role="alert" hidden>
+      <svg class="icon"><use href="#i-wifi-off"/></svg>
+      <span id="sync-banner-text">Connection to the StreamKit server was lost. Showing last confirmed state.</span>
+      <button class="btn btn-sm btn-secondary" id="sync-retry-btn" type="button">Retry now</button>
     </div>
 
-    <div class="grid grid-2">
-      <section class="card" id="card-preview">
-        <header class="card-head">
-          <h2>Ingest Preview</h2>
-          <span class="muted">real-time</span>
-          <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
-        </header>
-        <div class="card-body">
-          <div class="preview" id="preview"></div>
+    <main class="content">
+      <section class="page" id="page-overview">
+        <div class="page-head">
+          <div><span class="kicker">Operate</span><h2>Broadcast overview</h2><p class="page-sub">Live health, encoders and automation from your authoritative local StreamKit server.</p></div>
+          <div class="page-actions"><button class="btn btn-primary" type="button" data-page="live"><svg class="icon"><use href="#i-live"/></svg>Open Live Control</button></div>
+        </div>
+        <div class="banner banner-info" id="onboarding-banner" hidden>
+          <svg class="icon"><use href="#i-info"/></svg>
+          <div><strong>Finish first-run setup</strong><span>Connect your relay, encoder and OBS to unlock measured monitoring.</span></div>
+          <button class="btn btn-sm btn-primary" type="button" data-page="setup">Open setup</button>
+        </div>
+        <div class="metric-grid">
+          <article class="card metric-card" id="card-stream">
+            <header class="card-head"><div class="card-title"><span class="card-icon"><svg class="icon"><use href="#i-live"/></svg></span><h3>Stream status</h3></div><span class="badge badge-neutral" id="stream-status-badge">Unavailable</span></header>
+            <div class="card-body">
+              <div class="metric-value"><span class="status-dot status-dot-lg" id="ov-stream-dot"></span><span id="ov-stream-status">Unavailable</span></div>
+              <dl class="kv-grid">
+                <div><dt>Bitrate in</dt><dd id="ov-bitrate">—</dd></div>
+                <div><dt>Outgoing</dt><dd id="ov-outgoing">—</dd></div>
+                <div><dt>Uptime</dt><dd id="ov-uptime">—</dd></div>
+                <div><dt>Active ingest</dt><dd id="ov-ingest-proto">—</dd></div>
+              </dl>
+              <p class="note-line" id="ov-stream-note">Waiting for monitoring data.</p>
+              <div class="card-foot"><span class="meta-chip" id="ov-stream-updated"><svg class="icon"><use href="#i-clock"/></svg>Not sampled</span><button class="link-btn" type="button" data-page="live">Live Control <svg class="icon"><use href="#i-chevron"/></svg></button></div>
+            </div>
+          </article>
+
+          <article class="card metric-card" id="card-ingests">
+            <header class="card-head"><div class="card-title"><span class="card-icon"><svg class="icon"><use href="#i-server"/></svg></span><h3>Ingest health</h3></div><span class="badge badge-neutral" id="ov-ingest-badge">Unknown</span></header>
+            <div class="card-body">
+              <div class="metric-value metric-value-sm" id="ov-ingest-source">No configured ingest</div>
+              <div class="row-list" id="ov-ingest-list"></div>
+              <p class="note-line" id="ov-ingest-note">Path readiness comes from the local relay API.</p>
+              <div class="card-foot"><span class="meta-chip" id="ov-quality"><svg class="icon"><use href="#i-activity"/></svg>Quality unavailable</span><button class="link-btn" type="button" data-page="ingests">Ingest Servers <svg class="icon"><use href="#i-chevron"/></svg></button></div>
+            </div>
+          </article>
+
+          <article class="card metric-card" id="card-scene">
+            <header class="card-head"><div class="card-title"><span class="card-icon"><svg class="icon"><use href="#i-obs"/></svg></span><h3>Current OBS scene</h3></div><span class="badge badge-neutral" id="ov-obs-badge">Not checked</span></header>
+            <div class="card-body">
+              <div class="metric-value" id="ov-scene">Not reported</div>
+              <dl class="kv-grid">
+                <div><dt>OBS WebSocket</dt><dd id="ov-obs-version">—</dd></div>
+                <div><dt>Last checked</dt><dd id="ov-obs-checked">Never</dd></div>
+              </dl>
+              <p class="note-line" id="ov-obs-note">Run an OBS connection test to discover scenes.</p>
+              <div class="card-foot"><span class="meta-chip" id="ov-obs-stale"><svg class="icon"><use href="#i-shield"/></svg>No probe</span><button class="link-btn" type="button" data-page="obs">OBS Control <svg class="icon"><use href="#i-chevron"/></svg></button></div>
+            </div>
+          </article>
+
+          <article class="card metric-card" id="card-preview">
+            <header class="card-head"><div class="card-title"><span class="card-icon"><svg class="icon"><use href="#i-layers"/></svg></span><h3>Broadcast chain</h3></div><span class="badge badge-neutral" id="ov-chain-badge">Hybrid</span></header>
+            <div class="card-body">
+              <div class="chain" id="ov-chain"></div>
+              <p class="note-line" id="ov-chain-note">Each component reports its own real connection state.</p>
+              <div class="card-foot"><span class="meta-chip" id="ov-deployment"><svg class="icon"><use href="#i-deploy"/></svg>Deployment unknown</span><button class="link-btn" type="button" data-page="deploy">Deployment <svg class="icon"><use href="#i-chevron"/></svg></button></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="overview-grid">
+          <article class="card chart-card" id="card-bitrate">
+            <header class="card-head">
+              <div class="card-title"><span class="card-icon"><svg class="icon"><use href="#i-activity"/></svg></span><div><h3>Live bitrate</h3><span class="card-sub">Measured from relay path byte counters</span></div></div>
+              <div class="chart-legend"><span class="legend-item"><span class="legend-swatch legend-in"></span>Incoming</span><span class="legend-item"><span class="legend-swatch legend-out"></span>Outgoing</span></div>
+            </header>
+            <div class="card-body chart-body">
+              <div class="chart-wrap"><canvas id="bitrate-chart" height="230" aria-label="Measured incoming and outgoing bitrate over time in kbps"></canvas><div class="chart-empty" id="bitrate-empty"><svg class="icon"><use href="#i-activity"/></svg><span>No measured bitrate samples yet.</span><small>Start a stream and keep this page connected. No values are invented.</small></div></div>
+              <div class="chart-meta"><span id="bitrate-meta">Waiting for samples</span><span id="bitrate-scale">Unit: kbps</span></div>
+            </div>
+          </article>
+
+          <article class="card" id="card-automation">
+            <header class="card-head"><div class="card-title"><span class="card-icon"><svg class="icon"><use href="#i-automation"/></svg></span><h3>Automation</h3></div><span class="badge badge-neutral" id="ov-automation-badge">—</span></header>
+            <div class="card-body">
+              <div class="automation-state">
+                <span class="metric-value metric-value-sm" id="ov-automation-status">Loading</span>
+                <span class="note-line" id="ov-automation-note">Synced across connected clients.</span>
+              </div>
+              <div class="quick-grid" id="ov-quick-controls">
+                <button class="btn btn-warning" type="button" data-cmd="brb" id="ov-brb-btn"><span class="btn-dot"></span>BRB override</button>
+                <button class="btn btn-success" type="button" data-cmd="live" id="ov-live-btn"><span class="btn-dot"></span>Live override</button>
+                <button class="btn btn-secondary" type="button" data-cmd="auto" id="ov-auto-btn">Return to auto</button>
+              </div>
+              <div class="card-foot"><span class="meta-chip" id="ov-automation-transport"><svg class="icon"><use href="#i-alert"/></svg>OBS output not connected</span><button class="link-btn" type="button" data-page="automation">Scene Automation <svg class="icon"><use href="#i-chevron"/></svg></button></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="overview-grid-3">
+          <article class="card">
+            <header class="card-head"><div class="card-title"><span class="card-icon"><svg class="icon"><use href="#i-box"/></svg></span><h3>Encoder &amp; ingest</h3></div></header>
+            <div class="card-body"><div class="row-list" id="ov-encoder"></div><div class="card-foot"><button class="link-btn" type="button" data-page="deploy">Components <svg class="icon"><use href="#i-chevron"/></svg></button></div></div>
+          </article>
+          <article class="card">
+            <header class="card-head"><div class="card-title"><span class="card-icon"><svg class="icon"><use href="#i-server"/></svg></span><h3>Server resources</h3></div><span class="badge badge-neutral" id="ov-resources-badge">—</span></header>
+            <div class="card-body"><div class="row-list" id="ov-resources"></div><div class="card-foot"><button class="link-btn" type="button" data-page="diagnostics">Diagnostics <svg class="icon"><use href="#i-chevron"/></svg></button></div></div>
+          </article>
+          <article class="card">
+            <header class="card-head"><div class="card-title"><span class="card-icon"><svg class="icon"><use href="#i-clock"/></svg></span><h3>Recent events</h3></div><span class="meta-chip">Synced</span></header>
+            <div class="card-body"><div class="event-list" id="ov-events"></div></div>
+          </article>
         </div>
       </section>
 
-      <section class="card" id="card-bitrate">
-        <header class="card-head">
-          <h2>Ingest Bitrate</h2>
-          <span class="muted">past 60 sec &middot; local estimate</span>
-          <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
-        </header>
-        <div class="card-body">
-          <canvas id="bitrate-chart" height="220" aria-label="Ingest bitrate chart, last 60 seconds"></canvas>
-        </div>
+      <section class="page" id="page-live" hidden>
+        <div class="page-head"><div><span class="kicker">Operate</span><h2>Live Control</h2><p class="page-sub">Confirmed stream health and safe override controls. Every command waits for server confirmation.</p></div><div class="page-actions"><button class="btn btn-secondary" type="button" data-refresh-state><svg class="icon"><use href="#i-refresh"/></svg>Refresh state</button></div></div>
+        <div id="live-content"></div>
       </section>
-    </div>
-  </section>
 
-  <section class="page" id="page-keys" hidden>
-    <section class="card keys-card">
-      <header class="card-head">
-        <h2>My Stream Keys</h2>
-        <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
-      </header>
-      <div class="card-body" id="keys-list"></div>
-    </section>
-  </section>
+      <section class="page" id="page-ingests" hidden>
+        <div class="page-head"><div><span class="kicker">Monitor</span><h2>Ingest Servers</h2><p class="page-sub">Ingest endpoints configured on this StreamKit server and the components registered around them.</p></div><div class="page-actions"><button class="btn btn-secondary" type="button" data-page="setup">Configure ingest</button></div></div>
+        <div id="ingests-content"></div>
+      </section>
 
-  <section class="page" id="page-setup" hidden>
-    <section class="card setup-card">
-      <header class="card-head">
-        <h2>Setup Wizard</h2>
-        <span class="setup-progress-text" id="setup-progress-text">Loading…</span>
-        <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
-      </header>
-      <div class="card-body">
-        <div class="setup-progress" aria-hidden="true"><div class="setup-progress-bar" id="setup-progress-bar"></div></div>
-        <div class="setup-tabs" id="setup-tabs" role="tablist" aria-label="Setup steps"></div>
-        <div class="setup-error" id="setup-error" role="alert" hidden></div>
-        <div class="setup-status" id="setup-status" role="status" aria-live="polite" hidden></div>
+      <section class="page" id="page-obs" hidden>
+        <div class="page-head"><div><span class="kicker">Operate</span><h2>OBS Control</h2><p class="page-sub">Last real OBS WebSocket probe, discovered scenes and honest control limits.</p></div><div class="page-actions"><button class="btn btn-secondary" type="button" data-page="setup">OBS setup</button></div></div>
+        <div id="obs-content"></div>
+      </section>
 
-        <div class="setup-panel" data-setup-panel="0" hidden>
-          <h3>Step 1: Choose deployment type</h3>
-          <p class="setup-hint">Where will the MediaMTX relay run? Only supported options are listed.</p>
-          <div class="setup-options" id="setup-deployments"></div>
-        </div>
+      <section class="page" id="page-automation" hidden>
+        <div class="page-head"><div><span class="kicker">Operate</span><h2>Scene Automation</h2><p class="page-sub">Synced automation preferences and manual overrides. OBS scene output is not connected yet.</p></div><div class="page-actions"><button class="btn btn-secondary" type="button" data-page="setup">Automation setup</button></div></div>
+        <div id="automation-content"></div>
+      </section>
 
-        <div class="setup-panel" data-setup-panel="1" hidden>
-          <h3>Step 2: Choose streaming source</h3>
-          <p class="setup-hint">Pick the device or app that sends video to the relay.</p>
-          <div class="setup-options" id="setup-sources"></div>
-        </div>
+      <section class="page" id="page-network" hidden>
+        <div class="page-head"><div><span class="kicker">Monitor</span><h2>Network Monitoring</h2><p class="page-sub">Real relay measurements: path readiness, byte-counter bitrate, quality and session interruptions.</p></div><div class="page-actions"><span class="meta-chip" id="network-sampled">Not sampled</span></div></div>
+        <div id="network-content"></div>
+      </section>
 
-        <div class="setup-panel" data-setup-panel="2" hidden>
-          <h3>Step 3: Configure ingest</h3>
-          <div class="setup-grid-2">
-            <label class="setup-field">Server address (reachable by the encoder)
-              <input id="setup-advertise-host" type="text" autocomplete="off" spellcheck="false" placeholder="127.0.0.1 or relay.example.com">
-            </label>
-            <label class="setup-field">Preferred protocol for instructions
-              <select id="setup-protocol">
-                <option value="rtmp">RTMP</option>
-                <option value="srt">SRT</option>
-              </select>
-            </label>
-          </div>
-          <div class="setup-grid-3">
-            <label class="setup-field">RTMP port
-              <input id="setup-rtmp-port" type="number" min="1" max="65535" step="1">
-            </label>
-            <label class="setup-field">SRT port
-              <input id="setup-srt-port" type="number" min="1" max="65535" step="1">
-            </label>
-            <label class="setup-field">SRT latency (ms)
-              <input id="setup-srt-latency" type="number" min="1" max="60000" step="1">
-            </label>
-          </div>
-          <div class="setup-grid-2">
-            <label class="setup-field">Stream key / ingest path name
-              <input id="setup-stream-key" type="password" autocomplete="off" spellcheck="false" placeholder="Leave blank to keep current key">
-              <span class="setup-hint" id="setup-stream-key-note"></span>
-            </label>
-            <div class="setup-field">
-              <label class="setup-check"><input id="setup-backup-enabled" type="checkbox"> Add a backup ingest path for source failover</label>
-              <input id="setup-backup-key" type="password" autocomplete="off" spellcheck="false" placeholder="Backup stream key (leave blank to keep or generate)" aria-label="Backup stream key">
-              <span class="setup-hint">Failover switches sources when the main source drops. It is not network bonding.</span>
+      <section class="page" id="page-keys" hidden>
+        <div class="page-head"><div><span class="kicker">Monitor</span><h2>Stream Sources</h2><p class="page-sub">Ingest endpoints for your encoder. Secrets are masked until you explicitly reveal or copy them.</p></div><div class="page-actions"><button class="btn btn-secondary" type="button" data-page="setup">Edit in setup</button></div></div>
+        <div id="keys-content"></div>
+      </section>
+
+      <section class="page" id="page-alerts" hidden>
+        <div class="page-head"><div><span class="kicker">Monitor</span><h2>Alerts</h2><p class="page-sub">Operational alerts stored by this local StreamKit server. Acknowledging syncs to every client.</p></div><div class="page-actions"><button class="btn btn-secondary" id="alerts-ack-all" type="button">Acknowledge all</button></div></div>
+        <div id="alerts-content"></div>
+      </section>
+
+      <section class="page" id="page-recordings" hidden>
+        <div class="page-head"><div><span class="kicker">Library</span><h2>Recordings</h2><p class="page-sub">Local recording storage and controls.</p></div></div>
+        <div id="recordings-content"></div>
+      </section>
+
+      <section class="page" id="page-plugins" hidden>
+        <div class="page-head"><div><span class="kicker">Library</span><h2>Plugins</h2><p class="page-sub">Optional extensions for StreamKit.</p></div></div>
+        <div id="plugins-content"></div>
+      </section>
+
+      <section class="page" id="page-deploy" hidden>
+        <div class="page-head"><div><span class="kicker">System</span><h2>Deployment</h2><p class="page-sub">Hybrid topology and registered components. No StreamKit cloud account is required.</p></div><div class="page-actions"><button class="btn btn-secondary" type="button" data-page="setup">Deployment setup</button></div></div>
+        <div id="deploy-content"></div>
+      </section>
+
+      <section class="page" id="page-diagnostics" hidden>
+        <div class="page-head"><div><span class="kicker">System</span><h2>Diagnostics</h2><p class="page-sub">Live server health, synchronization details and secret-free reports.</p></div><div class="page-actions"><button class="btn btn-secondary" type="button" data-refresh-state><svg class="icon"><use href="#i-refresh"/></svg>Refresh snapshot</button></div></div>
+        <div id="diagnostics-content"></div>
+      </section>
+
+      <section class="page" id="page-settings" hidden>
+        <div class="page-head"><div><span class="kicker">System</span><h2>Settings</h2><p class="page-sub">Synced dashboard preferences, connection security and local server control.</p></div></div>
+        <div id="settings-content"></div>
+      </section>
+
+      <section class="page" id="page-setup" hidden>
+        <div class="page-head"><div><span class="kicker">Get started</span><h2>First-run setup</h2><p class="page-sub">Configure relay, ingest, OBS and automation. Progress is saved to this local server only.</p></div><div class="page-actions"><span class="setup-progress-text" id="setup-progress-text">Loading…</span></div></div>
+        <section class="card setup-card">
+          <div class="card-body">
+            <div class="setup-progress" aria-hidden="true"><div class="setup-progress-bar" id="setup-progress-bar"></div></div>
+            <div class="setup-tabs" id="setup-tabs" role="tablist" aria-label="Setup steps"></div>
+            <div class="setup-error" id="setup-error" role="alert" hidden></div>
+            <div class="setup-status" id="setup-status" role="status" aria-live="polite" hidden></div>
+
+            <div class="setup-panel" data-setup-panel="0" hidden>
+              <h3>Step 1: Choose deployment type</h3>
+              <p class="setup-hint">Where will the MediaMTX relay run? Only supported options are listed.</p>
+              <div class="setup-options" id="setup-deployments"></div>
+            </div>
+            <div class="setup-panel" data-setup-panel="1" hidden>
+              <h3>Step 2: Choose streaming source</h3>
+              <p class="setup-hint">Pick the device or app that sends video to the relay.</p>
+              <div class="setup-options" id="setup-sources"></div>
+            </div>
+            <div class="setup-panel" data-setup-panel="2" hidden>
+              <h3>Step 3: Configure ingest</h3>
+              <div class="setup-grid-2">
+                <label class="setup-field">Server address (reachable by the encoder)<input id="setup-advertise-host" type="text" autocomplete="off" spellcheck="false" placeholder="127.0.0.1 or relay.example.com"></label>
+                <label class="setup-field">Preferred protocol for instructions<select id="setup-protocol"><option value="rtmp">RTMP</option><option value="srt">SRT</option></select></label>
+              </div>
+              <div class="setup-grid-3">
+                <label class="setup-field">RTMP port<input id="setup-rtmp-port" type="number" min="1" max="65535" step="1"></label>
+                <label class="setup-field">SRT port<input id="setup-srt-port" type="number" min="1" max="65535" step="1"></label>
+                <label class="setup-field">SRT latency (ms)<input id="setup-srt-latency" type="number" min="1" max="60000" step="1"></label>
+              </div>
+              <div class="setup-grid-2">
+                <label class="setup-field">Stream key / ingest path name<input id="setup-stream-key" type="password" autocomplete="off" spellcheck="false" placeholder="Leave blank to keep current key"><span class="setup-hint" id="setup-stream-key-note"></span></label>
+                <div class="setup-field">
+                  <label class="setup-check"><input id="setup-backup-enabled" type="checkbox"> Add a backup ingest path for source failover</label>
+                  <input id="setup-backup-key" type="password" autocomplete="off" spellcheck="false" placeholder="Backup stream key (leave blank to keep or generate)" aria-label="Backup stream key">
+                  <span class="setup-hint">Failover switches sources when the main source drops. It is not network bonding.</span>
+                </div>
+              </div>
+              <div class="setup-subhead"><strong>Connection details</strong> <span class="setup-hint">Stream keys stay hidden until you reveal or copy them.</span></div>
+              <div class="setup-endpoints" id="setup-endpoints"></div>
+              <div class="setup-subhead"><strong>Deployment notes</strong></div>
+              <ul class="setup-list" id="setup-deployment-notes"></ul>
+            </div>
+            <div class="setup-panel" data-setup-panel="3" hidden>
+              <h3>Step 4: Connect OBS</h3>
+              <p class="setup-hint">Enable Tools → WebSocket Server Settings in OBS. The password is sent only to your local StreamKit backend and is never shown again.</p>
+              <div class="setup-grid-3">
+                <label class="setup-field">OBS WebSocket address<input id="setup-obs-host" type="text" autocomplete="off" spellcheck="false" placeholder="127.0.0.1"></label>
+                <label class="setup-field">Port<input id="setup-obs-port" type="number" min="1" max="65535" step="1"></label>
+                <label class="setup-field">Secure password<input id="setup-obs-password" type="password" autocomplete="off" spellcheck="false" placeholder="Leave blank to keep saved password"></label>
+              </div>
+              <label class="setup-check"><input id="setup-obs-tls" type="checkbox"> Use TLS (wss://). OBS uses a self-signed certificate by default, so enable this only with a trusted certificate.</label>
+              <div class="setup-actions"><button class="btn btn-primary" id="setup-obs-test" type="button">Test OBS connection &amp; discover scenes</button></div>
+              <div class="setup-result" id="setup-obs-result" hidden></div>
+            </div>
+            <div class="setup-panel" data-setup-panel="4" hidden>
+              <h3>Step 5: Configure automation</h3>
+              <p class="setup-hint">Choose the OBS scenes used for live, BRB, connection lost and reconnecting states.</p>
+              <datalist id="setup-scene-options"></datalist>
+              <div class="setup-grid-2">
+                <label class="setup-field">Live scene<input id="setup-live-scene" type="text" list="setup-scene-options" autocomplete="off"></label>
+                <label class="setup-field">BRB scene<input id="setup-brb-scene" type="text" list="setup-scene-options" autocomplete="off"></label>
+                <label class="setup-field">Connection lost scene<input id="setup-connection-lost-scene" type="text" list="setup-scene-options" autocomplete="off"></label>
+                <label class="setup-field">Reconnecting scene<input id="setup-reconnecting-scene" type="text" list="setup-scene-options" autocomplete="off"></label>
+                <label class="setup-field">Low bitrate threshold (kbps)<input id="setup-low-bitrate" type="number" min="1" step="1"></label>
+                <label class="setup-field">Recovery delay (seconds)<input id="setup-recovery-delay" type="number" min="0" step="0.5"></label>
+              </div>
+            </div>
+            <div class="setup-panel" data-setup-panel="5" hidden>
+              <h3>Step 6: Verify setup</h3>
+              <p class="setup-hint">Run the checks below with MediaMTX, OBS and your encoder ready. Verification is saved only when every required check passes.</p>
+              <div class="setup-actions">
+                <button class="btn btn-success" id="setup-verify-btn" type="button">Run setup verification</button>
+                <button class="btn btn-primary" id="setup-save-btn" type="button">Save settings</button>
+                <button class="btn btn-sm btn-secondary" id="setup-download-relay" type="button">Download MediaMTX config</button>
+                <button class="btn btn-sm btn-secondary" id="setup-download-diagnostic" type="button">Download diagnostic report (secrets removed)</button>
+                <button class="btn btn-sm btn-secondary" id="setup-download-export" type="button">Export safe configuration</button>
+              </div>
+              <p class="setup-hint">The MediaMTX config contains stream keys. Keep it private. Diagnostic reports and safe exports never include passwords or stream keys.</p>
+              <div class="setup-result" id="setup-verify-result" hidden></div>
+              <div class="setup-subhead"><strong>Test stream instructions</strong></div>
+              <ol class="setup-list" id="setup-test-stream"><li>Run verification to see the test stream steps for your setup.</li></ol>
+            </div>
+            <div class="setup-nav">
+              <button class="btn btn-sm btn-secondary" id="setup-back" type="button">Back</button>
+              <button class="btn btn-primary" id="setup-next" type="button">Save &amp; next</button>
             </div>
           </div>
-          <div class="setup-subhead"><strong>Connection details</strong> <span class="setup-hint">Stream keys stay hidden until you reveal or copy them.</span></div>
-          <div class="setup-endpoints" id="setup-endpoints"></div>
-          <div class="setup-subhead"><strong>Deployment notes</strong></div>
-          <ul class="setup-list" id="setup-deployment-notes"></ul>
-        </div>
+        </section>
+      </section>
+    </main>
+  </div>
+</div>
 
-        <div class="setup-panel" data-setup-panel="3" hidden>
-          <h3>Step 4: Connect OBS</h3>
-          <p class="setup-hint">Enable Tools &rarr; WebSocket Server Settings in OBS. The password is sent only to your local StreamKit backend and is never shown again.</p>
-          <div class="setup-grid-3">
-            <label class="setup-field">OBS WebSocket address
-              <input id="setup-obs-host" type="text" autocomplete="off" spellcheck="false" placeholder="127.0.0.1">
-            </label>
-            <label class="setup-field">Port
-              <input id="setup-obs-port" type="number" min="1" max="65535" step="1">
-            </label>
-            <label class="setup-field">Secure password
-              <input id="setup-obs-password" type="password" autocomplete="off" spellcheck="false" placeholder="Leave blank to keep saved password">
-            </label>
-          </div>
-          <label class="setup-check"><input id="setup-obs-tls" type="checkbox"> Use TLS (wss://). OBS uses a self-signed certificate by default, so enable this only with a trusted certificate.</label>
-          <div class="setup-actions">
-            <button class="btn btn-blue btn-setup" id="setup-obs-test" type="button">Test OBS connection &amp; discover scenes</button>
-          </div>
-          <div class="setup-result" id="setup-obs-result" hidden></div>
-        </div>
-
-        <div class="setup-panel" data-setup-panel="4" hidden>
-          <h3>Step 5: Configure automation</h3>
-          <p class="setup-hint">Choose the OBS scenes used for live, BRB, connection lost and reconnecting states.</p>
-          <datalist id="setup-scene-options"></datalist>
-          <div class="setup-grid-2">
-            <label class="setup-field">Live scene
-              <input id="setup-live-scene" type="text" list="setup-scene-options" autocomplete="off">
-            </label>
-            <label class="setup-field">BRB scene
-              <input id="setup-brb-scene" type="text" list="setup-scene-options" autocomplete="off">
-            </label>
-            <label class="setup-field">Connection lost scene
-              <input id="setup-connection-lost-scene" type="text" list="setup-scene-options" autocomplete="off">
-            </label>
-            <label class="setup-field">Reconnecting scene
-              <input id="setup-reconnecting-scene" type="text" list="setup-scene-options" autocomplete="off">
-            </label>
-            <label class="setup-field">Low bitrate threshold (kbps)
-              <input id="setup-low-bitrate" type="number" min="1" step="1">
-            </label>
-            <label class="setup-field">Recovery delay (seconds)
-              <input id="setup-recovery-delay" type="number" min="0" step="0.5">
-            </label>
-          </div>
-        </div>
-
-        <div class="setup-panel" data-setup-panel="5" hidden>
-          <h3>Step 6: Verify setup</h3>
-          <p class="setup-hint">Run the checks below with MediaMTX, OBS and your encoder ready. Verification is saved only when every required check passes.</p>
-          <div class="setup-actions">
-            <button class="btn btn-green btn-setup" id="setup-verify-btn" type="button">Run setup verification</button>
-            <button class="btn btn-blue btn-setup" id="setup-save-btn" type="button">Save settings</button>
-            <button class="btn-mini" id="setup-download-relay" type="button">Download MediaMTX config</button>
-            <button class="btn-mini" id="setup-download-diagnostic" type="button">Download diagnostic report (secrets removed)</button>
-            <button class="btn-mini" id="setup-download-export" type="button">Export safe configuration</button>
-          </div>
-          <p class="setup-hint">The MediaMTX config contains stream keys. Keep it private. Diagnostic reports and safe exports never include passwords or stream keys.</p>
-          <div class="setup-result" id="setup-verify-result" hidden></div>
-          <div class="setup-subhead"><strong>Test stream instructions</strong></div>
-          <ol class="setup-list" id="setup-test-stream"><li>Run verification to see the test stream steps for your setup.</li></ol>
-        </div>
-
-        <div class="setup-nav">
-          <button class="btn-mini" id="setup-back" type="button">Back</button>
-          <button class="btn btn-blue btn-setup" id="setup-next" type="button">Save &amp; next</button>
-        </div>
-      </div>
-    </section>
-  </section>
-</main>
-
-<footer class="statusbar">
-  <span class="pill pill-red" id="pill-stream">Stream Offline</span>
-  <span class="pill pill-red" id="pill-main">Main Ingest Offline</span>
-  <span class="pill pill-gray" id="pill-obs">OBS not connected</span>
+<footer class="statusbar" aria-label="Connection summary">
+  <span class="pill pill-neutral" id="pill-stream"><span class="status-dot"></span><span id="pill-stream-text">Stream unavailable</span></span>
+  <span class="pill pill-neutral" id="pill-obs"><span class="status-dot"></span><span id="pill-obs-text">OBS not checked</span></span>
+  <span class="pill pill-neutral" id="pill-sync"><span class="status-dot"></span><span id="pill-sync-text">Syncing</span></span>
+  <span class="statusbar-right" id="pill-deployment">Self-hosted</span>
 </footer>
+
+<div class="mobile-dock" id="mobile-dock" aria-label="Mobile stream controls">
+  <div class="dock-head">
+    <div class="dock-health"><span class="status-dot" id="dock-dot"></span><strong id="dock-status">Unavailable</strong><span id="dock-bitrate">— kbps</span><span id="dock-uptime"></span></div>
+    <div class="dock-scene"><span>OBS scene</span><strong id="dock-scene">Unavailable</strong><span id="dock-sync">Syncing</span></div>
+  </div>
+  <div class="dock-actions">
+    <button class="dock-btn dock-brb" type="button" data-cmd="brb" id="dock-brb-btn">BRB</button>
+    <button class="dock-btn dock-live" type="button" data-cmd="live" id="dock-live-btn">Live</button>
+    <button class="dock-btn dock-auto" type="button" data-cmd="auto" id="dock-auto-btn">Auto</button>
+    <button class="dock-btn dock-more" type="button" id="dock-sheet-toggle" aria-expanded="false" aria-controls="mobile-sheet">Controls</button>
+  </div>
+</div>
+<div class="mobile-sheet" id="mobile-sheet" hidden>
+  <div class="sheet-head"><strong>Mobile controls</strong><button class="icon-btn" type="button" id="mobile-sheet-close" aria-label="Close controls"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="sheet-state" id="mobile-sheet-state"></div>
+  <div class="sheet-section"><span class="sheet-label">OBS scenes</span><div class="scene-grid" id="dock-scenes"></div><p class="note-line" id="dock-scenes-note">Scene switching is not connected yet.</p></div>
+  <div class="sheet-actions">
+    <button class="btn btn-secondary" type="button" data-automation-toggle>Disable automation</button>
+    <button class="btn btn-secondary" type="button" id="dock-alerts-btn">Alerts <span id="dock-alert-count"></span></button>
+    <button class="btn btn-primary" type="button" id="dock-reconnect-btn"><svg class="icon"><use href="#i-refresh"/></svg>Reconnect sync</button>
+    <button class="btn btn-secondary" type="button" id="dock-pages-btn">All pages</button>
+  </div>
+</div>
+
+<div class="auth-overlay" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+  <form class="auth-card" id="auth-form">
+    <span class="auth-icon"><svg class="icon"><use href="#i-lock"/></svg></span>
+    <h2 id="auth-title">Server token required</h2>
+    <p>This StreamKit server is protected. Enter the dashboard token configured on the server. It is kept only in this browser session.</p>
+    <label class="field-label" for="auth-token-input">Dashboard token</label>
+    <input id="auth-token-input" type="password" autocomplete="off" spellcheck="false" placeholder="STREAMKIT_DASHBOARD_TOKEN">
+    <p class="auth-error" id="auth-error" role="alert" hidden></p>
+    <div class="auth-actions">
+      <button class="btn btn-primary" id="auth-connect-btn" type="submit">Connect to server</button>
+      <button class="btn btn-secondary" type="button" id="auth-clear-btn">Forget saved token</button>
+    </div>
+    <p class="auth-note" id="auth-note">Remote connections should use HTTPS so the token is encrypted in transit.</p>
+  </form>
+</div>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 
 <div class="dialog-backdrop" id="shortcuts-dialog" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" hidden>
   <div class="dialog-card">
-    <header class="dialog-head">
-      <h2 id="shortcuts-title">Keyboard Shortcuts</h2>
-      <button class="dialog-close" id="shortcuts-close" type="button" aria-label="Close shortcuts">&times;</button>
-    </header>
+    <header class="dialog-head"><h2 id="shortcuts-title">Keyboard shortcuts</h2><button class="dialog-close" id="shortcuts-close" type="button" aria-label="Close shortcuts"><svg class="icon"><use href="#i-x"/></svg></button></header>
     <div class="dialog-body">
       <dl class="shortcut-list">
-        <div class="shortcut-row"><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Select scene 1 to 5</dd></div>
-        <div class="shortcut-row"><dt><kbd>m</kbd></dt><dd>Toggle mute for Main Ingest</dd></div>
-        <div class="shortcut-row"><dt><kbd>g</kbd></dt><dd>Open Dashboard</dd></div>
-        <div class="shortcut-row"><dt><kbd>k</kbd></dt><dd>Open Stream Keys</dd></div>
+        <div class="shortcut-row"><dt><kbd>B</kbd></dt><dd>Set BRB override (confirmed by server)</dd></div>
+        <div class="shortcut-row"><dt><kbd>L</kbd></dt><dd>Set Live override</dd></div>
+        <div class="shortcut-row"><dt><kbd>A</kbd></dt><dd>Return automation to automatic</dd></div>
+        <div class="shortcut-row"><dt><kbd>G</kbd></dt><dd>Open Overview</dd></div>
+        <div class="shortcut-row"><dt><kbd>R</kbd></dt><dd>Refresh state snapshot</dd></div>
         <div class="shortcut-row"><dt><kbd>?</kbd></dt><dd>Toggle this help dialog</dd></div>
-        <div class="shortcut-row"><dt><kbd>Esc</kbd></dt><dd>Close dialog and mobile menu</dd></div>
+        <div class="shortcut-row"><dt><kbd>Esc</kbd></dt><dd>Close dialog, sheet or navigation</dd></div>
       </dl>
     </div>
   </div>

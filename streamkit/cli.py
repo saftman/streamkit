@@ -82,6 +82,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_dash.add_argument("--host", default="127.0.0.1")
     p_dash.add_argument("--port", type=int, default=8765)
     p_dash.add_argument("--setup-path", default=None, help="path to local setup config JSON file")
+    p_dash.add_argument("--registry-path", default=None, help="path to local server registry JSON file")
+    p_dash.add_argument("--alert-path", default=None, help="path to local alert store JSON file")
+    p_dash.add_argument("--state-path", default=None, help="path to local dashboard state JSON file")
+    p_dash.add_argument("--tls-cert", default=None, help="TLS certificate PEM file for HTTPS")
+    p_dash.add_argument("--tls-key", default=None, help="TLS private key PEM file for HTTPS")
 
     p_watchdog = sub.add_parser("watchdog", help="read heartbeat lines from stdin and print BRB actions")
     p_watchdog.add_argument("--drop-after", type=float, default=5.0, help="seconds down before show_brb")
@@ -577,6 +582,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         serve = ["--host", args.host, "--port", str(args.port)]
         if args.setup_path:
             serve.extend(["--setup-path", args.setup_path])
+        if args.registry_path:
+            serve.extend(["--registry-path", args.registry_path])
+        if args.alert_path:
+            serve.extend(["--alert-path", args.alert_path])
+        if args.state_path:
+            serve.extend(["--state-path", args.state_path])
+        if args.tls_cert:
+            serve.extend(["--tls-cert", args.tls_cert])
+        if args.tls_key:
+            serve.extend(["--tls-key", args.tls_key])
         return serve_dashboard(serve)
     try:
         if args.command == "setup":
