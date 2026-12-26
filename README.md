@@ -299,13 +299,20 @@ No third-party runtime dependencies, no build step, no cloud account: a good pla
 
 ## Contributors
 
-Thank you to everyone who contributed to StreamKit. The full list is in [CONTRIBUTORS.md](CONTRIBUTORS.md); highlights:
+Thank you to everyone who contributed to StreamKit. This table is generated automatically from merged pull requests and their linked closing issues. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the full list and credit rules.
 
-- [@saftman](https://github.com/saftman) — maintainer: toolkit, dashboard, obs-websocket helpers, watchdog, CI, docs, security policy and release pipeline.
-- [@moaedsamer](https://github.com/moaedsamer) — `streamkit watchdog` CLI (#10) and dashboard keyboard shortcuts with help dialog (#15).
-- [@aaqilmohamedkt](https://github.com/aaqilmohamedkt) — portrait bitrate presets (#16), RTMP query-parameter masking (#19) and unit tests for the release tooling (#31).
-- [@elmehdibajji45-lang](https://github.com/elmehdibajji45-lang) — CLI tests for `brb --out`, `brb --image` and error exit codes (#11).
-- dependabot[bot] — automated GitHub Actions and setuptools dependency updates (#12, #13, #14).
+<!-- contributors:start -->
+_Generated automatically from merged pull requests through 2026-12-26. "Issues patched" counts unique issues linked with closing references such as `Fixes #12`._
+
+| Contributor | Merged PRs | Issues patched | Recent merged PRs |
+| --- | ---: | ---: | --- |
+| <img src="https://avatars.githubusercontent.com/u/301678182?u=c9975a7a63c931c1b3e32b34098540db0a81a9b9&amp;v=4" width="32" height="32" alt=""> <a href="https://github.com/aaqilmohamedkt">@aaqilmohamedkt</a> | 3 | 3<br><sub><a href="https://github.com/saftman/streamkit/issues/26">#26</a>, <a href="https://github.com/saftman/streamkit/issues/4">#4</a>, <a href="https://github.com/saftman/streamkit/issues/3">#3</a></sub> | <a href="https://github.com/saftman/streamkit/pull/31">#31</a> · <a href="https://github.com/saftman/streamkit/pull/16">#16</a> · <a href="https://github.com/saftman/streamkit/pull/19">#19</a> |
+| <img src="https://avatars.githubusercontent.com/u/365357489?u=544bb31ff03709eeacb609f26410fc5395fc5c86&amp;v=4" width="32" height="32" alt=""> <a href="https://github.com/moaedsamer">@moaedsamer</a> | 2 | 2<br><sub><a href="https://github.com/saftman/streamkit/issues/6">#6</a>, <a href="https://github.com/saftman/streamkit/issues/5">#5</a></sub> | <a href="https://github.com/saftman/streamkit/pull/15">#15</a> · <a href="https://github.com/saftman/streamkit/pull/10">#10</a> |
+| <img src="https://avatars.githubusercontent.com/u/80041584?u=334dda8db78468deb2e3dfd998b0c24eee0a6f8d&amp;v=4" width="32" height="32" alt=""> <a href="https://github.com/saftman">@saftman</a> | 23 | 1<br><sub><a href="https://github.com/saftman/streamkit/issues/2">#2</a></sub> | <a href="https://github.com/saftman/streamkit/pull/93">#93</a> · <a href="https://github.com/saftman/streamkit/pull/102">#102</a> · <a href="https://github.com/saftman/streamkit/pull/101">#101</a> · <a href="https://github.com/saftman/streamkit/pull/98">#98</a> · <a href="https://github.com/saftman/streamkit/pull/94">#94</a> · +18 more |
+| <img src="https://avatars.githubusercontent.com/u/252640096?u=be49339f80a9575138dcf9fdf70335e0f3a3c20a&amp;v=4" width="32" height="32" alt=""> <a href="https://github.com/elmehdibajji45-lang">@elmehdibajji45-lang</a> | 1 | 1<br><sub><a href="https://github.com/saftman/streamkit/issues/1">#1</a></sub> | <a href="https://github.com/saftman/streamkit/pull/11">#11</a> |
+| <img src="https://avatars.githubusercontent.com/u/140731900?v=4" width="32" height="32" alt=""> <a href="https://github.com/zaiduuxd">@zaiduuxd</a> | 1 | 1<br><sub><a href="https://github.com/saftman/streamkit/issues/63">#63</a></sub> | <a href="https://github.com/saftman/streamkit/pull/100">#100</a> |
+| <img src="https://avatars.githubusercontent.com/in/29110?v=4" width="32" height="32" alt=""> <a href="https://github.com/apps/dependabot">dependabot[bot]</a> | 3 | 0 | <a href="https://github.com/saftman/streamkit/pull/13">#13</a> · <a href="https://github.com/saftman/streamkit/pull/14">#14</a> · <a href="https://github.com/saftman/streamkit/pull/12">#12</a> |
+<!-- contributors:end -->
 
 ## License
 
