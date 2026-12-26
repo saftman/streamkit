@@ -4,7 +4,19 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
-Nothing yet. Release notes for the next version will be listed here.
+### Added
+
+- `streamkit.relay_config` and `streamkit relay`: generate a MediaMTX YAML config from a JSON spec for self-hosted RTMP/SRT IRL relays. Supports multiple publisher paths, SRT publish passphrases, RTMP/SRT/RTSP forwards, loopback-only API and Prometheus metrics, redacted summaries and private output files. Disables unused RTSP/HLS/WebRTC/MoQ/UI/playback listeners.
+- `streamkit.bitrate`: real bitrate from monotonic byte counters (`BitrateMonitor`) and MediaMTX Prometheus metrics (`path_inbound_bytes`). Returns `None` instead of fabricated values and rejects stale or backwards samples.
+- `streamkit.scene_engine`: configurable IRL scene-switching state machine with `starting_soon`, `live`, `low_bitrate`, `connection_lost`, `reconnecting`, `brb` and `stream_ended` states, thresholds, hysteresis, delays, manual overrides, history and obs-websocket 5 scene request payloads.
+- `streamkit.encoders` and `streamkit encoders`: documented protocol compatibility profiles for OBS Studio, Moblin, Larix Broadcaster, BELABOX and generic RTMP/SRT encoders, separating documented protocols from direct relay ingest support.
+- Optional `tests/test_irl_integration.py` real streaming test, run only when `STREAMKIT_MEDIAMTX_BIN` and `STREAMKIT_FFMPEG_BIN` are set.
+
+### Compatibility notes
+
+- Generated relay configs validate with MediaMTX v1.23.0 `--validate-conf`.
+- Local testing with FFmpeg 7.0.2 generated test streams verified RTMP publish, passphrase-protected SRT publish, RTMP forward, SRT forward and bitrate measurement from MediaMTX metrics (about 1116 kbps RTMP and 865 kbps SRT in the recorded run). Paths went offline when the test encoders stopped.
+- Compatibility verification used synthetic streams only; physical encoders, mobile apps, bonded cellular and production networks were not tested.
 
 ## [0.1.0-alpha] - 2026-12-25
 

@@ -10,11 +10,11 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
 [![Good first issues](https://img.shields.io/badge/contributions-good%20first%20issues-7057ff.svg)](https://github.com/saftman/streamkit/labels/good%20first%20issue)
 
-Offline helpers and a local web dashboard for IRL streaming and OBS workflows, written in pure Python (stdlib only, Python 3.9–3.13). Download a standalone executable for Windows, Linux or macOS, or install from source.
+Open-source helpers and a local web dashboard for IRL streaming and OBS workflows, written in pure Python (stdlib only, Python 3.9–3.13). Download a standalone executable for Windows, Linux or macOS, or install from source.
 
-`streamkit` is an open-source toolkit for people who stream from a phone or backpack rig through RTMP, SRT or SRTLA ingest and switch scenes in OBS. It does not connect to any cloud service: every function is local, deterministic and easy to test.
+`streamkit` is an open-source toolkit for people who stream from a phone or backpack rig through RTMP, SRT or SRTLA ingest and switch scenes in OBS. It includes foundations for a self-hosted IRL setup: a MediaMTX relay config generator, real bitrate and metrics helpers, an automatic scene-switching engine and documented encoder compatibility. It needs no cloud service and no StreamKit account: every function runs locally or on infrastructure you control.
 
-**Current status:** `v0.1.0-alpha` — first public preview. The CLI tools and library helpers are ready to use. The dashboard is a local control-panel prototype and does **not** control OBS or an encoder yet. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
+**Current status:** `v0.1.0-alpha` — first public preview. The CLI tools and library helpers are ready to use. The relay, bitrate, scene-engine and encoder-profile modules are foundations: relay config generation is ready, while live OBS transport and dashboard wiring are still open. The dashboard is a local control-panel prototype and does **not** control OBS or an encoder yet. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
 
 ## Download
 
@@ -78,6 +78,10 @@ The buttons change local browser state only; OBS is not connected in this releas
 - **obs-websocket 5 helpers**: build Identify payloads (op 1), including the SHA-256 + Base64 authentication string, and obs-websocket URLs.
 - **BRB scene collection generator**: creates an OBS Scene Collection JSON with `Live` and `BRB` scenes (text + optional image source).
 - **Stream-drop watchdog**: a small, tested state machine plus `streamkit watchdog` CLI that reads heartbeat lines from stdin and says when to show and hide the BRB scene.
+- **Self-hosted relay config generator** (`streamkit relay`): turns a JSON spec into a reviewed MediaMTX YAML config with RTMP and SRT ingest, multiple publisher paths, per-path SRT publish passphrases, RTMP/SRT/RTSP forward destinations, API and Prometheus metrics on loopback, and RTSP, HLS, WebRTC, MoQ, UI and playback disabled. It refuses to overwrite an existing file unless `--force` is given, sets private file permissions where supported, and prints only a redacted endpoint summary.
+- **Real bitrate and metrics helpers** (`streamkit.bitrate`): `BitrateMonitor` computes kbps from monotonic cumulative byte counters, returns `None` until two real samples exist, reports stale data and rejects backwards counters. `path_inbound_bytes()` reads MediaMTX `paths_bytes_received` Prometheus metrics and returns `None` when no real sample exists. No values are fabricated.
+- **Automatic IRL scene-switching engine** (`streamkit.scene_engine`): configurable `starting_soon`, `live`, `low_bitrate`, `connection_lost`, `reconnecting`, `brb` and `stream_ended` states, OBS scene mappings, bitrate thresholds with hysteresis, transition and recovery delays, manual overrides and history. `SceneTransition.obs_request()` produces an obs-websocket 5 `SetCurrentProgramScene` payload; sending it over a live OBS connection is a separate integration.
+- **Encoder compatibility profiles** (`streamkit encoders`): source-backed protocol profiles for OBS Studio, Moblin, Larix Broadcaster, BELABOX and generic RTMP/SRT encoders. Profiles separate documented encoder protocols from the protocols the generated relay accepts directly (RTMP and SRT).
 
 ## Supported platforms
 
@@ -100,9 +104,32 @@ streamkit presets 1080 60 --max-kbps 7500
 streamkit presets 1920 30 --portrait
 streamkit brb --text "Be right back" --image C:/overlays/brb.png --out brb.json
 printf '0 ok\n6 fail\n11 fail\n' | streamkit watchdog --drop-after 5
+streamkit encoders --ingest srt
+streamkit encoders moblin
+streamkit relay relay.json --out mediamtx.yml
 ```
 
 `streamkit parse` prints raw URL parts, including the stream key. Use `streamkit mask` before you share URLs publicly.
+
+A minimal `relay.json` for `streamkit relay`:
+
+```json
+{
+  "advertise_host": "relay.example.com",
+  "listen_host": "0.0.0.0",
+  "rtmp_port": 1935,
+  "srt_port": 8890,
+  "srt_min_latency_ms": 120,
+  "api_port": 9997,
+  "metrics_port": 9998,
+  "ingest": [
+    {"name": "main", "forward": ["rtmp://live.example.com/app#stream-key"]},
+    {"name": "backup", "srt_publish_passphrase": "replace-with-a-passphrase"}
+  ]
+}
+```
+
+`streamkit relay` writes the YAML file (which can contain forward stream keys, so keep it private) and prints a redacted JSON summary to stdout. StreamKit does not bundle MediaMTX: install MediaMTX (MIT license) separately and start it with `mediamtx mediamtx.yml`. The generated config was validated with MediaMTX v1.23.0 `--validate-conf` and tested with local FFmpeg-generated RTMP and SRT streams.
 
 ## Library examples
 
@@ -111,6 +138,9 @@ from streamkit.ingest import parse_ingest, mask_ingest
 from streamkit.presets import recommend_preset, recommend_portrait_preset, check_ceiling
 from streamkit.obs import identify_payload, brb_scene_collection
 from streamkit.watchdog import StreamWatchdog
+from streamkit.bitrate import BitrateMonitor, path_inbound_bytes
+from streamkit.relay_config import IngestPath, RelayConfig, publish_endpoints
+from streamkit.scene_engine import SceneSwitcher, SceneSwitcherConfig
 
 ingest = parse_ingest("rtmp://live.example.com/live/key")
 print(ingest.host, ingest.port, mask_ingest("rtmp://live.example.com/live/key"))
@@ -125,6 +155,18 @@ print(identify_payload(hello, password="..."))
 dog = StreamWatchdog(drop_after_s=5, recover_after_s=3)
 dog.update(now=10.0, ok=False)
 action = dog.update(now=15.0, ok=False)  # "show_brb" after 5 s of failures
+
+monitor = BitrateMonitor(window_s=5.0, stale_after_s=3.0)
+monitor.update(0.0, 1000)               # None: one real sample is not enough
+print(monitor.update(2.0, 251000))      # 1000.0 kbps from real byte counters
+
+relay = RelayConfig(ingest=(IngestPath("main", ("rtmp://live.example.com/app#stream-key",)),))
+print(publish_endpoints(relay)[0]["srt_url"])
+
+switcher = SceneSwitcher(SceneSwitcherConfig(low_bitrate_kbps=1000))
+switcher.start(0.0)
+switch = switcher.on_bitrate(1.0, 2000)  # transitions to the "Ingest" scene
+print(switch.to_scene, switch.obs_request())
 ```
 
 ## Tests
@@ -132,6 +174,15 @@ action = dog.update(now=15.0, ok=False)  # "show_brb" after 5 s of failures
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+The relay integration test is optional and skipped by default. Point it at MediaMTX and FFmpeg binaries to run real local streaming checks:
+
+```bash
+STREAMKIT_MEDIAMTX_BIN=/path/to/mediamtx STREAMKIT_FFMPEG_BIN=/path/to/ffmpeg \\
+  python -m unittest tests.test_irl_integration -v
+```
+
+That test starts two local relay instances from generated configs, publishes FFmpeg-generated RTMP and passphrase-protected SRT test streams, checks forwarding and real metrics-derived bitrate, and confirms paths go offline when the encoders stop. It uses synthetic test streams, not physical encoders, phones or bonded cellular hardware.
 
 Release tooling can be tested with a Python 3.11 environment:
 
@@ -148,7 +199,11 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 - **Stream keys** are stored only in your browser's `localStorage` and are never sent to the server.
 - **Parsing and masking** are offline; no connection is opened.
 - **BRB scene collection:** in `v0.1.0-alpha`, `streamkit brb` writes scene items outside `settings.items`, so OBS may import an empty BRB scene; the fix is open in PR #21. The text source uses the Windows OBS source id `text_gdiplus_v2`. Import it in OBS via **Scene Collection → Import** and check it in your OBS version.
-- **The watchdog** is a pure state machine. Feeding it real heartbeats (for example from obs-websocket events or an ingest probe) is left to the caller.
+- **Relay config is not a bundled media server.** StreamKit generates a config for MediaMTX, which you install and run separately. The generated config was validated with MediaMTX v1.23.0 and tested locally with FFmpeg 7.0.2 synthetic RTMP and SRT streams (including a passphrase-protected SRT path and forwarding to a second relay). It has **not** been tested with physical encoders, smartphones, bonded cellular networks or production traffic. Plain RTMP and SRT publisher ingest are generated; RTMPS ingest is not (it needs a TLS certificate), and MediaMTX does not terminate SRTLA directly.
+- **SRTLA needs a gateway.** BELABOX always publishes through SRTLA to an SRTLA receiver, which then outputs plain SRT. Run a compatible SRTLA receiver and point its SRT output at the generated SRT ingest; StreamKit does not include an SRTLA server.
+- **Scene switching is a library engine, not a live OBS controller.** `SceneSwitcher` maps real bitrate samples and connection events to OBS scenes and produces obs-websocket 5 requests, but the WebSocket transport and dashboard wiring are still open work. It never switches on fabricated monitoring values, and it switches only when you feed it real measurements.
+- **Encoder profiles are documented compatibility, not certification.** Protocols were checked against official project documentation on 2026-12-25. Physical hardware and mobile apps were not tested here; verify your exact encoder model and version with the generated ingest URLs before relying on it.
+- **Forward stream keys live in the generated YAML.** `streamkit relay` prints a redacted summary, but the MediaMTX config file itself can contain forward credentials. Keep it private and do not commit it.
 - **Open alpha fixes:** port `:0` handling (#20), obs-websocket helper validation (#22), dashboard start error handling (#23) and Windows CI (#24) are open pull requests that are not part of `v0.1.0-alpha`.
 - **No PyPI package, no auto-update, unsigned binaries.** The dashboard also has no Host-header validation or security headers; keep it on `127.0.0.1` (the default).
 - Full list and workarounds: [v0.1.0-alpha release notes](docs/releases/v0.1.0-alpha.md#known-limitations).
@@ -158,6 +213,7 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 - Connect the dashboard to OBS through obs-websocket 5 (start/stop stream, switch scenes, show real stream health) — [#8](https://github.com/saftman/streamkit/issues/8).
 - Feed the bitrate chart with measured ingest data instead of the local estimate — [#9](https://github.com/saftman/streamkit/issues/9).
 - Overlay templates (BRB, offline, low-bitrate) with a generator command — [#7](https://github.com/saftman/streamkit/issues/7).
+- Wire the relay config generator, bitrate monitor and scene engine into the dashboard, and add relay process management and SRTLA gateway support.
 - More ingest helpers: ffmpeg/MediaMTX command builders, SRT passphrase handling, multi-ingest failover.
 - Merge pending QA fixes, publish to PyPI, and add signed Windows builds.
 
