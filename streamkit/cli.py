@@ -9,9 +9,11 @@ import sys
 from typing import List, Optional, Tuple
 
 from . import __version__
+from .encoders import VERIFIED_ON, get_encoder_profile, list_encoder_profiles, profiles_for_ingest
 from .ingest import mask_ingest, parse_ingest
 from .obs import brb_scene_collection
 from .presets import check_ceiling, recommend_portrait_preset, recommend_preset
+from .relay_config import load_relay_spec, relay_summary, write_mediamtx_config
 from .watchdog import StreamWatchdog
 
 _OK_VALUES = {"ok", "1", "true"}
@@ -65,6 +67,23 @@ def build_parser() -> argparse.ArgumentParser:
     p_watchdog = sub.add_parser("watchdog", help="read heartbeat lines from stdin and print BRB actions")
     p_watchdog.add_argument("--drop-after", type=float, default=5.0, help="seconds down before show_brb")
     p_watchdog.add_argument("--recover-after", type=float, default=3.0, help="seconds healthy before hide_brb")
+
+    p_relay = sub.add_parser("relay", help="render a MediaMTX SRT/RTMP relay config from a JSON spec")
+    p_relay.add_argument("spec", help="path to a JSON relay specification")
+    p_relay.add_argument(
+        "--out",
+        required=True,
+        help="path for the generated MediaMTX YAML (keep it private: it can contain forward stream keys)",
+    )
+    p_relay.add_argument("--force", action="store_true", help="overwrite --out if it already exists")
+
+    p_encoders = sub.add_parser("encoders", help="show documented IRL encoder compatibility profiles")
+    p_encoders.add_argument("key", nargs="?", default=None, help="encoder profile key (for example obs, moblin, larix, belabox)")
+    p_encoders.add_argument(
+        "--ingest",
+        default=None,
+        help="only show encoders that publish this protocol directly to the relay (rtmp or srt)",
+    )
     return parser
 
 
@@ -111,6 +130,27 @@ def main(argv: Optional[List[str]] = None) -> int:
                 action = dog.update(now, ok)
                 if action is not None:
                     print(action)
+        elif args.command == "relay":
+            config = load_relay_spec(args.spec)
+            target = write_mediamtx_config(config, args.out, force=args.force)
+            summary = relay_summary(config)
+            summary["config_path"] = str(target)
+            print(json.dumps(summary, indent=2))
+        elif args.command == "encoders":
+            if args.ingest is not None and args.key is not None:
+                raise ValueError("use either an encoder key or --ingest, not both")
+            if args.ingest is not None:
+                profiles = [profile.to_dict() for profile in profiles_for_ingest(args.ingest)]
+                out = {"ingest": args.ingest.strip().lower(), "profiles": profiles}
+            elif args.key is not None:
+                out = get_encoder_profile(args.key).to_dict()
+            else:
+                out = {
+                    "verified_on": VERIFIED_ON,
+                    "hardware_or_app_tested": False,
+                    "profiles": [profile.to_dict() for profile in list_encoder_profiles()],
+                }
+            print(json.dumps(out, indent=2))
     except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
