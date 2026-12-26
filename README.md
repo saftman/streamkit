@@ -9,12 +9,29 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
 [![Good first issues](https://img.shields.io/badge/contributions-good%20first%20issues-7057ff.svg)](https://github.com/saftman/streamkit/labels/good%20first%20issue)
+[![GitHub stars](https://img.shields.io/github/stars/saftman/streamkit?label=stars)](https://github.com/saftman/streamkit/stargazers)
+[![Contributors](https://img.shields.io/github/contributors/saftman/streamkit?label=contributors)](CONTRIBUTORS.md)
 
 Open-source helpers and a local web dashboard for IRL streaming and OBS workflows, written in pure Python (stdlib only, Python 3.9–3.13). Download a standalone executable for Windows, Linux or macOS, or install from source.
 
 `streamkit` is an open-source toolkit for people who stream from a phone or backpack rig through RTMP, SRT or SRTLA ingest and switch scenes in OBS. It includes foundations for a self-hosted IRL setup: a MediaMTX relay config generator, real bitrate and metrics helpers, an automatic scene-switching engine and documented encoder compatibility. It needs no cloud service and no StreamKit account: every function runs locally or on infrastructure you control.
 
-**Current status:** `v0.2.0-alpha` — alpha preview. The CLI tools, library helpers and dashboard are ready to use. The setup wizard (`streamkit setup` and the dashboard Setup page) guides deployment, source, ingest, OBS connection testing, automation settings and verification. Live OBS scene switching and encoder control are still open. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
+**Current status:** `v0.3.0-alpha` — alpha preview. The CLI tools, library helpers and dashboard are ready to use. The setup wizard (`streamkit setup` and the dashboard Setup page) guides deployment, source, ingest, OBS connection testing, automation settings and verification. Dashboard Settings now stores up to three ingest endpoints, and the contributor tables update automatically from merged pull requests. Live OBS scene switching and encoder control are still open. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
+
+**Start here:** [Download v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha) &middot; [Screenshots](#screenshots) &middot; [Contributing](#contributing)
+
+## Why StreamKit
+
+- **Local and private by design.** No StreamKit account, no cloud service and no telemetry. Secrets stay in a private local setup file and are masked in logs, exports, diagnostics and state snapshots.
+- **Honest data, not demo numbers.** Monitoring values are labelled `measured`, `estimated` or `unavailable`, with a source and reason. Unconnected controls are clearly disabled instead of simulated.
+- **One toolkit for the IRL chain.** Parse and mask RTMP/SRT/SRTLA URLs, generate a MediaMTX relay config, get bitrate presets, probe OBS WebSocket 5, build BRB scene collections and run a stream-drop watchdog.
+- **Easy to run and easy to extend.** Pure Python standard library, no runtime dependencies and standalone desktop builds for Windows, Linux and macOS. Good first issues are reserved for new contributors.
+
+## How it works
+
+![StreamKit architecture: encoders feed a MediaMTX relay, which forwards to a streaming target; the local StreamKit dashboard configures and monitors the relay and probes OBS](docs/assets/architecture.png)
+
+Your encoder publishes RTMP, SRT or SRTLA to a MediaMTX relay that StreamKit helps configure. The relay forwards to Twitch, YouTube or a custom target. The local StreamKit dashboard reads the relay's loopback API for measured bitrate and health, probes OBS over obs-websocket 5 and keeps setup, alerts and automation preferences in sync. You can also open the editable [SVG version](docs/assets/architecture.svg).
 
 ## Download
 
@@ -26,9 +43,9 @@ Start the dashboard by double-clicking the app. It starts a local server and ope
 
 | Platform | Asset | How to start |
 | --- | --- | --- |
-| Windows x64 | `streamkit-v0.2.0-alpha-windows-x64-desktop.zip` | Extract and double-click `StreamKit.exe`. |
-| Linux x64 | `streamkit-v0.2.0-alpha-linux-x64-desktop.tar.gz` | Extract and double-click `StreamKit` or `StreamKit.desktop` (choose **Allow launching** if asked). |
-| macOS | `streamkit-v0.2.0-alpha-macos-<arch>-desktop.zip` | Extract and open `StreamKit.app`. |
+| Windows x64 | `streamkit-v0.3.0-alpha-windows-x64-desktop.zip` | Extract and double-click `StreamKit.exe`. |
+| Linux x64 | `streamkit-v0.3.0-alpha-linux-x64-desktop.tar.gz` | Extract and double-click `StreamKit` or `StreamKit.desktop` (choose **Allow launching** if asked). |
+| macOS | `streamkit-v0.3.0-alpha-macos-<arch>-desktop.zip` | Extract and open `StreamKit.app`. |
 
 See [StreamKit Desktop](docs/desktop.md) for details. Desktop builds are unsigned: Windows SmartScreen may warn you, and macOS may block the app until you allow it in **System Settings → Privacy & Security**. Verify the file against `SHA256SUMS.txt` before running it.
 
@@ -36,7 +53,7 @@ See [StreamKit Desktop](docs/desktop.md) for details. Desktop builds are unsigne
 
 The CLI versions stay available as separate downloads. Windows:
 
-1. Download `streamkit-v0.2.0-alpha-windows-x64-portable.zip` (recommended) or the standalone `streamkit-v0.2.0-alpha-windows-x64.exe` from the [v0.2.0-alpha release](https://github.com/saftman/streamkit/releases/tag/v0.2.0-alpha).
+1. Download `streamkit-v0.3.0-alpha-windows-x64-portable.zip` (recommended) or the standalone `streamkit-v0.3.0-alpha-windows-x64.exe` from the [v0.3.0-alpha release](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha).
 2. Extract the ZIP (or put the `.exe` in any folder).
 3. Run it from a terminal:
 
@@ -48,7 +65,7 @@ The CLI versions stay available as separate downloads. Windows:
 Linux and macOS:
 
 ```bash
-tar -xzf streamkit-v0.2.0-alpha-linux-x64-portable.tar.gz
+tar -xzf streamkit-v0.3.0-alpha-linux-x64-portable.tar.gz
 ./streamkit --version
 ./streamkit dashboard
 ```
@@ -58,7 +75,7 @@ macOS CLI binaries are not notarized by Apple. Allow the app in **System Setting
 ### From source (Python 3.9+)
 
 ```bash
-git clone --branch v0.2.0-alpha https://github.com/saftman/streamkit.git
+git clone --branch v0.3.0-alpha https://github.com/saftman/streamkit.git
 cd streamkit
 python -m pip install .
 streamkit --version
@@ -70,13 +87,21 @@ StreamKit is not published on PyPI yet. While you work on the code, use `python 
 
 ## Screenshots
 
-Actual screenshots of the local dashboard, captured from `streamkit dashboard`:
+Screenshots of the current dashboard, captured with local demo data from synthetic relay and OBS test services. No real stream keys, tokens or account names are visible.
 
-![StreamKit dashboard](docs/screenshots/dashboard-desktop.png)
+![StreamKit dashboard overview](docs/screenshots/dashboard-desktop.png)
 
-![StreamKit Stream Keys page](docs/screenshots/stream-keys-desktop.png)
+![StreamKit Live Control](docs/screenshots/live-control-desktop.png)
 
-<img src="docs/screenshots/dashboard-mobile.png" alt="StreamKit dashboard on a phone" width="260">
+![StreamKit OBS Control](docs/screenshots/obs-control-desktop.png)
+
+![StreamKit First-run setup](docs/screenshots/setup-wizard-desktop.png)
+
+![StreamKit Stream Sources](docs/screenshots/stream-sources-desktop.png)
+
+![StreamKit Settings with ingest endpoint fields](docs/screenshots/settings-desktop.png)
+
+<img src="docs/screenshots/dashboard-mobile.png" alt="StreamKit dashboard on a phone" width="280">
 
 The dashboard renders real local backend state and measured monitoring data. Controls that are not connected yet, such as live OBS scene switching, are labelled and disabled instead of simulated.
 
@@ -106,7 +131,7 @@ The dashboard renders real local backend state and measured monitoring data. Con
 
 | Platform | Standalone binary | Source / pip install |
 | --- | --- | --- |
-| Windows 10/11 x64 | Yes: `.exe` and portable ZIP (built and tested for `v0.1.0-alpha`) | Yes (Python 3.9+) |
+| Windows 10/11 x64 | Yes: `.exe` and portable ZIP (built and tested for `v0.3.0-alpha`) | Yes (Python 3.9+) |
 | Linux x64 | Yes: portable `.tar.gz` (built and smoke-tested by the release workflow) | Yes (Python 3.9+) |
 | macOS | Yes: portable `.tar.gz` (built and smoke-tested by the release workflow; architecture depends on the runner) | Yes (Python 3.9+) |
 
@@ -246,7 +271,7 @@ It publishes a generated RTMP main stream and a generated SRT backup stream into
 Release tooling can be tested with a Python 3.11 environment:
 
 ```bash
-python scripts/release/release_meta.py v0.1.0-alpha
+python scripts/release/release_meta.py v0.3.0-alpha
 python -m pip install "pyinstaller==6.22.3"
 python -m PyInstaller --clean --noconfirm --distpath dist --workpath build/pyinstaller scripts/release/streamkit.spec
 python scripts/release/smoke_test.py dist/streamkit.exe
@@ -259,7 +284,7 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 - **Secrets in setup and the dashboard.** Stream keys and the OBS password are stored in the private setup file (`~/.streamkit/setup.json` by default, mode 0600 where supported). They are masked in regular state snapshots, safe exports and diagnostic reports. The Stream Sources page reveals full endpoints only after an explicit POST to `/api/setup/reveal` (requires `X-Streamkit-Action: setup:write`) and keeps the revealed values in memory for the session. `mediamtx.yml` still contains stream key path names and must stay private. Dashboard automation and target preferences are saved to the local state file (`~/.streamkit/dashboard-state.json` by default, or `--state-path`).
 - **No QR setup generation and no Docker package yet.** Moblin (`moblin://` deep links) and Larix Broadcaster (Larix Grove) have app-side QR/deep-link import, but StreamKit does not generate QR codes. No official Docker image or Compose file is shipped; see [docs/guides/docker.md](docs/guides/docker.md).
 - **Parsing and masking** are offline; no connection is opened.
-- **BRB scene collection:** in `v0.1.0-alpha`, `streamkit brb` writes scene items outside `settings.items`, so OBS may import an empty BRB scene; the fix is open in PR #21. The text source uses the Windows OBS source id `text_gdiplus_v2`. Import it in OBS via **Scene Collection → Import** and check it in your OBS version.
+- **BRB scene collection:** `streamkit brb` writes scene items inside `settings.items` in the `Live` and `BRB` scenes. The text source uses the Windows OBS source id `text_gdiplus_v2`. Import it in OBS via **Scene Collection → Import** and check the result in your OBS version.
 - **Relay config is not a bundled media server.** StreamKit generates a config for MediaMTX, which you install and run separately. The generated config was validated with MediaMTX v1.23.0 and tested locally with FFmpeg 7.0.2 synthetic RTMP and SRT streams (including a passphrase-protected SRT path and forwarding to a second relay). It has **not** been tested with physical encoders, smartphones, bonded cellular networks or production traffic. Plain RTMP and SRT publisher ingest are generated; RTMPS ingest is not (it needs a TLS certificate), and MediaMTX does not terminate SRTLA directly.
 - **SRTLA needs a gateway.** BELABOX always publishes through SRTLA to an SRTLA receiver, which then outputs plain SRT. Run a compatible SRTLA receiver and point its SRT output at the generated SRT ingest; StreamKit does not include an SRTLA server.
 - **Scene switching is a library engine, not a live OBS controller.** `SceneSwitcher` and `ReliabilityEngine` map real measurements and connection events to OBS scenes and produce obs-websocket 5 requests, but the WebSocket transport and dashboard wiring are still open work. They never switch on fabricated, unavailable or estimated monitoring values; they switch only when you feed them real measurements.
@@ -270,9 +295,8 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 - **Reliability tests use simulated events and synthetic streams.** Automated tests feed controlled timestamps and generated FFmpeg streams. Physical encoders, phones, bonded cellular networks and production traffic were not tested; the printed recovery times from the optional integration test are a single observed local run, not a benchmark.
 - **Encoder profiles are documented compatibility, not certification.** Protocols were checked against official project documentation on 2026-12-25. Physical hardware and mobile apps were not tested here; verify your exact encoder model and version with the generated ingest URLs before relying on it.
 - **Forward stream keys live in the generated YAML.** `streamkit relay` prints a redacted summary, but the MediaMTX config file itself can contain forward credentials. Keep it private and do not commit it.
-- **Open alpha fixes:** port `:0` handling (#20), obs-websocket helper validation (#22), dashboard start error handling (#23) and Windows CI (#24) are open pull requests that are not part of `v0.1.0-alpha`.
 - **No PyPI package, no auto-update, unsigned binaries.** The dashboard supports optional token authentication and HTTPS as described above, but still has no Host-header validation or browser security headers. Keep it on `127.0.0.1` (the default) unless you enable a token and TLS (or a TLS tunnel).
-- Full list and workarounds: [v0.1.0-alpha release notes](docs/releases/v0.1.0-alpha.md#known-limitations).
+- Full list and workarounds: [v0.3.0-alpha release notes](docs/releases/v0.3.0-alpha.md#known-limitations).
 
 ## Roadmap
 
@@ -287,7 +311,7 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 
 Contributions are very welcome, also from first-time contributors!
 
-**Start here:** [open good first issues](https://github.com/saftman/streamkit/labels/good%20first%20issue) &middot; [help wanted](https://github.com/saftman/streamkit/labels/help%20wanted) &middot; [roadmap](ROADMAP.md) &middot; [contributors](CONTRIBUTORS.md) &middot; [CHANGELOG](CHANGELOG.md) &middot; [release notes](docs/releases/v0.1.0-alpha.md)
+**Start here:** [open good first issues](https://github.com/saftman/streamkit/labels/good%20first%20issue) &middot; [help wanted](https://github.com/saftman/streamkit/labels/help%20wanted) &middot; [roadmap](ROADMAP.md) &middot; [contributors](CONTRIBUTORS.md) &middot; [CHANGELOG](CHANGELOG.md) &middot; [release notes](docs/releases/v0.3.0-alpha.md)
 
 - Issues labelled **`good first issue`** are small, self-contained and have clear acceptance criteria.
 - Issues labelled **`help wanted`** are bigger features with maintainer feedback.
@@ -296,6 +320,12 @@ Contributions are very welcome, also from first-time contributors!
 - Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 No third-party runtime dependencies, no build step, no cloud account: a good place for a first open-source pull request.
+
+**Reserved for new contributors:** the category icon set ([#62](https://github.com/saftman/streamkit/issues/62)), the GitHub social preview and README hero graphic ([#61](https://github.com/saftman/streamkit/issues/61)), the empty-state illustration kit ([#68](https://github.com/saftman/streamkit/issues/68)) and the visual quickstart walkthrough ([#66](https://github.com/saftman/streamkit/issues/66)) are open good first issues reserved for external contributors. Comment on an issue to claim it before you start.
+
+## Support StreamKit
+
+If StreamKit saves you setup time, please **star the repository** and share it with other IRL streamers and OBS users. Stars help more people find the project, and each merged pull request adds a contributor to the table below.
 
 ## Contributors
 
