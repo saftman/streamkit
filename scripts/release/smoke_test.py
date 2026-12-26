@@ -133,15 +133,80 @@ def check_dashboard(exe: Path, cwd: Path) -> None:
             proc.wait(timeout=10)
 
 
+def check_desktop(exe: Path, cwd: Path) -> None:
+    """Start the desktop app without a browser and verify it serves the dashboard."""
+    port = free_port()
+    base = f"http://127.0.0.1:{port}"
+    env = clean_env()
+    env["HOME"] = str(cwd)
+    env["USERPROFILE"] = str(cwd)
+    env["STREAMKIT_NO_BROWSER"] = "1"
+    env["STREAMKIT_DESKTOP_NO_DIALOG"] = "1"
+    proc = subprocess.Popen(
+        [str(exe), "--no-browser", "--port", str(port)],
+        cwd=str(cwd),
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        body = None
+        for _ in range(200):
+            if proc.poll() is not None:
+                break
+            try:
+                with urllib.request.urlopen(base + "/", timeout=1) as res:
+                    body = res.read().decode("utf-8")
+                    check(res.status == 200, f"desktop / returned {res.status}")
+                    break
+            except (urllib.error.URLError, OSError):
+                time.sleep(0.1)
+        if body is None:
+            log_file = cwd / ".streamkit" / "desktop.log"
+            detail = log_file.read_text(encoding="utf-8") if log_file.is_file() else "process still starting"
+            raise AssertionError(f"desktop app did not start: {detail}")
+        check("streamkit" in body and "Dashboard" in body, "desktop HTML is missing expected markers")
+        for asset in ("app.js", "styles.css"):
+            with urllib.request.urlopen(f"{base}/{asset}", timeout=5) as res:
+                check(res.status == 200, f"desktop asset {asset} returned {res.status}")
+                check(len(res.read()) > 500, f"desktop asset {asset} is empty")
+        with urllib.request.urlopen(f"{base}/api/state", timeout=5) as res:
+            state = json.loads(res.read())
+            check(res.status == 200 and isinstance(state.get("revision"), int), "desktop /api/state is invalid")
+        shutdown = urllib.request.Request(
+            f"{base}/api/shutdown",
+            data=b"",
+            method="POST",
+            headers={"X-Streamkit-Action": "shutdown"},
+        )
+        with urllib.request.urlopen(shutdown, timeout=5) as res:
+            check(res.status == 200, f"desktop shutdown returned {res.status}")
+            check(json.loads(res.read()) == {"ok": True}, "unexpected desktop shutdown response")
+        proc.wait(timeout=15)
+        check(proc.returncode == 0, f"desktop app exited with code {proc.returncode}")
+        log_file = cwd / ".streamkit" / "desktop.log"
+        if log_file.is_file():
+            check("Traceback" not in log_file.read_text(encoding="utf-8"), "desktop app logged a traceback")
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=10)
+
+
 def main(argv: Optional[list] = None) -> int:
     parser = argparse.ArgumentParser(description="Smoke-test a built streamkit executable")
-    parser.add_argument("binary", help="path to the built streamkit executable")
+    parser.add_argument("binary", help="path to the built streamkit executable or desktop app")
+    parser.add_argument("--desktop", action="store_true", help="smoke-test the no-CLI desktop app")
     args = parser.parse_args(argv)
     exe = Path(args.binary).resolve()
     version = package_version()
     check(exe.is_file(), f"binary not found: {exe}")
     with tempfile.TemporaryDirectory(prefix="streamkit-smoke-") as tmpdir:
         cwd = Path(tmpdir)
+        if args.desktop:
+            check_desktop(exe, cwd)
+            print(f"desktop smoke test passed: {exe} (streamkit {version})")
+            return 0
 
         res = run(exe, cwd, ["--version"])
         check(res.returncode == 0, f"--version failed: {res.stderr}")

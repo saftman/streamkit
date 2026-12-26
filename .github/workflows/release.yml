@@ -104,6 +104,10 @@ jobs:
         run: python -m PyInstaller --clean --noconfirm --distpath dist --workpath build/pyinstaller scripts/release/streamkit.spec
       - name: Smoke-test executable
         run: python scripts/release/smoke_test.py dist/streamkit.exe
+      - name: Build desktop app
+        run: python -m PyInstaller --clean --noconfirm --distpath dist-desktop --workpath build/pyinstaller-desktop scripts/release/streamkit_desktop.spec
+      - name: Smoke-test desktop app
+        run: python scripts/release/smoke_test.py --desktop dist-desktop/StreamKit.exe
       - name: Create portable archive
         shell: bash
         run: |
@@ -111,6 +115,7 @@ jobs:
           PLATFORM="windows-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}"
           python scripts/release/make_portable.py --binary dist/streamkit.exe --tag "$RELEASE_TAG" --platform "$PLATFORM" --out dist
           cp dist/streamkit.exe "dist/streamkit-${RELEASE_TAG}-${PLATFORM}.exe"
+          python scripts/release/make_desktop_archive.py --binary dist-desktop/StreamKit.exe --tag "$RELEASE_TAG" --platform "$PLATFORM" --out dist
           ls -la dist
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v7
@@ -119,6 +124,7 @@ jobs:
           path: |
             dist/streamkit-v*-windows-*.exe
             dist/streamkit-v*-windows-*-portable.zip
+            dist/streamkit-v*-windows-*-desktop.zip
           if-no-files-found: error
           retention-days: 7
 
@@ -141,12 +147,17 @@ jobs:
         run: python -m PyInstaller --clean --noconfirm --distpath dist --workpath build/pyinstaller scripts/release/streamkit.spec
       - name: Smoke-test executable
         run: python scripts/release/smoke_test.py dist/streamkit
+      - name: Build desktop app
+        run: python -m PyInstaller --clean --noconfirm --distpath dist-desktop --workpath build/pyinstaller-desktop scripts/release/streamkit_desktop.spec
+      - name: Smoke-test desktop app
+        run: python scripts/release/smoke_test.py --desktop dist-desktop/StreamKit
       - name: Create portable archive
         run: |
           set -euo pipefail
           PLATFORM="linux-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}"
           python scripts/release/make_portable.py --binary dist/streamkit --tag "$RELEASE_TAG" --platform "$PLATFORM" --out dist
           mv dist/streamkit "dist/streamkit-${RELEASE_TAG}-${PLATFORM}"
+          python scripts/release/make_desktop_archive.py --binary dist-desktop/StreamKit --tag "$RELEASE_TAG" --platform "$PLATFORM" --out dist
           ls -la dist
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v7
@@ -175,12 +186,29 @@ jobs:
         run: python -m PyInstaller --clean --noconfirm --distpath dist --workpath build/pyinstaller scripts/release/streamkit.spec
       - name: Smoke-test executable
         run: python scripts/release/smoke_test.py dist/streamkit
+      - name: Create macOS desktop icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          ICONSET="build/StreamKit.iconset"
+          mkdir -p "$ICONSET"
+          for size in 16 32 128 256 512; do
+            sips -z "$size" "$size" assets/streamkit-256.png --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+            double=$((size * 2))
+            sips -z "$double" "$double" assets/streamkit-256.png --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+          done
+          iconutil -c icns "$ICONSET" -o build/StreamKit.icns
+      - name: Build desktop app
+        run: python -m PyInstaller --clean --noconfirm --distpath dist-desktop --workpath build/pyinstaller-desktop scripts/release/streamkit_desktop.spec
+      - name: Smoke-test desktop app
+        run: python scripts/release/smoke_test.py --desktop dist-desktop/StreamKit
       - name: Create portable archive
         run: |
           set -euo pipefail
           PLATFORM="macos-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}"
           python scripts/release/make_portable.py --binary dist/streamkit --tag "$RELEASE_TAG" --platform "$PLATFORM" --out dist
           mv dist/streamkit "dist/streamkit-${RELEASE_TAG}-${PLATFORM}"
+          python scripts/release/make_desktop_archive.py --binary dist-desktop/StreamKit --tag "$RELEASE_TAG" --platform "$PLATFORM" --icon build/StreamKit.icns --out dist
           ls -la dist
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v7
@@ -212,8 +240,8 @@ jobs:
           cd release-assets
           FILES=$(find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' | sort)
           COUNT=$(printf '%s\n' "$FILES" | grep -c . || true)
-          if [ "$COUNT" -lt 8 ]; then
-            echo "error: expected at least 8 release files, found $COUNT" >&2
+          if [ "$COUNT" -lt 11 ]; then
+            echo "error: expected at least 11 release files, found $COUNT" >&2
             ls -la
             exit 1
           fi

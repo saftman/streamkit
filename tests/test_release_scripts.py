@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import plistlib
 import sys
 import tarfile
 import tempfile
@@ -23,10 +24,12 @@ def load_module(name):
 
 
 make_portable = load_module("make_portable")
+make_desktop_archive = load_module("make_desktop_archive")
 smoke_test = load_module("smoke_test")
 release_meta = load_module("release_meta")
 
 EXPECTED_MEMBERS = {"README.md", "LICENSE", "CHANGELOG.md", "RELEASE_NOTES.md"}
+DESKTOP_MEMBERS = EXPECTED_MEMBERS | {"DESKTOP_GUIDE.md"}
 
 
 class MakePortableTests(unittest.TestCase):
@@ -67,6 +70,76 @@ class MakePortableTests(unittest.TestCase):
     def test_missing_release_notes_raises(self):
         with self.assertRaises(FileNotFoundError):
             make_portable.build_archive(self.binary, "v9.9.9", "linux-x64", Path(self.tmp.name))
+
+
+class MakeDesktopArchiveTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / "repo"
+        (self.root / "docs" / "releases").mkdir(parents=True)
+        (self.root / "streamkit" / "web").mkdir(parents=True)
+        for name in ("README.md", "LICENSE", "CHANGELOG.md"):
+            (self.root / name).write_text(name, encoding="utf-8")
+        (self.root / "docs" / "releases" / "v1.2.3.md").write_text("notes", encoding="utf-8")
+        (self.root / "docs" / "releases" / "v0.2.0-alpha.md").write_text("notes", encoding="utf-8")
+        (self.root / "docs" / "DESKTOP_GUIDE.md").write_text("desktop guide", encoding="utf-8")
+        (self.root / "streamkit" / "web" / "favicon.svg").write_text("<svg/>", encoding="utf-8")
+        self.binary = Path(self.tmp.name) / "StreamKit-bin"
+        self.binary.write_bytes(b"fake-desktop-binary")
+        patcher = mock.patch.object(make_desktop_archive, "ROOT", self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_windows_desktop_archive_contains_desktop_exe_and_docs(self):
+        out = Path(self.tmp.name) / "dist"
+        archive = make_desktop_archive.build_desktop_archive(self.binary, "v1.2.3", "windows-x64", out)
+        self.assertEqual(archive.name, "streamkit-v1.2.3-windows-x64-desktop.zip")
+        with zipfile.ZipFile(archive) as zf:
+            self.assertEqual(set(zf.namelist()), DESKTOP_MEMBERS | {"StreamKit.exe"})
+            self.assertEqual(zf.read("StreamKit.exe"), b"fake-desktop-binary")
+
+    def test_linux_desktop_archive_contains_launchers_and_desktop_entry(self):
+        out = Path(self.tmp.name) / "dist"
+        archive = make_desktop_archive.build_desktop_archive(self.binary, "v1.2.3", "linux-x64", out)
+        self.assertEqual(archive.name, "streamkit-v1.2.3-linux-x64-desktop.tar.gz")
+        with tarfile.open(archive) as tf:
+            members = {m.name: m for m in tf.getmembers()}
+            entry = tf.extractfile("StreamKit.desktop").read().decode("utf-8")
+        self.assertEqual(set(members), DESKTOP_MEMBERS | {"StreamKit", "StreamKit.desktop", "streamkit.svg"})
+        self.assertEqual(members["StreamKit"].mode & 0o777, 0o755)
+        self.assertEqual(members["StreamKit.desktop"].mode & 0o777, 0o755)
+        self.assertIn("Name=StreamKit", entry)
+        self.assertIn("exec ./StreamKit", entry)
+
+    def test_macos_desktop_archive_is_app_bundle_with_optional_icon(self):
+        out = Path(self.tmp.name) / "dist"
+        icon = Path(self.tmp.name) / "StreamKit.icns"
+        icon.write_bytes(b"fake-icns")
+        archive = make_desktop_archive.build_desktop_archive(
+            self.binary, "v0.2.0-alpha", "macos-arm64", out, icon=icon
+        )
+        self.assertEqual(archive.name, "streamkit-v0.2.0-alpha-macos-arm64-desktop.zip")
+        with zipfile.ZipFile(archive) as zf:
+            names = set(zf.namelist())
+            info = plistlib.loads(zf.read("StreamKit.app/Contents/Info.plist"))
+            self.assertEqual(zf.read("StreamKit.app/Contents/MacOS/StreamKit"), b"fake-desktop-binary")
+            self.assertEqual(zf.read("StreamKit.app/Contents/Resources/StreamKit.icns"), b"fake-icns")
+            self.assertTrue(DESKTOP_MEMBERS.issubset(names))
+        self.assertIn("StreamKit.app/Contents/MacOS/StreamKit", names)
+        self.assertEqual(info["CFBundleExecutable"], "StreamKit")
+        self.assertEqual(info["CFBundleShortVersionString"], "0.2.0")
+        self.assertEqual(info["CFBundleIconFile"], "StreamKit")
+
+    def test_missing_desktop_binary_raises(self):
+        with self.assertRaises(FileNotFoundError):
+            make_desktop_archive.build_desktop_archive(
+                Path(self.tmp.name) / "nope", "v1.2.3", "windows-x64", Path(self.tmp.name)
+            )
+
+    def test_missing_desktop_notes_raises(self):
+        with self.assertRaises(FileNotFoundError):
+            make_desktop_archive.build_desktop_archive(self.binary, "v9.9.9", "windows-x64", Path(self.tmp.name))
 
 
 class SmokeTestTests(unittest.TestCase):

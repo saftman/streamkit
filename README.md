@@ -14,15 +14,29 @@ Open-source helpers and a local web dashboard for IRL streaming and OBS workflow
 
 `streamkit` is an open-source toolkit for people who stream from a phone or backpack rig through RTMP, SRT or SRTLA ingest and switch scenes in OBS. It includes foundations for a self-hosted IRL setup: a MediaMTX relay config generator, real bitrate and metrics helpers, an automatic scene-switching engine and documented encoder compatibility. It needs no cloud service and no StreamKit account: every function runs locally or on infrastructure you control.
 
-**Current status:** `v0.1.0-alpha` — first public preview. The CLI tools and library helpers are ready to use. The new setup wizard (`streamkit setup` and the dashboard Setup page) guides deployment, source, ingest, OBS connection testing, automation settings and verification. Live OBS scene switching and encoder control are still open. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
+**Current status:** `v0.2.0-alpha` — alpha preview. The CLI tools, library helpers and dashboard are ready to use. The setup wizard (`streamkit setup` and the dashboard Setup page) guides deployment, source, ingest, OBS connection testing, automation settings and verification. Live OBS scene switching and encoder control are still open. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
 
 ## Download
 
-Get the latest prerelease from the [Releases page](https://github.com/saftman/streamkit/releases). No Python installation is needed for the standalone builds.
+Get the latest prerelease from the [Releases page](https://github.com/saftman/streamkit/releases). No Python installation is needed for the standalone builds. The release has separate **desktop versions** (no CLI needed) and **CLI versions** (terminal and scripts).
 
-### Windows
+### Desktop version — no CLI needed
 
-1. Download `streamkit-v0.1.0-alpha-windows-x64-portable.zip` (recommended) or the standalone `streamkit-v0.1.0-alpha-windows-x64.exe` from the [v0.1.0-alpha release](https://github.com/saftman/streamkit/releases/tag/v0.1.0-alpha).
+Start the dashboard by double-clicking the app. It starts a local server and opens your browser automatically.
+
+| Platform | Asset | How to start |
+| --- | --- | --- |
+| Windows x64 | `streamkit-v0.2.0-alpha-windows-x64-desktop.zip` | Extract and double-click `StreamKit.exe`. |
+| Linux x64 | `streamkit-v0.2.0-alpha-linux-x64-desktop.tar.gz` | Extract and double-click `StreamKit` or `StreamKit.desktop` (choose **Allow launching** if asked). |
+| macOS | `streamkit-v0.2.0-alpha-macos-<arch>-desktop.zip` | Extract and open `StreamKit.app`. |
+
+See [StreamKit Desktop](docs/desktop.md) for details. Desktop builds are unsigned: Windows SmartScreen may warn you, and macOS may block the app until you allow it in **System Settings → Privacy & Security**. Verify the file against `SHA256SUMS.txt` before running it.
+
+### CLI version — terminal and scripts
+
+The CLI versions stay available as separate downloads. Windows:
+
+1. Download `streamkit-v0.2.0-alpha-windows-x64-portable.zip` (recommended) or the standalone `streamkit-v0.2.0-alpha-windows-x64.exe` from the [v0.2.0-alpha release](https://github.com/saftman/streamkit/releases/tag/v0.2.0-alpha).
 2. Extract the ZIP (or put the `.exe` in any folder).
 3. Run it from a terminal:
 
@@ -31,27 +45,25 @@ Get the latest prerelease from the [Releases page](https://github.com/saftman/st
    .\streamkit.exe dashboard
    ```
 
-The executable is not code-signed, so Windows SmartScreen may warn you. Verify the file against `SHA256SUMS.txt` from the release assets before running it.
-
-### Linux and macOS
-
-Portable archives are built and smoke-tested by the release workflow on GitHub-hosted runners. Download the archive for your platform from the [latest release](https://github.com/saftman/streamkit/releases), for example `streamkit-v0.1.0-alpha-linux-x64-portable.tar.gz`:
+Linux and macOS:
 
 ```bash
-tar -xzf streamkit-v0.1.0-alpha-linux-x64-portable.tar.gz
+tar -xzf streamkit-v0.2.0-alpha-linux-x64-portable.tar.gz
 ./streamkit --version
 ./streamkit dashboard
 ```
 
-macOS binaries are not notarized by Apple. Allow the app in **System Settings → Privacy & Security** only after you verified the checksum.
+macOS CLI binaries are not notarized by Apple. Allow the app in **System Settings → Privacy & Security** only after you verified the checksum.
 
 ### From source (Python 3.9+)
 
 ```bash
-git clone --branch v0.1.0-alpha https://github.com/saftman/streamkit.git
+git clone --branch v0.2.0-alpha https://github.com/saftman/streamkit.git
 cd streamkit
 python -m pip install .
 streamkit --version
+streamkit dashboard
+streamkit-desktop   # no arguments: starts the dashboard and opens the browser
 ```
 
 StreamKit is not published on PyPI yet. While you work on the code, use `python -m pip install -e .` instead so changes apply without reinstalling. No runtime dependencies.

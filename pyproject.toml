@@ -36,6 +36,7 @@ Security = "https://github.com/saftman/streamkit/security/policy"
 
 [project.scripts]
 streamkit = "streamkit.cli:main"
+streamkit-desktop = "streamkit.desktop:main"
 
 [tool.setuptools]
 packages = ["streamkit"]
