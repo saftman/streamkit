@@ -4,6 +4,8 @@ Thanks for helping! Contributions of every size are welcome: bug fixes, tests, d
 
 This guide explains how to set up the project, how the code is organised and what a good pull request looks like. Every contributor follows the same rules.
 
+New to the codebase? Start with the [architecture diagram and module map](docs/architecture.md).
+
 ## Good places to start
 
 - [Open `good first issue`s](https://github.com/saftman/streamkit/labels/good%20first%20issue) are small, self-contained and have clear acceptance criteria.
