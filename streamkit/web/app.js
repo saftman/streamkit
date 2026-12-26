@@ -1296,6 +1296,7 @@
     root.innerHTML = `
       ${stateBox(relayTone === "success" ? "success" : "warning", relayTone === "success" ? "check" : "alert", mon.status === "measured" ? "Relay monitoring active" : "Relay monitoring unavailable", mon.note || "No monitoring sample yet.")}
       <div class="content-grid-even">${sourceCards}</div>
+    ${ingestRowsSection()}
       <article class="card">
         <header class="card-head"><div class="card-title"><span class="card-icon">${icon("layers")}</span><h3>Relay configuration</h3></div>${badge(deploymentLabel(setup), "neutral")}</header>
         <div class="card-body">
@@ -1556,7 +1557,33 @@
   }
 
   /* ---------- Settings ---------- */
-  function renderSettingsContent() {
+  const simulatedMutedIngests = new Set();
+function ingestList() {
+  const raw = app.state && app.state.settings && Array.isArray(app.state.settings.ingests) ? app.state.settings.ingests : [];
+  return [0, 1, 2].map((index) => {
+    const item = raw[index] || {};
+    return { id: item.id || 'ingest-' + (index + 1), name: item.name || 'Ingest ' + (index + 1), configured: Boolean(item.configured), masked_url: item.masked_url || '' };
+  });
+}
+function ingestSettingsSection() {
+  const rows = ingestList().map((item, index) => {
+    const number = index + 1;
+    const saved = item.configured ? '<span class="note-line">Saved URL: ' + esc(item.masked_url) + '. Leave blank to keep it.</span>' : '<span class="note-line">Not configured</span>';
+    const clear = item.configured ? '<label class="check-row"><input type="checkbox" name="clear-' + number + '"> Clear saved URL</label>' : '';
+    return '<fieldset class="ingest-setting"><legend>' + esc(item.name) + '</legend><label>Name<input type="text" name="name-' + number + '" value="' + esc(item.name) + '" maxlength="80" required></label><label>URL<input type="password" name="url-' + number + '" value="" maxlength="2048" autocomplete="off" placeholder="rtmp://host/live/key or srt://host:port"></label>' + saved + clear + '</fieldset>';
+  }).join('');
+  return '<section class="card" id="ingest-settings"><header class="card-head"><div class="card-title"><span class="card-icon">' + icon('server') + '</span><h3>Ingest settings</h3></div></header><div class="card-body"><p class="note-line">Configure up to three ingest endpoints. Saved URLs are masked in dashboard state and are not shown again.</p><form id="ingest-settings-form" novalidate><div class="ingest-settings-grid">' + rows + '</div><div id="ingest-settings-error" class="form-error" role="alert" hidden></div><div class="row"><button class="btn btn-primary" type="submit">Save ingest settings</button></div></form></div></section>';
+}
+function ingestRowsSection() {
+  const rows = ingestList().map((item) => {
+    const muted = simulatedMutedIngests.has(item.id);
+    const status = item.configured ? (muted ? 'Muted (simulation)' : 'Configured') : 'Not configured';
+    const disabled = item.configured ? '' : ' disabled aria-disabled="true" title="Configure this ingest in Settings first"';
+    return '<tr><td><strong>' + esc(item.name) + '</strong></td><td>' + esc(status) + '</td><td class="mono">' + esc(item.configured ? item.masked_url : 'Not configured') + '</td><td><div class="row"><button class="btn btn-sm btn-secondary" type="button" data-ingest-mute="' + esc(item.id) + '"' + disabled + '>' + (muted ? 'Unmute' : 'Mute') + '</button><button class="btn btn-sm btn-secondary" type="button" data-ingest-fix="' + esc(item.id) + '"' + disabled + '>Fix</button><button class="btn btn-sm btn-primary" type="button" data-page="settings">Configure</button></div></td></tr>';
+  }).join('');
+  return '<section class="card"><header class="card-head"><div class="card-title"><span class="card-icon">' + icon('server') + '</span><h3>Configured ingests</h3></div></header><div class="card-body"><p class="note-line">Mute and Fix are local simulation controls only. They do not control OBS or an ingest server. Configure a URL in Settings to enable them.</p><div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Status</th><th>URL</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div></div></section>';
+}
+function renderSettingsContent() {
     const state = app.state;
     const root = $("#settings-content");
     if (!state || !root) return;
@@ -1566,8 +1593,9 @@
     root.innerHTML = `
       <div class="content-grid">
         <div class="stack">
-          <article class="card">
-            <header class="card-head"><div class="card-title"><span class="card-icon">${icon("settings")}</span><h3>Synced preferences</h3></div><span class="meta-chip">Confirmed by server · rev ${state.revision}</span></header>
+      ${ingestSettingsSection()}
+      <article class="card">
+        <header class="card-head"><div class="card-title"><span class="card-icon">${icon("settings")}</span><h3>Synced preferences</h3></div><span class="meta-chip">Confirmed by server · rev ${state.revision}</span></header>
             <div class="card-body">
               <div class="setting-row"><div class="setting-main"><strong>Stream target preference</strong><span>Shared label for the destination you stream to. This does not reconfigure your encoder.</span></div><div class="setting-control">${targetSelect()}</div></div>
               <div class="setting-row"><div class="setting-main"><strong>Automation</strong><span>${esc(auto.status_label || auto.status)} · ${auto.enabled ? "enabled" : "disabled"}${auto.manual_override ? ` · manual override ${esc(auto.manual_override.toUpperCase())}` : ""}</span></div><div class="setting-control row"><button class="btn btn-sm btn-secondary" type="button" data-page="automation">Manage automation</button></div></div>
@@ -2432,7 +2460,30 @@
   }
 
   function bindEvents() {
-    document.addEventListener("click", handleDocumentClick);
+    document.addEventListener('submit', async (event) => {
+    if (!event.target || event.target.id !== 'ingest-settings-form') return;
+    event.preventDefault();
+    const form = event.target;
+    const error = form.querySelector('#ingest-settings-error');
+    const ingests = [1, 2, 3].map((number) => ({ name: form.elements['name-' + number].value.trim(), url: form.elements['url-' + number].value.trim(), clear_url: Boolean(form.elements['clear-' + number] && form.elements['clear-' + number].checked) }));
+    for (let index = 0; index < ingests.length; index += 1) {
+      const item = ingests[index];
+      let message = '';
+      if (!item.name) message = 'Ingest ' + (index + 1) + ' name is required.';
+      else if (item.url && !/^(rtmp|rtmps|srt|srtla):\/\/[^\s]+$/i.test(item.url)) message = 'Ingest ' + (index + 1) + ' URL must start with rtmp://, rtmps://, srt:// or srtla:// and contain no spaces.';
+      if (message) { error.textContent = message; error.hidden = false; form.elements[(item.name ? 'url-' : 'name-') + (index + 1)].focus(); return; }
+    }
+    error.hidden = true;
+    const result = await sendStateCommand('settings.update', { ingests });
+    if (!result) { const currentError = document.querySelector('#ingest-settings-error'); if (currentError) { currentError.textContent = 'Could not save ingest settings. Check each name and URL, then try again.'; currentError.hidden = false; } }
+  });
+  document.addEventListener('click', (event) => {
+    const mute = event.target.closest ? event.target.closest('[data-ingest-mute]') : null;
+    const fix = event.target.closest ? event.target.closest('[data-ingest-fix]') : null;
+    if (mute && !mute.disabled) { const id = mute.getAttribute('data-ingest-mute'); if (simulatedMutedIngests.has(id)) simulatedMutedIngests.delete(id); else simulatedMutedIngests.add(id); renderIngestsContent(); toast('Mute state changed in local simulation only.'); }
+    if (fix && !fix.disabled) { simulatedMutedIngests.delete(fix.getAttribute('data-ingest-fix')); renderIngestsContent(); toast('Fix simulation complete. No ingest server or OBS state was changed.'); }
+  });
+  document.addEventListener("click", handleDocumentClick);
     document.addEventListener("change", handleDocumentChange);
     document.addEventListener("input", handleDocumentInput);
     document.addEventListener("keydown", handleShortcutKeydown);

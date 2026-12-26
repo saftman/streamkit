@@ -4,6 +4,28 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.3.0-alpha] - 2026-12-26
+
+### Added
+
+- Dashboard ingest settings: configure up to three ingest endpoint names and URLs in Settings. URLs are validated with the existing ingest parser, persisted in dashboard preferences with migration from older state, and exposed only as masked URLs in state snapshots. The Ingests page now lists configured and unconfigured endpoints, marks missing URLs as **Not configured**, links to Settings and disables the local Mute/Fix simulation controls for unconfigured rows (#104).
+- Automatic contributor tables in `README.md` and `CONTRIBUTORS.md`: `scripts/update_contributors.py` aggregates merged pull requests and linked closing issues, renders avatars, profile links, merged PR counts, unique issues patched and recent PRs, and lists automation accounts at the end (#105, #106, #109, #110).
+- Free, least-privilege GitHub maintenance workflows using only `GITHUB_TOKEN`: Issue Assistant, PR Manager, CI Failure Assistant and Nightly Maintenance (#93). There is no paid AI service and no automatic merging of external contributions.
+- `Update Contributors` automation: nightly and on pushes to `main`, it opens a pull request for changed tables, approves the held `pull_request` CI run for the bot branch, waits for required checks and squash-merges (#108).
+- Original vector assets in `docs/assets/`: a 1600 × 640 release banner and a 1400 × 620 architecture diagram, each with a PNG export and usage note.
+- Refreshed dashboard screenshots for Overview, Live Control, OBS Control, First-run setup, Stream Sources, Settings and the mobile control dock, captured from the current dashboard with synthetic local relay and OBS test services.
+- README improvements for new visitors and contributors: a short "Why StreamKit" overview, the architecture diagram, current screenshots, dynamic stars and contributors badges, release and contribution links, and a list of reserved good first issues.
+
+### Changed
+
+- Dashboard and docs version updated to `v0.3.0-alpha` (`0.3.0a0`), with release notes in `docs/releases/v0.3.0-alpha.md`.
+- Release download tables in README and `docs/desktop.md` updated to the `v0.3.0-alpha` asset names.
+- Release notes for the current release are linked from the README instead of the `v0.1.0-alpha` notes, and the obsolete open-alpha-fix limitation was removed.
+
+### Fixed
+
+- Contributor table updates no longer leave bot-created pull requests blocked: the workflow finds the `pull_request` CI run, approves it when GitHub holds it as `action_required`, waits for success and then merges (#108).
+
 ## [0.2.0-alpha] - 2026-12-26
 
 ### Added
@@ -84,5 +106,7 @@ First public prerelease (git tag `v0.1.0-alpha`). See [docs/releases/v0.1.0-alph
 
 See [docs/releases/v0.1.0-alpha.md](docs/releases/v0.1.0-alpha.md#known-limitations): the dashboard does not control OBS yet, and the fixes for the BRB scene JSON layout, ingest port 0, dashboard start errors and obs-websocket helper validation are open pull requests (#20–#23) that are not merged in this prerelease.
 
-[Unreleased]: https://github.com/saftman/streamkit/compare/v0.1.0-alpha...HEAD
+[Unreleased]: https://github.com/saftman/streamkit/compare/v0.3.0-alpha...HEAD
+[0.3.0-alpha]: https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha
+[0.2.0-alpha]: https://github.com/saftman/streamkit/releases/tag/v0.2.0-alpha
 [0.1.0-alpha]: https://github.com/saftman/streamkit/releases/tag/v0.1.0-alpha

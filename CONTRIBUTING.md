@@ -5,6 +5,7 @@ Thanks for helping! Contributions of every size are welcome: bug fixes, tests, d
 This guide explains how to set up the project, how the code is organised and what a good pull request looks like. Every contributor follows the same rules.
 
 New to the codebase? Start with the [architecture diagram and module map](docs/architecture.md).
+For a new CLI subcommand, follow the [contributor recipe](docs/adding-a-command.md).
 
 ## Good places to start
 

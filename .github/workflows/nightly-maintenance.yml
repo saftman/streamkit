@@ -1,0 +1,87 @@
+name: Nightly Maintenance
+
+on:
+  schedule:
+    - cron: "0 1 * * *"   # 03:00 CEST (UTC+2) window
+    - cron: "0 2 * * *"   # 03:00 CET (UTC+1) window
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: nightly-maintenance
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run only at ~03:00 Europe/Vienna
+        id: gate
+        run: |
+          hour=$(TZ=Europe/Vienna date +%H)
+          echo "hour=$hour" >> "$GITHUB_OUTPUT"
+          if [ "$hour" != "03" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping: local hour is $hour"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build maintenance report
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          api() { gh api -H "Accept: application/vnd.github+json" "$@"; }
+          now=$(date -u +"%Y-%m-%d %H:%M:%SZ")
+
+          repo=$(api "repos/$REPO")
+          stars=$(echo "$repo" | jq '.stargazers_count')
+          forks=$(echo "$repo" | jq '.forks_count')
+          open_issues=$(echo "$repo" | jq '.open_issues_count')
+
+          open_prs=$(api "repos/$REPO/pulls?state=open&per_page=100")
+          open_pr_count=$(echo "$open_prs" | jq 'length')
+          pr_lines=$(echo "$open_prs" | jq -r '.[] | "- #\(.number) \(.title) (@\(.user.login), updated \(.updated_at))"' | head -20)
+
+          issues=$(api "repos/$REPO/issues?state=open&per_page=100")
+          issue_only=$(echo "$issues" | jq '[.[] | select(.pull_request == null)]')
+          issue_count=$(echo "$issue_only" | jq 'length')
+          unanswered=$(echo "$issue_only" | jq -r '.[] | select(.comments == 0) | "- #\(.number) \(.title)"' | head -15)
+          claimed=$(echo "$issue_only" | jq -r '.[] | select((.assignees|length) > 0) | "- #\(.number) \(.title) -> @" + ([.assignees[].login] | join(", @"))' | head -15)
+
+          runs=$(api "repos/$REPO/actions/runs?per_page=20")
+          failed_runs=$(echo "$runs" | jq -r '.workflow_runs[] | select(.conclusion=="failure" or .conclusion=="timed_out") | "- \(.name) #\(.run_number): \(.conclusion) (\(.html_url))"' | head -10)
+
+          {
+            echo "# Nightly Maintenance Report"
+            echo ""
+            echo "- Generated (UTC): $now"
+            echo "- Repository: $REPO"
+            echo "- Stars: $stars | Forks: $forks | Open issues/PRs (repo count): $open_issues"
+            echo "- Open PRs: $open_pr_count | Open issues (fetched): $issue_count"
+            echo ""
+            echo "## Open PRs"
+            if [ -n "$pr_lines" ]; then echo "$pr_lines"; else echo "- None"; fi
+            echo ""
+            echo "## Open issues with no comments"
+            if [ -n "$unanswered" ]; then echo "$unanswered"; else echo "- None detected in fetched page"; fi
+            echo ""
+            echo "## Claimed issues"
+            if [ -n "$claimed" ]; then echo "$claimed"; else echo "- None detected"; fi
+            echo ""
+            echo "## Recent failed/timed-out Actions runs"
+            if [ -n "$failed_runs" ]; then echo "$failed_runs"; else echo "- None in recent runs"; fi
+            echo ""
+            echo "## Notes"
+            echo "- This report is automated and deterministic (no AI)."
+            echo "- It does not merge PRs, close issues, or remove assignments."
+          } >> "$GITHUB_STEP_SUMMARY"

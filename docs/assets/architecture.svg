@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" width="1400" height="620" role="img" aria-labelledby="title desc">
+  <title id="title">How StreamKit fits an IRL streaming stack</title>
+  <desc id="desc">Diagram: encoders publish RTMP, SRT or SRTLA to a MediaMTX relay, which forwards to a streaming target. The local StreamKit dashboard configures and monitors the relay through its loopback API and probes OBS Studio over obs-websocket 5.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1l8 4-8 4Z" fill="#91a0b3"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1l8 4-8 4Z" fill="#5b9dff"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1l8 4-8 4Z" fill="#35d07f"/>
+    </marker>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0e12"/>
+      <stop offset="1" stop-color="#101822"/>
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#5b9dff" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <rect width="1400" height="620" fill="url(#bg)"/>
+  <rect width="1400" height="620" fill="url(#grid)"/>
+  <rect x="20" y="20" width="1360" height="580" rx="26" fill="none" stroke="#263140" stroke-width="2"/>
+
+  <text x="62" y="76" fill="#e8eef5" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="34" font-weight="730" letter-spacing="-0.8">How StreamKit fits your IRL stack</text>
+  <text x="62" y="108" fill="#91a0b3" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="18">Everything runs on your machine or your relay. No StreamKit account and no cloud service.</text>
+
+  <!-- Encoders -->
+  <g filter="url(#soft)">
+    <rect x="62" y="158" width="274" height="186" rx="18" fill="#121720" stroke="#263140" stroke-width="2"/>
+  </g>
+  <rect x="84" y="174" width="58" height="26" rx="13" fill="#13233a" stroke="#2b466c"/>
+  <text x="113" y="192" fill="#8fb9ff" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="1">INPUT</text>
+  <text x="84" y="238" fill="#e8eef5" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="23" font-weight="700">Encoders</text>
+  <text x="84" y="270" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="16">Phone · Moblin / Larix</text>
+  <text x="84" y="296" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="16">OBS Studio output</text>
+  <text x="84" y="322" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="16">Hardware encoder</text>
+
+  <!-- Arrow Encoders -> Relay -->
+  <path d="M342 251H462" fill="none" stroke="#91a0b3" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <rect x="350" y="198" width="114" height="38" rx="19" fill="#0e141c" stroke="#263140"/>
+  <text x="407" y="223" fill="#c3cedc" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600">RTMP / SRT / SRTLA</text>
+
+  <!-- MediaMTX relay -->
+  <g filter="url(#soft)">
+    <rect x="476" y="136" width="384" height="230" rx="18" fill="#121720" stroke="#2b466c" stroke-width="2"/>
+  </g>
+  <rect x="500" y="154" width="104" height="26" rx="13" fill="#13233a" stroke="#2b466c"/>
+  <text x="552" y="172" fill="#8fb9ff" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="1">YOUR RELAY</text>
+  <text x="500" y="222" fill="#e8eef5" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="25" font-weight="700">MediaMTX relay</text>
+  <text x="500" y="254" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="16">RTMP + SRT ingest with passphrases</text>
+  <text x="500" y="282" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="16">Forward to Twitch, YouTube or custom</text>
+  <text x="500" y="310" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="16">Loopback API + Prometheus metrics</text>
+  <rect x="500" y="328" width="126" height="26" rx="13" fill="#0f2b20" stroke="#28523f"/>
+  <text x="563" y="346" fill="#67dfa2" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="700">Generated config</text>
+
+  <!-- Arrow Relay -> Target -->
+  <path d="M874 251H990" fill="none" stroke="#91a0b3" stroke-width="2.6" marker-end="url(#arrow)"/>
+  <rect x="888" y="203" width="86" height="34" rx="17" fill="#0e141c" stroke="#263140"/>
+  <text x="931" y="226" fill="#c3cedc" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600">RTMP / SRT</text>
+
+  <!-- Streaming target -->
+  <g filter="url(#soft)">
+    <rect x="1004" y="158" width="320" height="186" rx="18" fill="#121720" stroke="#263140" stroke-width="2"/>
+  </g>
+  <rect x="1026" y="174" width="74" height="26" rx="13" fill="#2b2314" stroke="#5f4820"/>
+  <text x="1063" y="192" fill="#f2c66e" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="1">OUTPUT</text>
+  <text x="1026" y="238" fill="#e8eef5" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="23" font-weight="700">Streaming target</text>
+  <text x="1026" y="270" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="16">Twitch · YouTube · custom</text>
+  <text x="1026" y="296" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="16">Keys stay out of logs and snapshots</text>
+  <text x="1026" y="322" fill="#91a0b3" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="14">Delivery is handled by your relay and encoder.</text>
+
+  <!-- OBS Studio -->
+  <g filter="url(#soft)">
+    <rect x="62" y="426" width="296" height="136" rx="18" fill="#121720" stroke="#263140" stroke-width="2"/>
+  </g>
+  <rect x="84" y="500" width="232" height="7" rx="3.5" fill="#1f2935"/>
+  <rect x="84" y="500" width="132" height="7" rx="3.5" fill="#35d07f"/>
+  <text x="84" y="472" fill="#e8eef5" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="21" font-weight="700">OBS Studio</text>
+  <text x="84" y="536" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="15">Scenes via obs-websocket 5</text>
+
+  <!-- Dashboard -->
+  <g filter="url(#soft)">
+    <rect x="430" y="414" width="514" height="160" rx="20" fill="#121720" stroke="#2b466c" stroke-width="2"/>
+  </g>
+  <rect x="456" y="436" width="52" height="52" rx="13" fill="#13233a" stroke="#2b466c" stroke-width="2"/>
+  <path d="M472 474V452l9 7-9 7M487 474V452l9 7-9 7" fill="none" stroke="#5b9dff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="502" cy="441" r="4.5" fill="#35d07f"/>
+  <text x="526" y="460" fill="#e8eef5" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="24" font-weight="700">StreamKit local dashboard</text>
+  <text x="526" y="486" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="15">Setup wizard · relay config · masked endpoints</text>
+  <text x="526" y="510" fill="#c3cedc" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="15">Measured bitrate · OBS probe · alerts · automation state</text>
+  <rect x="456" y="532" width="150" height="26" rx="13" fill="#0f2b20" stroke="#28523f"/>
+  <text x="531" y="550" fill="#67dfa2" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="700">Loopback only</text>
+  <rect x="618" y="532" width="126" height="26" rx="13" fill="#13233a" stroke="#2b466c"/>
+  <text x="681" y="550" fill="#8fb9ff" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="700">No telemetry</text>
+
+  <!-- Dashboard -> OBS (probe) -->
+  <path d="M430 482H364" fill="none" stroke="#35d07f" stroke-width="2.4" stroke-dasharray="7 7" marker-start="url(#arrowGreen)" marker-end="url(#arrowGreen)"/>
+  <rect x="272" y="588" width="0" height="0" fill="none"/>
+  <rect x="202" y="380" width="190" height="34" rx="17" fill="#0e141c" stroke="#28523f"/>
+  <text x="297" y="402" fill="#67dfa2" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="600">obs-websocket 5 probe</text>
+
+  <!-- Dashboard -> Relay (API) -->
+  <path d="M668 414V370" fill="none" stroke="#5b9dff" stroke-width="2.4" stroke-dasharray="7 7" marker-start="url(#arrowBlue)" marker-end="url(#arrowBlue)"/>
+  <rect x="694" y="378" width="220" height="30" rx="15" fill="#0e141c" stroke="#2b466c"/>
+  <text x="804" y="398" fill="#8fb9ff" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="600">reads /v3/paths/list + byte counters</text>
+</svg>
