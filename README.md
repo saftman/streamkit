@@ -82,6 +82,9 @@ The buttons change local browser state only; OBS is not connected in this releas
 - **Real bitrate and metrics helpers** (`streamkit.bitrate`): `BitrateMonitor` computes kbps from monotonic cumulative byte counters, returns `None` until two real samples exist, reports stale data and rejects backwards counters. `path_inbound_bytes()` reads MediaMTX `paths_bytes_received` Prometheus metrics and returns `None` when no real sample exists. No values are fabricated.
 - **Automatic IRL scene-switching engine** (`streamkit.scene_engine`): configurable `starting_soon`, `live`, `low_bitrate`, `connection_lost`, `reconnecting`, `brb` and `stream_ended` states, OBS scene mappings, bitrate thresholds with hysteresis, transition and recovery delays, manual overrides and history. `SceneTransition.obs_request()` produces an obs-websocket 5 `SetCurrentProgramScene` payload; sending it over a live OBS connection is a separate integration.
 - **Encoder compatibility profiles** (`streamkit encoders`): source-backed protocol profiles for OBS Studio, Moblin, Larix Broadcaster, BELABOX and generic RTMP/SRT encoders. Profiles separate documented encoder protocols from the protocols the generated relay accepts directly (RTMP and SRT).
+- **Truthful IRL monitoring** (`streamkit.metrics`): every reading is labelled `measured`, `estimated` or `unavailable` with a source and reason. Covers incoming/outgoing bitrate, stream availability, frame rate, packet loss, latency, jitter, dropped frames, connection duration, reconnection count, server CPU, memory and network throughput. Missing or stale data never becomes a number; unsupported counters (for example SRT jitter in MediaMTX or network counters on Windows) are reported as unavailable.
+- **IRL reliability engine** (`streamkit.reliability`): connection state machine (`stopped`, `starting`, `live`, `degraded`, `reconnecting`, `failover`, `brb`), watchdog timeout, configurable failure thresholds, recovery/failover/failback delays, ingest source failover, scene fallback and optional backup video plan, OBS/service availability handling, service restart policies with backoff and give-up, duplicate alert prevention, manual scene/source override, scene dwell protection against rapid OBS switching, and saved-state recovery after an application restart. It never switches state or alerts on unavailable or estimated values. Failover switches to another ingest source; it is not network bonding.
+- **Extensible alerts** (`streamkit.alerts`): stream disconnected, low bitrate, reconnected, high resource usage and service unavailable alerts, with per-type cooldowns, duplicate suppression, error isolation between channels and persistent local storage. Local dashboard notifications are stored by the dashboard alert API (`GET /api/alerts`, `POST /api/alerts/ack`). Additional notification integrations (chat, email, mobile push, webhooks) are left as separate channel implementations for external contributors.
 
 ## Supported platforms
 
@@ -141,6 +144,8 @@ from streamkit.watchdog import StreamWatchdog
 from streamkit.bitrate import BitrateMonitor, path_inbound_bytes
 from streamkit.relay_config import IngestPath, RelayConfig, publish_endpoints
 from streamkit.scene_engine import SceneSwitcher, SceneSwitcherConfig
+from streamkit.alerts import AlertConfig, AlertManager, AlertStore, DashboardAlertChannel
+from streamkit.reliability import ReliabilityConfig, ReliabilityEngine
 
 ingest = parse_ingest("rtmp://live.example.com/live/key")
 print(ingest.host, ingest.port, mask_ingest("rtmp://live.example.com/live/key"))
@@ -167,6 +172,15 @@ switcher = SceneSwitcher(SceneSwitcherConfig(low_bitrate_kbps=1000))
 switcher.start(0.0)
 switch = switcher.on_bitrate(1.0, 2000)  # transitions to the "Ingest" scene
 print(switch.to_scene, switch.obs_request())
+
+alert_store = AlertStore("alerts.json")
+engine = ReliabilityEngine(
+    ReliabilityConfig(primary_source="main", backup_sources=("backup",), min_scene_interval_s=5.0),
+    alerts=AlertManager(AlertConfig(cooldown_s=30), [DashboardAlertChannel(alert_store)]),
+)
+engine.start(1000.0)
+engine.on_mediamtx(1001.0, paths_payload={"items": [{"name": "main", "ready": True}]})
+print(engine.snapshot(1002.0)["state"], engine.snapshot(1002.0)["metrics"]["jitter_ms"]["quality"])
 ```
 
 ## Tests
@@ -183,6 +197,15 @@ STREAMKIT_MEDIAMTX_BIN=/path/to/mediamtx STREAMKIT_FFMPEG_BIN=/path/to/ffmpeg \\
 ```
 
 That test starts two local relay instances from generated configs, publishes FFmpeg-generated RTMP and passphrase-protected SRT test streams, checks forwarding and real metrics-derived bitrate, and confirms paths go offline when the encoders stop. It uses synthetic test streams, not physical encoders, phones or bonded cellular hardware.
+
+The reliability integration test uses the same binaries and is also skipped by default:
+
+```bash
+STREAMKIT_MEDIAMTX_BIN=/path/to/mediamtx STREAMKIT_FFMPEG_BIN=/path/to/ffmpeg \\
+  python -m unittest tests.test_reliability_integration -v
+```
+
+It publishes a generated RTMP main stream and a generated SRT backup stream into a local MediaMTX relay, feeds real MediaMTX telemetry into `ReliabilityEngine`, kills the main encoder to simulate a sudden interruption, and checks that disconnect detection, source failover, backup telemetry and failback after the encoder restarts happen. It prints the measured recovery times for that run; those are observations from local synthetic streams, not a benchmark or a guarantee.
 
 Release tooling can be tested with a Python 3.11 environment:
 
@@ -201,7 +224,12 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 - **BRB scene collection:** in `v0.1.0-alpha`, `streamkit brb` writes scene items outside `settings.items`, so OBS may import an empty BRB scene; the fix is open in PR #21. The text source uses the Windows OBS source id `text_gdiplus_v2`. Import it in OBS via **Scene Collection → Import** and check it in your OBS version.
 - **Relay config is not a bundled media server.** StreamKit generates a config for MediaMTX, which you install and run separately. The generated config was validated with MediaMTX v1.23.0 and tested locally with FFmpeg 7.0.2 synthetic RTMP and SRT streams (including a passphrase-protected SRT path and forwarding to a second relay). It has **not** been tested with physical encoders, smartphones, bonded cellular networks or production traffic. Plain RTMP and SRT publisher ingest are generated; RTMPS ingest is not (it needs a TLS certificate), and MediaMTX does not terminate SRTLA directly.
 - **SRTLA needs a gateway.** BELABOX always publishes through SRTLA to an SRTLA receiver, which then outputs plain SRT. Run a compatible SRTLA receiver and point its SRT output at the generated SRT ingest; StreamKit does not include an SRTLA server.
-- **Scene switching is a library engine, not a live OBS controller.** `SceneSwitcher` maps real bitrate samples and connection events to OBS scenes and produces obs-websocket 5 requests, but the WebSocket transport and dashboard wiring are still open work. It never switches on fabricated monitoring values, and it switches only when you feed it real measurements.
+- **Scene switching is a library engine, not a live OBS controller.** `SceneSwitcher` and `ReliabilityEngine` map real measurements and connection events to OBS scenes and produce obs-websocket 5 requests, but the WebSocket transport and dashboard wiring are still open work. They never switch on fabricated, unavailable or estimated monitoring values; they switch only when you feed them real measurements.
+- **Ingest source failover is not network bonding.** The reliability engine can switch between a primary and backup ingest source, but it does not combine multiple network paths into one bonded connection. True bonding needs a separate bonding solution; a single SRTLA path is also not bonding.
+- **The dashboard alert API has no visible alert list yet.** The local server stores and acknowledges alerts through `GET /api/alerts` and `POST /api/alerts/ack` (with the `X-Streamkit-Action: alerts:write` header for changes), but the static dashboard pages do not render them yet. Dashboard frontend work is tracked separately. Alert delivery to external services is also not included; alert integrations are extension points for contributors.
+- **The reliability engine is a library and backend module.** There is no `streamkit reliability` CLI command yet. It accepts real telemetry through adapters (`on_mediamtx`, `on_ffmpeg_progress`, `on_metrics`, `on_source_status`, `on_service_status`, `sample_resources`) and supplies OBS scene requests as payloads; a live OBS/WebSocket client still has to send them.
+- **Server resource counters depend on the platform.** CPU and memory are measured from Linux `/proc` and Windows system APIs. Network throughput is measured on Linux only; on Windows it is reported as unavailable. SRT jitter is not exposed by MediaMTX and is reported as unavailable; RTMP telemetry has no packet loss, latency or jitter measurements.
+- **Reliability tests use simulated events and synthetic streams.** Automated tests feed controlled timestamps and generated FFmpeg streams. Physical encoders, phones, bonded cellular networks and production traffic were not tested; the printed recovery times from the optional integration test are a single observed local run, not a benchmark.
 - **Encoder profiles are documented compatibility, not certification.** Protocols were checked against official project documentation on 2026-12-25. Physical hardware and mobile apps were not tested here; verify your exact encoder model and version with the generated ingest URLs before relying on it.
 - **Forward stream keys live in the generated YAML.** `streamkit relay` prints a redacted summary, but the MediaMTX config file itself can contain forward credentials. Keep it private and do not commit it.
 - **Open alpha fixes:** port `:0` handling (#20), obs-websocket helper validation (#22), dashboard start error handling (#23) and Windows CI (#24) are open pull requests that are not part of `v0.1.0-alpha`.

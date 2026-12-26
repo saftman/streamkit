@@ -10,8 +10,9 @@ import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
+from .alerts import AlertStore, AlertStoreError
 from .health import get_health
 from .servers import ServerRegistry
 
@@ -55,6 +56,14 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             reg = ServerRegistry()
         return reg
 
+    @property
+    def alert_store(self) -> AlertStore:
+        store = getattr(self.server, "alert_store", None)
+        if store is None:
+            store = AlertStore(getattr(self.server, "alert_path", None))
+            self.server.alert_store = store  # type: ignore[attr-defined]
+        return store
+
     def do_GET(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
         if path == "/api/health":
@@ -70,6 +79,31 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 self._send_json(404, {"error": "server not found"})
                 return
             self._send_json(200, item)
+            return
+        if path == "/api/alerts":
+            query = parse_qs(urlsplit(self.path).query)
+            raw_unread = query.get("unread", ["false"])[-1].lower()
+            if raw_unread not in ("true", "false", "1", "0"):
+                self._send_json(400, {"error": "unread must be true or false"})
+                return
+            unread_only = raw_unread in ("true", "1")
+            raw_limit = query.get("limit", ["100"])[-1]
+            try:
+                limit = int(raw_limit)
+            except ValueError:
+                self._send_json(400, {"error": "limit must be an integer"})
+                return
+            try:
+                store = self.alert_store
+                alerts = store.list(unread_only=unread_only, limit=limit)
+                unread_count = store.unread_count()
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            except AlertStoreError as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
+            self._send_json(200, {"alerts": alerts, "unread_count": unread_count})
             return
         super().do_GET()
 
@@ -95,6 +129,54 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 self._send_json(400, {"error": str(exc)})
                 return
             self._send_json(201, created)
+            return
+        if path == "/api/alerts/ack":
+            if not self._require_action_header("alerts:write"):
+                return
+            try:
+                payload = self._read_json_body()
+                if not isinstance(payload, dict):
+                    raise ValueError("JSON body must be an object")
+                unknown = sorted(set(payload) - {"id", "all"})
+                if unknown:
+                    raise ValueError(f"unknown field(s): {', '.join(unknown)}")
+                ack_all = payload.get("all", False)
+                if not isinstance(ack_all, bool):
+                    raise ValueError("all must be a boolean")
+                if ack_all:
+                    if "id" in payload:
+                        raise ValueError("use either id or all, not both")
+                    changed = self.alert_store.acknowledge_all()
+                    self._send_json(
+                        200,
+                        {
+                            "ok": True,
+                            "acknowledged": changed,
+                            "unread_count": self.alert_store.unread_count(),
+                        },
+                    )
+                    return
+                alert_id = payload.get("id")
+                if not isinstance(alert_id, str) or not alert_id.strip():
+                    raise ValueError("id is required unless all is true")
+                record = self.alert_store.acknowledge(alert_id)
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            except AlertStoreError as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
+            if record is None:
+                self._send_json(404, {"error": "alert not found"})
+                return
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "alert": record,
+                    "unread_count": self.alert_store.unread_count(),
+                },
+            )
             return
         self.send_error(404)
 
@@ -148,11 +230,15 @@ def create_server(
     port: int = 8765,
     *,
     registry_path: str | Path | None = None,
+    alert_path: str | Path | None = None,
 ) -> ThreadingHTTPServer:
     """Create the dashboard HTTP server bound to host/port (port 0 = ephemeral)."""
+    registry = ServerRegistry(registry_path)
+    alert_store = AlertStore(alert_path)
     handler = functools.partial(DashboardHandler, directory=str(WEB_DIR))
     server = ThreadingHTTPServer((host, port), handler)
-    server.server_registry = ServerRegistry(registry_path)  # type: ignore[attr-defined]
+    server.server_registry = registry  # type: ignore[attr-defined]
+    server.alert_store = alert_store  # type: ignore[attr-defined]
     return server
 
 
@@ -161,12 +247,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--registry-path", default=None, help="Path to local server registry JSON file")
+    parser.add_argument("--alert-path", default=None, help="Path to local alert store JSON file")
     args = parser.parse_args(argv)
     if not WEB_DIR.is_dir():
         print(f"error: dashboard assets not found at {WEB_DIR}", file=sys.stderr)
         return 1
     try:
-        server = create_server(args.host, args.port, registry_path=args.registry_path)
+        server = create_server(
+            args.host, args.port, registry_path=args.registry_path, alert_path=args.alert_path
+        )
     except (OSError, OverflowError, ValueError) as exc:
         print(f"error: cannot start dashboard on {args.host}:{args.port}: {exc}", file=sys.stderr)
         return 2
