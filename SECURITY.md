@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The latest release on `main` (currently `0.1.x`) gets security fixes.
+StreamKit is a volunteer-maintained alpha. Security fixes are made on the current `main` branch and in the latest published alpha release (`v0.3.0-alpha`, package version `0.3.0a0`). Older alpha releases are not supported. There is no guaranteed response time or security service-level agreement.
 
 ## Reporting a vulnerability
 
@@ -14,16 +14,38 @@ Use GitHub's private vulnerability reporting:
 Include:
 
 - what the problem is and which version or commit you tested,
+- the operating system and how the dashboard is exposed (loopback, LAN, tunnel or public host),
 - steps to reproduce it,
 - what an attacker could do.
 
-Do not include real stream keys, passwords or tokens. Mask them like `streamkit mask` does.
+Do not include real stream keys, passwords, dashboard tokens or personal data. Use synthetic values and mask URLs like `streamkit mask` does.
 
-You get an answer as soon as possible, usually within a week. If the report is valid, the fix and an advisory are published together.
+You get an answer as soon as possible, usually within a week. If the report is valid, a fix and an advisory are published together. Please allow time for a fix before public disclosure.
 
-## Scope and good to know
+## Security model and scope
 
-- `streamkit` is a local tool. `streamkit dashboard` listens on `127.0.0.1` by default. If you pass `--host 0.0.0.0`, anyone who can reach that port can open the dashboard; do not do that on networks you do not trust.
-- Stream keys typed into the dashboard are stored only in the browser's `localStorage`. They are not sent to the server.
-- `mask_ingest` is a best-effort helper to keep keys out of logs. It is not a security boundary: treat masked URLs as sensitive anyway and never commit real keys.
-- Parsing, masking, presets and the watchdog never open a network connection. The only server is the dashboard, which serves the bundled static files and the shutdown endpoint.
+StreamKit is a local-first alpha, not a hardened multi-user server or a security boundary. Useful reports include bypassing dashboard authentication, leaking stored secrets or tokens, exposing a loopback-only service, executing untrusted input, or turning the dashboard into an unintended network listener.
+
+### Network exposure and authentication
+
+- `streamkit dashboard` and the desktop app listen on `127.0.0.1` by default. The desktop app always binds to loopback and has no authentication.
+- Binding the CLI dashboard to a non-loopback host requires `STREAMKIT_DASHBOARD_TOKEN` (at least 16 characters). API and SSE requests accept `Authorization: Bearer <token>` or `X-Streamkit-Token`. Static assets remain readable so the UI can show its sign-in prompt. The server warns when it runs on a non-loopback host without TLS; optional `--tls-cert` and `--tls-key` enable HTTPS.
+- The dashboard keeps the access token in browser session storage (`sessionStorage`), not local storage, and clears it when the browser session ends.
+- State-changing API routes also require an `X-Streamkit-Action` header (for example `state:write`, `setup:write`, `alerts:write`, `servers:write`, `overlay:render` or `shutdown`). This is a request-forgery guard, not a replacement for authentication.
+- Host-header validation and browser security headers are still open work (issue #28). Do not expose the dashboard to untrusted networks without TLS and a trusted TLS proxy or tunnel. Token authentication without TLS sends the token unencrypted.
+- The overlay connection page uses `GET /api/overlay/connection` with the `X-Streamkit-Action: overlay:status` header. On a token-protected dashboard it requires dashboard authentication; local loopback and standalone exported overlays keep working without remote access.
+
+### Secrets and local data
+
+- Stream keys and obs-websocket passwords are stored by the setup store in a private local file, `~/.streamkit/setup.json` by default (override with `--setup-path` or `--config`). The file is created with mode `0600` where the operating system supports it.
+- Dashboard automation preferences and target selection are stored in `~/.streamkit/dashboard-state.json` by default (override with `--state-path`), also written privately. Alert, server-registry and analytics data stay in local files under the same directory.
+- Sensitive setup values are masked in state snapshots, safe exports, public setup payloads and diagnostic reports. `POST /api/setup/reveal` requires the action header and returns full values only after an explicit request from an authenticated dashboard client; the UI keeps them in memory for the session.
+- Generated `mediamtx.yml` files and relay specs can contain forward stream keys or passphrases. Keep them private and never commit them. `mask_ingest` is a best-effort helper for logs, not a security boundary; treat masked URLs as sensitive anyway.
+- Stream keys typed into the dashboard are not stored in browser `localStorage`.
+
+### Network behavior and dependencies
+
+- Ingest parsing, masking, presets, relay config generation, scene collection generation, watchdog and reliability calculations are offline helpers.
+- The only server StreamKit starts is the local dashboard server. It reads local files and serves the bundled UI/API. Optional OBS probing and setup verification connect only to the OBS or MediaMTX endpoints you configure. Local relay monitoring reads the MediaMTX API and metrics on loopback. StreamKit has no telemetry or cloud service and does not send stream data anywhere by itself.
+- The runtime uses only the Python standard library. Optional test-only tools (Node for JavaScript checks, Playwright for the browser smoke job) are not part of the runtime or release binaries.
+- Standalone builds for Windows and macOS are not code-signed or notarized yet. Verify downloads against `SHA256SUMS.txt` from the release before running them. Code signing is tracked in issue #30.

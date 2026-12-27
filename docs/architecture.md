@@ -1,53 +1,94 @@
 # Architecture
 
-Streamkit has one core package, a CLI, a web UI, and two optional extras. This page maps the modules so new contributors can find the right file quickly.
+StreamKit is a local-first toolkit for IRL streaming with OBS Studio and a MediaMTX relay. The runtime is a single Python package with no third-party runtime dependencies, a CLI, a local HTTP server with a browser dashboard, and optional local integrations with OBS WebSocket 5 and MediaMTX. There is no StreamKit account, cloud backend or telemetry.
+
+You can open the editable diagram in [`assets/architecture.svg`](assets/architecture.svg) or the PNG in [`assets/architecture.png`](assets/architecture.png).
 
 ```mermaid
-flowchart TD
-    User[User] --> CLI[streamkit/cli.py]
-    User --> Web[streamkit/web.py<br/>web UI]
-    CLI --> Config[streamkit/config.py]
-    Web --> Config
-    CLI --> Pipeline[streamkit/pipeline.py]
-    Web --> Pipeline
-    Pipeline --> Sources[streamkit/sources.py<br/>playlist sources]
-    Pipeline --> Filter[streamkit/filter.py<br/>filtering]
-    Pipeline --> Export[streamkit/export.py<br/>exporters]
-    Sources --> Upstream[Upstream playlists]
-    Export --> Output[Exported playlist files]
-    CLI -. optional .-> EPG[streamkit/epg.py<br/>EPG extra]
-    Web -. optional .-> EPG
-    CLI -. optional .-> Logos[streamkit/logos.py<br/>logos extra]
-    Web -. optional .-> Logos
+flowchart LR
+    Encoder[Phone, backpack encoder or OBS] -->|RTMP, SRT or SRTLA via gateway| Relay[MediaMTX relay]
+    Relay --> Target[Twitch, YouTube or custom target]
+    Relay -. loopback API and metrics .-> Server[StreamKit local server]
+    OBS[OBS Studio with obs-websocket 5] -. probe .-> Server
+    Browser[Dashboard browser] <-->|state snapshot, SSE events, commands| Server
+    CLI[streamkit CLI] --> Core[streamkit library modules]
+    Server --> Core
+    Core <--> Storage[(setup.json, dashboard-state.json, alerts, registry, analytics)]
 ```
+
+## Runtime layers
+
+- **Library modules (`streamkit/`)**: pure helpers and small state machines for ingest URLs, masking, presets, OBS payloads and probing, MediaMTX configuration, metrics, alerts, reliability, scene logic, overlays and local storage. Most calculations do not open a network connection.
+- **CLI (`streamkit/cli.py`)**: the `streamkit` command plus `streamkit-desktop`. It parses arguments, calls library functions and prints JSON or human-readable output. Errors go to stderr with an `error:` prefix.
+- **Local server (`streamkit/server.py`)**: a Python standard-library `ThreadingHTTPServer`. It serves the static dashboard from `streamkit/web/`, state and event APIs, setup and alert APIs, server registry routes and overlay rendering. On a non-loopback bind it requires `STREAMKIT_DASHBOARD_TOKEN` and supports optional TLS.
+- **Dashboard (`streamkit/web/`)**: plain HTML, CSS and JavaScript with no build step and no CDN requests. The browser gets a full state snapshot, subscribes to Server-Sent Events (SSE) and sends revision-checked commands to the local server. It stores an optional dashboard token in `sessionStorage` only, not in `localStorage`.
+- **Optional local services**: MediaMTX provides the ingest relay and loopback API/metrics. OBS exposes obs-websocket 5 for probing and scene discovery. StreamKit installs neither; the operator runs them separately.
 
 ## Module map
 
 | Module | Responsibility |
 | --- | --- |
-| `streamkit/cli.py` | Command line entry point. Parses arguments and runs the pipeline. |
-| `streamkit/web.py` | Web UI. Serves the browser interface and calls the same pipeline. |
-| `streamkit/config.py` | Loads and validates configuration used by both entry points. |
-| `streamkit/pipeline.py` | Coordinates a run: load sources, filter entries, then export. |
-| `streamkit/sources.py` | Fetches and parses upstream playlists. |
-| `streamkit/filter.py` | Applies filtering rules to playlist entries. |
-| `streamkit/export.py` | Writes the resulting playlist to the chosen export format. |
-| `streamkit/epg.py` | Optional EPG extra. Adds programme guide data when installed. |
-| `streamkit/logos.py` | Optional logos extra. Adds channel logos when installed. |
+| `streamkit/cli.py` | CLI parser and dispatch, including `setup`, `overlay`, `relay`, `diagnose` and `dashboard` |
+| `streamkit/server.py` | Local HTTP server, static dashboard, JSON APIs, SSE endpoint, auth and action-header checks |
+| `streamkit/desktop.py` | Desktop launcher: starts the local server and opens the browser |
+| `streamkit/state.py` | Authoritative dashboard state, revision ordering, commands, SSE event history and local state persistence |
+| `streamkit/setup.py` | Guided setup configuration, private setup store, validation, verification, diagnostics, safe export and relay YAML rendering |
+| `streamkit/ingest.py` | Parse and mask RTMP(S), SRT and SRTLA ingest URLs |
+| `streamkit/presets.py` | Landscape and portrait bitrate presets, audio overhead and ingest ceiling checks |
+| `streamkit/obs.py` | obs-websocket 5 Identify payloads, connection URLs and BRB scene collection generation |
+| `streamkit/obs_probe.py` | Real obs-websocket 5 handshake, optional authentication and scene discovery |
+| `streamkit/relay_config.py` | MediaMTX relay configuration model and YAML rendering |
+| `streamkit/bitrate.py` | Bitrate from monotonic byte counters and MediaMTX Prometheus inbound-byte samples |
+| `streamkit/metrics.py` | Truthful metric readings marked `measured`, `estimated` or `unavailable`, plus MediaMTX/FFmpeg/resource parsers |
+| `streamkit/health.py` | Local server health, platform and resource information |
+| `streamkit/alerts.py` | Alert types, cooldowns, deduplication, local store and dashboard notification channel |
+| `streamkit/reliability.py` | Connection/recovery state machine, source failover, restart policy and saved-state recovery |
+| `streamkit/scene_engine.py` | Scene switching rules, hysteresis, transitions and obs-websocket request payloads |
+| `streamkit/automation.py` | Event-based automation rules and planned-action helpers (library support; live OBS control is not wired yet) |
+| `streamkit/overlays.py` | Render self-contained HTML Browser Source overlays for BRB, offline and low-bitrate states |
+| `streamkit/encoders.py` | Documented encoder compatibility profiles for OBS, Moblin, Larix and BELABOX |
+| `streamkit/servers.py` | Local registry of documented components such as encoders and relays |
+| `streamkit/analytics.py` | SQLite session and incident storage plus JSON/CSV export helpers |
+| `streamkit/diagnostics.py` | Installation and environment diagnostic reports |
+| `streamkit/registry.py` | Metadata registry for discoverable tools |
+| `streamkit/watchdog.py` | Stream-drop state machine for show/hide BRB decisions |
+| `streamkit/web/` | Dashboard HTML/CSS/JavaScript, connection overlay page and local SVG assets |
+| `scripts/` | Release tooling and repository automation (`assignment.py`, `claim_expiry.py`, `pr_labels.py`, `update_contributors.py`, `release/`) |
+| `tests/` | Python `unittest` suites, Node Alerts UI fixture and optional Playwright Chromium smoke test |
 
-## How a run flows
+## Data flow
 
-1. The CLI or the web UI loads configuration through `config.py`.
-2. `pipeline.py` asks `sources.py` for the upstream playlist entries.
-3. `filter.py` removes entries that do not match the configured rules.
-4. If the EPG or logos extras are installed, they enrich the remaining entries.
-5. `export.py` writes the final playlist.
+1. **CLI and setup:** `streamkit setup` asks for deployment and encoder details, validates values and stores them through `SetupStore`. `streamkit setup relay` renders a MediaMTX YAML config. `streamkit setup verify` and the OBS probe only contact endpoints configured by the operator. Safe exports and diagnostic reports are redacted.
+2. **Dashboard startup:** `streamkit dashboard` starts the local server, loads setup/state/registry/alert stores and optionally starts local MediaMTX monitoring. The browser requests `GET /api/state`, subscribes to `/api/events` and receives `snapshot`, incremental `state` and `heartbeat` events.
+3. **Command flow:** the browser sends `POST /api/state/command` with the current `expected_revision`, an optional idempotency `command_id` and the required `X-Streamkit-Action` header. The server accepts, rejects with HTTP 409 or confirms the change, then broadcasts the new revision. The UI never shows a command as confirmed before the server accepts it.
+4. **Monitoring:** the server reads MediaMTX's loopback API and Prometheus metrics when reachable. Values are labelled by quality; missing or stale data stays unavailable. Remote relay deployments show monitoring as unavailable unless a local tunnel exposes the loopback API (tracked in issue #184).
+5. **OBS:** the setup wizard and dashboard run a real obs-websocket 5 probe and can list scenes. Live scene switching, stream start/stop and encoder control are not connected yet; disabled controls and planned modules say so explicitly.
+
+## Local storage
+
+Default paths are under `~/.streamkit/` and can be overridden with CLI options:
+
+| File | Purpose | Notes |
+| --- | --- | --- |
+| `setup.json` | Deployment, ingest URLs, stream key and OBS connection settings | Private setup file; mode `0600` where supported. Secrets are masked in snapshots, safe exports and diagnostics. |
+| `dashboard-state.json` | Automation preferences, target selection and dashboard settings | Private local state; mode `0600` where supported. |
+| `alerts.json` | Local alert store and acknowledgements | Read/written by the local alert API. |
+| `servers.json` | Registered components shown in the dashboard | No credentials; component metadata only. |
+| Analytics SQLite database | Local session and incident history | Library storage; dashboard history wiring is tracked in issue #51. |
+
+The generated `mediamtx.yml` can contain forward stream keys, so keep it private. Stream keys and OBS passwords are never stored in browser `localStorage`.
+
+## Integration boundaries
+
+- SRTLA needs an external SRTLA receiver/gateway that outputs plain SRT; StreamKit does not bundle one.
+- MediaMTX and OBS are separate installations. OBS probe tests work against a local obs-websocket 5 endpoint; no physical encoder or phone is required for the deterministic test suite.
+- Remote dashboard access uses `STREAMKIT_DASHBOARD_TOKEN` and optional TLS. Host-header validation and browser security headers are still open (issue #28).
+- Alert delivery is local to the dashboard. Chat, email, push and webhook channels remain extension points.
 
 ## Where to make changes
 
-- New command line options: `cli.py`, with configuration in `config.py`.
-- Web UI behaviour: `web.py`.
-- Parsing a new upstream format: `sources.py`.
-- New filtering rules: `filter.py`.
-- New output formats: `export.py`.
-- Programme guide or logo handling: `epg.py` or `logos.py`, keeping them optional.
+- New CLI command: `streamkit/cli.py`, with library logic in a focused module and tests in `tests/`; see [`adding-a-command.md`](adding-a-command.md).
+- Dashboard page or behavior: `streamkit/web/index.html`, `styles.css` and `app.js`; run `node --check streamkit/web/app.js` and the Node UI fixtures.
+- State, commands or SSE: `streamkit/state.py` and `streamkit/server.py`; keep revision and action-header tests passing.
+- Setup, relay config, ingest, presets or watchdog: their matching module plus focused tests. Keep the runtime standard-library only.
+- Repository automation: `scripts/` and `.github/workflows/`; follow permissions, concurrency and untrusted-input rules in [`CONTRIBUTING.md`](../CONTRIBUTING.md).

@@ -14,7 +14,7 @@
 
 **Run an IRL stream from your phone or backpack rig.** Set up a MediaMTX relay, check the incoming bitrate and discover OBS scenes from one local dashboard. No StreamKit account or cloud service required.
 
-[Download v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha) &middot; [First stream](docs/guides/first-stream.md) &middot; [Find a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) &middot; [Discussions](https://github.com/saftman/streamkit/discussions)
+[Download v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha) &middot; [First stream](docs/guides/first-stream.md) &middot; [Local demo](docs/guides/local-test-stream.md) &middot; [Contributor quickstart](docs/quickstart.md) &middot; [Find a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) &middot; [Discussions](https://github.com/saftman/streamkit/discussions)
 
 ![StreamKit dashboard showing local stream health, relay bitrate and OBS connection](docs/screenshots/dashboard-desktop.png)
 
@@ -92,7 +92,7 @@ streamkit --version
 streamkit dashboard
 ```
 
-Use `python -m pip install -e .` for development. The runtime uses only the Python standard library. Run `streamkit-desktop` to open the dashboard in your browser.
+Use `python -m pip install -e .` for development. The runtime uses only the Python standard library. Run `streamkit-desktop` to open the dashboard in your browser. For a short Windows, Linux and macOS walkthrough, use the [contributor quickstart](docs/quickstart.md). You can preview the dashboard without OBS or MediaMTX with `python -m streamkit dashboard`; pages that need live data show unavailable states.
 
 The PyPI package named `streamkit` belongs to a separate project. Use the source checkout or GitHub Releases for this toolkit.
 
@@ -135,6 +135,7 @@ The dashboard renders real local backend state and measured monitoring data. Con
 - **obs-websocket 5 helpers**: build Identify payloads (op 1), including the SHA-256 + Base64 authentication string, and obs-websocket URLs.
 - **BRB scene collection generator**: creates an OBS Scene Collection JSON with `Live` and `BRB` scenes (text + optional image source).
 - **Stream-drop watchdog**: a small, tested state machine plus `streamkit watchdog` CLI that reads heartbeat lines from stdin and says when to show and hide the BRB scene.
+- **OBS Browser Source overlays** (`streamkit overlay` and dashboard **Overlays** page): preview and export self-contained HTML overlays for BRB, offline and low-bitrate messages. No network connection is needed to preview or export them.
 - **Self-hosted relay config generator** (`streamkit relay`): turns a JSON spec into a reviewed MediaMTX YAML config with RTMP and SRT ingest, multiple publisher paths, per-path SRT publish passphrases, RTMP/SRT/RTSP forward destinations, API and Prometheus metrics on loopback, and RTSP, HLS, WebRTC, MoQ, UI and playback disabled. It refuses to overwrite an existing file unless `--force` is given, sets private file permissions where supported, and prints only a redacted endpoint summary.
 - **Real bitrate and metrics helpers** (`streamkit.bitrate`): `BitrateMonitor` computes kbps from monotonic cumulative byte counters, returns `None` until two real samples exist, reports stale data and rejects backwards counters. `path_inbound_bytes()` reads MediaMTX `paths_bytes_received` Prometheus metrics and returns `None` when no real sample exists. No values are fabricated.
 - **Automatic IRL scene-switching engine** (`streamkit.scene_engine`): configurable `starting_soon`, `live`, `low_bitrate`, `connection_lost`, `reconnecting`, `brb` and `stream_ended` states, OBS scene mappings, bitrate thresholds with hysteresis, transition and recovery delays, manual overrides and history. `SceneTransition.obs_request()` produces an obs-websocket 5 `SetCurrentProgramScene` payload; sending it over a live OBS connection is a separate integration.
@@ -147,9 +148,9 @@ The dashboard renders real local backend state and measured monitoring data. Con
 
 | Platform | Standalone binary | Source / pip install |
 | --- | --- | --- |
-| Windows 10/11 x64 | Yes: `.exe` and portable ZIP (built and tested for `v0.3.0-alpha`) | Yes (Python 3.9+) |
-| Linux x64 | Yes: portable `.tar.gz` (built and smoke-tested by the release workflow) | Yes (Python 3.9+) |
-| macOS | Yes: portable `.tar.gz` (built and smoke-tested by the release workflow; architecture depends on the runner) | Yes (Python 3.9+) |
+| Windows 10/11 x64 | Yes: desktop ZIP, portable ZIP and standalone `.exe` (built and tested for `v0.3.0-alpha`) | Yes (Python 3.9+) |
+| Linux x64 | Yes: desktop and portable `.tar.gz` (built and smoke-tested by the release workflow) | Yes (Python 3.9+) |
+| macOS arm64 (`v0.3.0-alpha`) | Yes: desktop `.zip` and portable `.tar.gz` (built and smoke-tested by the release workflow) | Yes (Python 3.9+) |
 
 Standalone binaries bundle Python 3.11 and need no separate Python installation. CI runs the unit tests on Ubuntu with Python 3.9–3.13; the release workflow runs the full test suite and smoke-tests every built binary without a Python environment.
 
@@ -188,6 +189,9 @@ Dashboard options: `streamkit dashboard --host 127.0.0.1 --port 8765` serves the
 ## Guides
 
 - [First IRL stream](docs/guides/first-stream.md)
+- [Contributor quickstart](docs/quickstart.md)
+- [Frequently asked questions](docs/faq.md)
+- [Architecture and module map](docs/architecture.md)
 - [Windows home hosting](docs/guides/windows-home-hosting.md)
 - [Linux VPS hosting](docs/guides/linux-vps-hosting.md)
 - [Docker installation status](docs/guides/docker.md)
@@ -329,7 +333,7 @@ The [first stable release](https://github.com/saftman/streamkit/milestone/9) nee
 
 ## Contributing
 
-- **New here?** Pick a [first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) and comment with your plan. Wait for assignment before starting.
+- **New here?** Follow the [contributor quickstart](docs/quickstart.md), then pick a [first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) and comment with your plan. Wait for assignment before starting.
 - **Want to review?** [Find a PR and check one thing you know well](docs/reviewing.md). A Windows run, keyboard check or docs walkthrough can help a reviewer spot problems before merge.
 - **Trying StreamKit?** [Share your setup or ask what to try](https://github.com/saftman/streamkit/discussions/140). A short report about one confusing step can lead to a focused improvement.
 - **Streamers and testers** can share a [test result](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22testing%22) with the build, operating system, steps and outcome. Leave out personal URLs, passwords and keys.

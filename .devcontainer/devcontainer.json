@@ -1,0 +1,17 @@
+{
+  "name": "StreamKit",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "postCreateCommand": "python -m pip install -e .",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": {
+      "label": "StreamKit dashboard",
+      "onAutoForward": "notify"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"]
+    }
+  }
+}
