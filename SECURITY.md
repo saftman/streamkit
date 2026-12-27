@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-StreamKit is a volunteer-maintained alpha. Security fixes are made on the current `main` branch and in the latest published alpha release (`v0.3.0-alpha`, package version `0.3.0a0`). Older alpha releases are not supported. There is no guaranteed response time or security service-level agreement.
+StreamKit is a volunteer-maintained project. Security fixes are made on the current `main` branch and in the latest published release (`v1.0.0`, package version `1.0.0`). Older releases are not supported. There is no guaranteed response time or security service-level agreement.
 
 ## Reporting a vulnerability
 
@@ -24,7 +24,7 @@ You get an answer as soon as possible, usually within a week. If the report is v
 
 ## Security model and scope
 
-StreamKit is a local-first alpha, not a hardened multi-user server or a security boundary. Useful reports include bypassing dashboard authentication, leaking stored secrets or tokens, exposing a loopback-only service, executing untrusted input, or turning the dashboard into an unintended network listener.
+StreamKit is a local-first toolkit, not a hardened multi-user server or a security boundary. Useful reports include bypassing dashboard authentication, leaking stored secrets or tokens, exposing a loopback-only service, executing untrusted input, or turning the dashboard into an unintended network listener.
 
 ### Network exposure and authentication
 

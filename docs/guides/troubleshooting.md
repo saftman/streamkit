@@ -10,11 +10,11 @@ Each failed check shows the problem and suggested fixes. The terminal command ex
 
 ## Where to look first
 
-On the main branch, run `streamkit diagnose` to check the installation before running setup. It reports StreamKit and Python versions, OS name, release and architecture, and checks for importable modules and readable, nonempty dashboard files. It works without a setup profile or network. It omits hostnames, file paths outside the package, environment values and credentials.
+Run `streamkit diagnose` to check the installation before running setup. It reports StreamKit and Python versions, OS name, release and architecture, and checks for importable modules and readable, nonempty dashboard files. It works without a setup profile or network. It omits hostnames, file paths outside the package, environment values and credentials.
 
 Use `streamkit diagnose --json` for JSON on stdout. Schema version 1 includes `status`, `streamkit_version`, `python_version`, `os` and a list of `checks`. Each check gives a `kind`, package-relative `name` and `status`. Exit code 0 means the installation checks passed. Code 2 means a check failed and includes an instruction on stderr to reinstall from an official download or source checkout. Share the report with a support request if you're comfortable sharing the reported OS details.
 
-Use `streamkit setup diagnose` for a report about a saved setup. The standalone alpha binaries at v0.3.0-alpha have the setup command only.
+Use `streamkit setup diagnose` for a report about a saved setup. Standalone v1.0.0 binaries include both `setup` and `diagnose`.
 
 | Check | What it tests |
 | --- | --- |
@@ -65,8 +65,8 @@ the input first.
 
 A successful parse does not prove connectivity or authentication. Before
 sharing output, see [masking before sharing](../ingest-urls.md#masking-before-sharing).
-Plain `parse` includes the unmasked target; current main supports `parse --mask`,
-while the v0.3.0-alpha binaries offer `mask` instead. Masking is partial:
+Plain `parse` includes the unmasked target; use `streamkit parse --mask` for
+structured masked JSON or `streamkit mask` for a masked URL. Masking is partial:
 review even masked output for visible host, application name, suffixes and
 other values. Keep the original URLs, keys and raw error messages private.
 

@@ -4,12 +4,36 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
-- Add an offline `diagnose` command for checking installed modules and dashboard assets before setup (#53).
-- Preview and download standalone OBS Browser Source overlays from the dashboard or CLI (#7).
-- Add a live OBS Browser Source for automatic low-bitrate and no-signal warnings from local MediaMTX measurements.
-- Add `parse --mask` for structured output with a masked target and redacted validation errors (#37).
-- Restore Python 3.9 source installation and verify packaged web assets in Linux CI.
-- Exclude automatic table refreshes from contributor totals.
+## [1.0.0] - 2026-12-27
+
+First stable release (git tag `v1.0.0`, package version `1.0.0`). See [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md) for download instructions, verified checks and known limitations.
+
+### Added
+
+- Offline `streamkit diagnose` command for checking installed modules and dashboard assets before setup (#53).
+- Preview and download standalone OBS Browser Source overlays from the dashboard or CLI (`streamkit overlay`) for BRB, offline and low-bitrate messages (#7).
+- Live OBS Browser Source connection warnings from local MediaMTX measurements, with opt-in read-only `STREAMKIT_OVERLAY_TOKEN` access for authenticated dashboards (#168, #195).
+- `streamkit parse --mask` JSON output with a masked target and redacted validation errors (#37).
+- Square 1080 × 1080 presets, additional landscape presets and `headroom_percent` validation (#74).
+- `streamkit brb --text-source` for choosing an alternate OBS text source ID (#162).
+- Static GitHub Pages project site and an interactive browser demo that uses the real dashboard interface with synthetic data (#143, #213).
+- Offline guides for the CLI reference, accessibility, FAQ, support, troubleshooting, OBS import verification, review and contributor onboarding.
+
+### Changed
+
+- Dashboard first-run setup stays usable at phone widths, and the Alerts page uses the shared empty-state design kit (#190, #194).
+- Release workflow validates the exact artifact manifest before writing checksums (#150).
+- Claim reminders and inactive claim release are automated, and contributor/review triage paths are documented (#146, #199).
+
+### Fixed
+
+- BRB scene collection input rejects blank, duplicate and colliding scene and source names (#157, #165).
+- Setup API validates `deployment` and `source` types before checking allowed values (#204, #207).
+- Server registry API validates payload field types and corrupt stores, returns JSON errors and saves atomically (#205, #209).
+- Relay bitrate sampling resets when a monitored path disappears (#176, #178).
+- Dashboard connection-token dialog and first-run navigation fixes (#182, #186).
+- Restored Python 3.9 source installation and verified packaged web assets in Linux CI.
+- Excluded automatic contributor table refreshes from contributor totals.
 
 ## [0.3.0-alpha] - 2026-12-26
 
@@ -113,7 +137,8 @@ First public prerelease (git tag `v0.1.0-alpha`). See [docs/releases/v0.1.0-alph
 
 See [docs/releases/v0.1.0-alpha.md](docs/releases/v0.1.0-alpha.md#known-limitations): the dashboard does not control OBS yet, and the fixes for the BRB scene JSON layout, ingest port 0, dashboard start errors and obs-websocket helper validation are open pull requests (#20–#23) that are not merged in this prerelease.
 
-[Unreleased]: https://github.com/saftman/streamkit/compare/v0.3.0-alpha...HEAD
+[Unreleased]: https://github.com/saftman/streamkit/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/saftman/streamkit/releases/tag/v1.0.0
 [0.3.0-alpha]: https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha
 [0.2.0-alpha]: https://github.com/saftman/streamkit/releases/tag/v0.2.0-alpha
 [0.1.0-alpha]: https://github.com/saftman/streamkit/releases/tag/v0.1.0-alpha

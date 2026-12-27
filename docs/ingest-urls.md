@@ -85,9 +85,9 @@ publish these outputs with real URLs.
 
 ## Masking before sharing
 
-On main, use `python -m streamkit parse --mask "rtmp://example.org/live/sample-key"`
+Use `python -m streamkit parse --mask "rtmp://example.org/live/sample-key"`
 for structured JSON with a masked target. Invalid URLs give a generic error
-in this mode. The v0.3.0-alpha binaries only provide `mask` for URL output.
+in this mode. `streamkit mask` provides masked URL output.
 Check the host, application name and visible suffix before sharing anything.
 
 `mask` first validates the URL using the same parser. It keeps the last four

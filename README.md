@@ -4,7 +4,7 @@
   <img src="https://raw.githubusercontent.com/saftman/streamkit/main/assets/streamkit-256.png" width="96" height="96" alt="StreamKit logo">
 </p>
 
-[![Latest release](https://img.shields.io/github/v/release/saftman/streamkit?include_prereleases&label=release)](https://github.com/saftman/streamkit/releases)
+[![Latest release](https://img.shields.io/github/v/release/saftman/streamkit?label=release)](https://github.com/saftman/streamkit/releases)
 [![CI](https://github.com/saftman/streamkit/actions/workflows/ci.yml/badge.svg)](https://github.com/saftman/streamkit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
@@ -16,13 +16,13 @@
 
 [Try the interactive browser demo](https://saftman.github.io/streamkit/demo/) — the real dashboard interface with synthetic data, no install needed.
 
-[Download v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha) &middot; [First stream](docs/guides/first-stream.md) &middot; [Local demo](docs/guides/local-test-stream.md) &middot; [Contributor quickstart](docs/quickstart.md) &middot; [Find a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) &middot; [Discussions](https://github.com/saftman/streamkit/discussions)
+[Download v1.0.0](https://github.com/saftman/streamkit/releases/tag/v1.0.0) &middot; [First stream](docs/guides/first-stream.md) &middot; [Local demo](docs/guides/local-test-stream.md) &middot; [Contributor quickstart](docs/quickstart.md) &middot; [Find a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) &middot; [Discussions](https://github.com/saftman/streamkit/discussions)
 
 ![StreamKit dashboard showing local stream health, relay bitrate and OBS connection](docs/screenshots/dashboard-desktop.png)
 
 *Preview with synthetic test services. [More screens and mobile view](#screenshots).*
 
-**Alpha limits** &middot; The dashboard can probe OBS and show measurements from a configured relay. Live scene switching and encoder control remain unavailable. Read the [known limitations](#known-limitations) before using it on air.
+**Known limits** &middot; The dashboard can probe OBS and show measurements from a configured relay. Live scene switching and encoder control remain unavailable. Read the [known limitations](#known-limitations) before using it on air.
 
 ## Why StreamKit
 
@@ -39,7 +39,7 @@ Your encoder publishes RTMP, SRT or SRTLA to a MediaMTX relay that StreamKit hel
 
 ## Download
 
-Get the latest prerelease from the [Releases page](https://github.com/saftman/streamkit/releases). No Python installation is needed for the standalone builds. The release has separate **desktop versions** (no CLI needed) and **CLI versions** (terminal and scripts).
+Get the latest release from the [Releases page](https://github.com/saftman/streamkit/releases). No Python installation is needed for the standalone builds. The release has separate **desktop versions** (no CLI needed) and **CLI versions** (terminal and scripts).
 
 ### Desktop version — no CLI needed
 
@@ -47,9 +47,9 @@ Start the dashboard by double-clicking the app. It starts a local server and ope
 
 | Platform | Asset | How to start |
 | --- | --- | --- |
-| Windows x64 | `streamkit-v0.3.0-alpha-windows-x64-desktop.zip` | Extract and double-click `StreamKit.exe`. |
-| Linux x64 | `streamkit-v0.3.0-alpha-linux-x64-desktop.tar.gz` | Extract and double-click `StreamKit` or `StreamKit.desktop` (choose **Allow launching** if asked). |
-| macOS arm64 | `streamkit-v0.3.0-alpha-macos-arm64-desktop.zip` | Extract and open `StreamKit.app`. |
+| Windows x64 | `streamkit-v1.0.0-windows-x64-desktop.zip` | Extract and double-click `StreamKit.exe`. |
+| Linux x64 | `streamkit-v1.0.0-linux-x64-desktop.tar.gz` | Extract and double-click `StreamKit` or `StreamKit.desktop` (choose **Allow launching** if asked). |
+| macOS arm64 | `streamkit-v1.0.0-macos-arm64-desktop.zip` | Extract and open `StreamKit.app`. |
 
 See [StreamKit Desktop](docs/desktop.md) for details. Desktop builds are unsigned: Windows SmartScreen may warn you, and macOS may block the app until you allow it in **System Settings → Privacy & Security**. Verify the file against `SHA256SUMS.txt` before running it.
 
@@ -57,7 +57,7 @@ See [StreamKit Desktop](docs/desktop.md) for details. Desktop builds are unsigne
 
 The CLI versions stay available as separate downloads. Windows:
 
-1. Download `streamkit-v0.3.0-alpha-windows-x64-portable.zip` (recommended) or the standalone `streamkit-v0.3.0-alpha-windows-x64.exe` from the [v0.3.0-alpha release](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha).
+1. Download `streamkit-v1.0.0-windows-x64-portable.zip` (recommended) or the standalone `streamkit-v1.0.0-windows-x64.exe` from the [v1.0.0 release](https://github.com/saftman/streamkit/releases/tag/v1.0.0).
 2. Extract the ZIP (or put the `.exe` in any folder).
 3. Run it from a terminal:
 
@@ -69,7 +69,7 @@ The CLI versions stay available as separate downloads. Windows:
 Linux and macOS:
 
 ```bash
-tar -xzf streamkit-v0.3.0-alpha-linux-x64-portable.tar.gz
+tar -xzf streamkit-v1.0.0-linux-x64-portable.tar.gz
 ./streamkit --version
 ./streamkit dashboard
 ```
@@ -78,7 +78,7 @@ macOS CLI binaries are not notarized by Apple. Allow the app in **System Setting
 
 ### From source (Python 3.9+)
 
-Use a virtual environment and install this checkout. These instructions follow `main`, which includes fixes beyond the [alpha binaries](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha).
+Use a virtual environment and install this checkout. These instructions follow `main`, which may include changes after the [v1.0.0 release](https://github.com/saftman/streamkit/releases/tag/v1.0.0).
 
 ```bash
 git clone https://github.com/saftman/streamkit.git
@@ -98,7 +98,7 @@ Use `python -m pip install -e .` for development. The runtime uses only the Pyth
 
 The PyPI package named `streamkit` belongs to a separate project. Use the source checkout or GitHub Releases for this toolkit.
 
-To install the tagged alpha without Git, download its wheel and checksum from [GitHub Releases](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha). Verify the wheel against `SHA256SUMS.txt`, then run `python -m pip install ./streamkit-0.3.0a0-py3-none-any.whl` in your virtual environment.
+To install the v1.0.0 release without Git, download its wheel and checksum from [GitHub Releases](https://github.com/saftman/streamkit/releases/tag/v1.0.0). Verify the wheel against `SHA256SUMS.txt`, then run `python -m pip install ./streamkit-1.0.0-py3-none-any.whl` in your virtual environment.
 
 ## Screenshots
 
@@ -151,9 +151,9 @@ The dashboard renders real local backend state and measured monitoring data. Con
 
 | Platform | Standalone binary | Source / pip install |
 | --- | --- | --- |
-| Windows 10/11 x64 | Yes: desktop ZIP, portable ZIP and standalone `.exe` (built and tested for `v0.3.0-alpha`) | Yes (Python 3.9+) |
+| Windows 10/11 x64 | Yes: desktop ZIP, portable ZIP and standalone `.exe` (built and tested for `v1.0.0`) | Yes (Python 3.9+) |
 | Linux x64 | Yes: desktop and portable `.tar.gz` (built and smoke-tested by the release workflow) | Yes (Python 3.9+) |
-| macOS arm64 (`v0.3.0-alpha`) | Yes: desktop `.zip` and portable `.tar.gz` (built and smoke-tested by the release workflow) | Yes (Python 3.9+) |
+| macOS arm64 (`v1.0.0`) | Yes: desktop `.zip` and portable `.tar.gz` (built and smoke-tested by the release workflow) | Yes (Python 3.9+) |
 
 Standalone binaries bundle Python 3.11 and need no separate Python installation. CI runs the unit tests on Ubuntu with Python 3.9–3.13; the release workflow runs the full test suite and smoke-tests every built binary without a Python environment.
 
@@ -161,19 +161,19 @@ Standalone binaries bundle Python 3.11 and need no separate Python installation.
 
 ```bash
 streamkit --version
-# On main, check the installed CLI and assets before setup
+# Check the installed CLI and assets before setup
 streamkit diagnose
 streamkit dashboard --port 8765
 streamkit parse "srt://gw.example.com:6000?streamid=publish/live&latency=150"
 streamkit mask "rtmp://live.example.com/live/supersecretkey"
-# On main, for masked JSON
+# Structured output with a masked target
 streamkit parse --mask "rtmp://example.org/live/sample-key"
 streamkit presets 1080 60 --max-kbps 7500
 streamkit presets 720 60
 streamkit presets 1920 30 --portrait
 streamkit presets 1080 30 --square
 streamkit brb --text "Be right back" --image C:/overlays/brb.png --out brb.json
-# On main, generate a standalone OBS Browser Source
+# Generate a standalone OBS Browser Source
 streamkit overlay brb --text "Back in five" --out brb.html
 printf '0 ok\n6 fail\n11 fail\n' | streamkit watchdog --drop-after 5
 streamkit encoders --ingest srt
@@ -207,7 +207,7 @@ Dashboard options: `streamkit dashboard --host 127.0.0.1 --port 8765` serves the
 - [Bitrate preset reference](docs/presets.md)
 - [Watchdog heartbeat reference](docs/watchdog.md)
 
-`streamkit parse` prints raw URL parts, including the stream key. Use `streamkit mask` for a URL or `streamkit parse --mask` for JSON on main. Inspect hostnames and visible suffixes before sharing.
+`streamkit parse` prints raw URL parts, including the stream key. Use `streamkit mask` for a URL or `streamkit parse --mask` for JSON. Inspect hostnames and visible suffixes before sharing.
 
 A minimal `relay.json` for `streamkit relay`:
 
@@ -305,7 +305,7 @@ It publishes a generated RTMP main stream and a generated SRT backup stream into
 Release tooling can be tested with a Python 3.11 environment:
 
 ```bash
-python scripts/release/release_meta.py v0.3.0-alpha
+python scripts/release/release_meta.py v1.0.0
 python -m pip install "pyinstaller==6.22.3"
 python -m PyInstaller --clean --noconfirm --distpath dist --workpath build/pyinstaller scripts/release/streamkit.spec
 python scripts/release/smoke_test.py dist/streamkit.exe
@@ -330,11 +330,11 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 - **Encoder profiles are documented compatibility, not certification.** Protocols were checked against official project documentation on 2026-12-25. Physical hardware and mobile apps were not tested here; verify your exact encoder model and version with the generated ingest URLs before relying on it.
 - **Forward stream keys live in the generated YAML.** `streamkit relay` prints a redacted summary, but the MediaMTX config file itself can contain forward credentials. Keep it private and do not commit it.
 - **No PyPI package, no auto-update, unsigned binaries.** The dashboard supports optional token authentication and HTTPS as described above, but still has no Host-header validation or browser security headers. Keep it on `127.0.0.1` (the default) unless you enable a token and TLS (or a TLS tunnel).
-- Full list and workarounds: [v0.3.0-alpha release notes](docs/releases/v0.3.0-alpha.md#known-limitations).
+- Full list and workarounds: [v1.0.0 release notes](docs/releases/v1.0.0.md#known-limitations).
 
 ## Roadmap
 
-The [first stable release](https://github.com/saftman/streamkit/milestone/9) needs reproducible install, upgrade and real-device checks. See [the release checklist and roadmap](ROADMAP.md) for what counts as verified and which features are still planned.
+The [release checks](https://github.com/saftman/streamkit/milestone/9) record verification for the first stable release; unverified platforms and security hardening remain open. See [the release checklist and roadmap](ROADMAP.md) for what counts as verified and which features are still planned.
 
 ## Contributing
 

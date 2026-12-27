@@ -205,7 +205,7 @@ Releases are prepared by maintainers in a `release/version` branch and pull requ
 1. Update `streamkit.__version__` (single source of truth), `CHANGELOG.md` and add `docs/releases/<tag>.md` (for example `docs/releases/v0.4.0-alpha.1.md`).
 2. Open a pull request, pass CI and merge it to `main`.
 3. Push a tag on the `main` commit (for example `v0.4.0-alpha.1`). The release workflow maps `v0.4.0-alpha.N` to version `0.4.0aN` through `scripts/release/release_meta.py`.
-4. The `Release` workflow runs tests and smoke tests, builds all downloads, and creates a **draft** prerelease with checksums.
+4. The `Release` workflow runs tests and smoke tests, builds all downloads, and creates a **draft** release with checksums (marked as a prerelease for alpha, beta and rc tags).
 5. The repository owner reviews and publishes the release. Never move or delete existing tags or published releases.
 6. Before tagging, run the full test suite and the release smoke tests. Document known limitations and checksums.
 

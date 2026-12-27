@@ -279,7 +279,7 @@
     if (method === "GET" && path === "/api/setup/diagnostic") {
       return jsonResponse({
         generated_at: nowSec(),
-        application: { name: "StreamKit demo", version: "0.3.0a0", synthetic: true },
+        application: { name: "StreamKit demo", version: "1.0.0", synthetic: true },
         setup: { configured: true, deployment: setupPayload.config.deployment },
         checks: [{ key: "demo", status: "pass", detail: "Synthetic demo data; no local endpoints were contacted." }],
       });

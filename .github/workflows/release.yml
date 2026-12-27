@@ -235,7 +235,7 @@ jobs:
           retention-days: 7
 
   release:
-    name: Create draft prerelease
+    name: Create draft release
     needs: [verify, build-windows, build-linux, build-macos]
     runs-on: ubuntu-latest
     permissions:

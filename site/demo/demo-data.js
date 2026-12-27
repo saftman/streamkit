@@ -13,7 +13,7 @@ window.STREAMKIT_DEMO_DATA = {
     },
     "health": {
       "status": "ok",
-      "version": "0.3.0a0",
+      "version": "1.0.0",
       "pid": 4242,
       "uptime_seconds": 3560.0,
       "python_version": "3.12.4",

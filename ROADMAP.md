@@ -2,23 +2,23 @@
 
 StreamKit is an offline streaming toolkit for IRL streamers, OBS users and content creators. This roadmap shows what works today and what is next. It is a direction, not a promise of dates.
 
-The current public preview is [v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha). Changes in [Unreleased](CHANGELOG.md#unreleased) are available on main only.
+The current stable release is [v1.0.0](https://github.com/saftman/streamkit/releases/tag/v1.0.0). Changes after it are listed in [Unreleased](CHANGELOG.md#unreleased) once merged to main.
 
-## First stable release
+## Stable release follow-ups
 
 Track the [release checks](https://github.com/saftman/streamkit/milestone/9) separately from long-term features. Record the revision, platform, steps and outcome in each issue. Mark missing evidence as untested.
 
-- [ ] Verify a clean install, first launch and shutdown on each advertised OS and architecture. Record automatic browser launch in [#135](https://github.com/saftman/streamkit/issues/135) and finish the download-check instructions in [#129](https://github.com/saftman/streamkit/issues/129).
-- [x] Upgrade a disposable profile from the public alpha, verify redaction in exported diagnostics, and restore an untouched backup with the alpha. [Windows verification](https://github.com/saftman/streamkit/issues/133#issuecomment-8120944112).
+- [ ] Verify a clean install, first launch and shutdown on every advertised platform not yet covered. Windows automatic browser launch evidence is recorded in [#135](https://github.com/saftman/streamkit/issues/135); Linux and macOS first-launch reports are still needed.
+- [x] Upgrade a disposable profile from the public v0.3.0-alpha release, verify redaction in exported diagnostics, and restore an untouched backup. [Windows verification](https://github.com/saftman/streamkit/issues/133#issuecomment-8120944112).
 - [x] Review first-run setup at desktop width and simulated 390 px and 360 px phone widths. Verify keyboard navigation, validation, and recovery with OBS and MediaMTX stopped. [#127](https://github.com/saftman/streamkit/issues/127), [#186](https://github.com/saftman/streamkit/pull/186).
 - [x] Verify read-only scene discovery with real OBS and measured bitrate with a local relay. The live overlay was exercised with OBS Studio 32.2.2, MediaMTX 1.23.0 and FFmpeg on Windows over loopback. [OBS verification](https://github.com/saftman/streamkit/issues/130), [overlay verification](https://github.com/saftman/streamkit/pull/168).
-- [ ] Review dashboard host restrictions [#28](https://github.com/saftman/streamkit/issues/28), CI results, open regressions, signing status, release notes and rollback steps before promotion. Publishing is a separate maintainer decision.
+- [ ] Finish the desktop download verification guide in [#129](https://github.com/saftman/streamkit/issues/129), review dashboard host restrictions [#28](https://github.com/saftman/streamkit/issues/28), code signing [#30](https://github.com/saftman/streamkit/issues/30), CI results, open regressions and rollback steps. v1.0.0 documents these as known limitations.
 
 The [v1.1 milestone](https://github.com/saftman/streamkit/milestone/10) tracks dashboard localization, the first German catalog and instructions for community translators.
 
 ## Available today
 
-The alpha includes these features. Device and platform checks are tracked separately above.
+StreamKit includes these features. Device and platform checks are tracked separately above.
 
 | Area | What works | Where |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ The alpha includes these features. Device and platform checks are tracked separa
 | BRB scene collection | Generate an OBS Scene Collection JSON with Live and BRB scenes | `streamkit brb`, `streamkit.obs` |
 | Stream-drop watchdog | State machine plus CLI that reads heartbeat lines and outputs show/hide BRB actions | `streamkit watchdog`, `streamkit.watchdog` |
 | Local dashboard | Guided setup, up to three ingest endpoints, measured local relay monitoring and an OBS connection test | `streamkit dashboard` |
-| Packaging and releases | Standalone builds, portable archives, wheel/sdist, checksums and draft prereleases | GitHub Releases, release workflow |
+| Packaging and releases | Standalone builds, portable archives, wheel/sdist, checksums and draft releases | GitHub Releases, release workflow |
 
 ## Experimental and limited
 
@@ -60,14 +60,14 @@ The toolkit is growing into modular areas. Issues labelled `help wanted` and `go
 | Plugins and extensions | Planned | Local plugin manifest, discovery loader, example plugin and documented API | [#52](https://github.com/saftman/streamkit/issues/52) |
 | Settings and Diagnostics | Partial | Extend the existing setup diagnostics with pre-setup installation checks and improve troubleshooting | [#53](https://github.com/saftman/streamkit/issues/53), [#54](https://github.com/saftman/streamkit/issues/54) |
 | Translations | Planned | Dashboard localization with English and German first | [#50](https://github.com/saftman/streamkit/issues/50) |
-| OBS overlays | Available on main | Preview and export standalone browser overlays for BRB, offline and low bitrate | [Guide](docs/guides/obs-configuration.md#add-a-browser-overlay) |
+| OBS overlays | Available | Preview and export standalone browser overlays for BRB, offline and low bitrate | [Guide](docs/guides/obs-configuration.md#add-a-browser-overlay) |
 | Security and packaging | Planned | Host header validation and security headers, Windows code signing | [#28](https://github.com/saftman/streamkit/issues/28), [#30](https://github.com/saftman/streamkit/issues/30) |
 
 ## Release principles
 
 - Features are marked available only when they are implemented, tested and documented.
 - Simulated data is always labelled as local or simulated. Measured data and mock data are never mixed without a label.
-- Releases are created as draft prereleases first. Standalone downloads include `SHA256SUMS.txt`.
+- Releases are created as drafts first; alpha, beta and rc tags are marked as prereleases. Standalone downloads include `SHA256SUMS.txt`.
 - Breaking changes and known limitations are listed in the release notes under `docs/releases/`.
 
 Want to help? Pick an issue labelled `good first issue` or `help wanted`, comment on it, and read [CONTRIBUTING.md](CONTRIBUTING.md).

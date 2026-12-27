@@ -31,8 +31,10 @@ PLATFORMS = ["windows-x64", "linux-x64", "macos-x64"]
 def current_tag():
     version = release_meta.package_version()
     tag = "v" + re.sub(r"a(\d+)$", r"-alpha.\1", re.sub(r"b(\d+)$", r"-beta.\1", re.sub(r"rc(\d+)$", r"-rc.\1", version)))
-    if tag.endswith(".0"):
-        tag = tag[: -len(".0")]
+    for suffix in ("-alpha.0", "-beta.0", "-rc.0"):
+        if tag.endswith(suffix):
+            tag = tag[: -len(".0")]
+            break
     return tag
 
 

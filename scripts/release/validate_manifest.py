@@ -1,7 +1,7 @@
 """Validate the exact release artifact manifest and write SHA256SUMS.txt.
 
 Usage:
-    python scripts/release/validate_manifest.py v0.3.0-alpha \
+    python scripts/release/validate_manifest.py v1.0.0 \
         --platform windows-x64 --platform linux-x64 --platform macos-x64 \
         release-assets
 
@@ -210,7 +210,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Validate the exact release manifest and generate SHA256SUMS.txt"
     )
-    parser.add_argument("tag", help="release tag, for example v0.3.0-alpha")
+    parser.add_argument("tag", help="release tag, for example v1.0.0")
     parser.add_argument("directory", help="directory with downloaded release assets")
     parser.add_argument(
         "--platform",

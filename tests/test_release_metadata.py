@@ -33,10 +33,12 @@ class ReleaseTagTests(unittest.TestCase):
 
     def test_package_version_is_pep440_and_has_release_notes(self):
         version = release_meta.package_version()
-        self.assertRegex(version, r"^\d+\.\d+\.\d+(a|b|rc)\d+$")
+        self.assertRegex(version, r"^\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?$")
         tag = "v" + re.sub(r"a(\d+)$", r"-alpha.\1", re.sub(r"b(\d+)$", r"-beta.\1", re.sub(r"rc(\d+)$", r"-rc.\1", version)))
-        if tag.endswith("-alpha.0"):
-            tag = tag[: -len(".0")]
+        for suffix in ("-alpha.0", "-beta.0", "-rc.0"):
+            if tag.endswith(suffix):
+                tag = tag[: -len(".0")]
+                break
         self.assertEqual(release_meta.tag_to_version(tag), version)
         self.assertTrue(release_meta.notes_path(tag).is_file(), f"missing release notes for {tag}")
 

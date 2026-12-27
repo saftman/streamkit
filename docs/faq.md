@@ -16,9 +16,9 @@ No. StreamKit sits beside them. MediaMTX accepts the encoder's RTMP/SRT ingest a
 
 StreamKit parses `rtmp://`, `rtmps://`, `srt://` and `srtla://` URLs, masks stream keys and offers documented encoder profiles for OBS Studio, Moblin, Larix Broadcaster, BELABOX and generic RTMP/SRT encoders. SRTLA needs a separate SRTLA receiver/gateway that outputs plain SRT. See [ingest URL reference](ingest-urls.md) and [encoder guides](guides/smartphone-encoder.md).
 
-## What works in the current alpha?
+## What works in the current release?
 
-The dashboard includes first-run setup, measured local MediaMTX relay monitoring, an OBS WebSocket 5 probe with scene discovery, local dashboard alerts, synced automation preferences and a consistent mobile layout. Live OBS scene switching, encoder start/stop, OBS audio controls, remote relay monitoring without a local tunnel, recordings and plugins are not connected yet; controls that are not connected say so or are disabled. See [ROADMAP.md](../ROADMAP.md) and the [latest release notes](releases/v0.3.0-alpha.md).
+The dashboard includes first-run setup, measured local MediaMTX relay monitoring, an OBS WebSocket 5 probe with scene discovery, local dashboard alerts, synced automation preferences and a consistent mobile layout. Live OBS scene switching, encoder start/stop, OBS audio controls, remote relay monitoring without a local tunnel, recordings and plugins are not connected yet; controls that are not connected say so or are disabled. See [ROADMAP.md](../ROADMAP.md) and the [latest release notes](releases/v1.0.0.md).
 
 ## How are stream keys, passwords and tokens handled?
 
@@ -38,7 +38,7 @@ Start the local dashboard with `python -m streamkit dashboard` (or the desktop a
 
 ## Which Python versions and platforms are supported?
 
-Source installs need Python 3.9 or newer and the runtime uses only the standard library. Standalone desktop and CLI builds exist for Windows x64, Linux x64 and macOS arm64 for the current `v0.3.0-alpha` prerelease. CI tests Python 3.9–3.13 on Ubuntu and runs Windows tests for 3.11 and 3.13. See the [README](../README.md#supported-platforms) for the current download matrix.
+Source installs need Python 3.9 or newer and the runtime uses only the standard library. Standalone desktop and CLI builds exist for Windows x64, Linux x64 and macOS arm64 for the current `v1.0.0` release. CI tests Python 3.9–3.13 on Ubuntu and runs Windows tests for 3.11 and 3.13. See the [README](../README.md#supported-platforms) for the current download matrix.
 
 ## How do I contribute or get help?
 

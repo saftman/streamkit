@@ -12,9 +12,9 @@ from .registry import (
 )
 
 # Single source of truth for the package version (read by setuptools).
-# PEP 440 version for release tag v0.3.0-alpha. Use scripts/release/release_meta.py
+# PEP 440 version for release tag v1.0.0. Use scripts/release/release_meta.py
 # to map release tags to PEP 440 versions.
-__version__ = "0.3.0a0"
+__version__ = "1.0.0"
 
 __all__ = [
     "__version__",
