@@ -10,7 +10,7 @@ Track the [release checks](https://github.com/saftman/streamkit/milestone/9) sep
 
 - [ ] Verify a clean install, first launch and shutdown on each advertised OS and architecture. Record automatic browser launch in [#135](https://github.com/saftman/streamkit/issues/135) and finish the download-check instructions in [#129](https://github.com/saftman/streamkit/issues/129).
 - [x] Upgrade a disposable profile from the public alpha, verify redaction in exported diagnostics, and restore an untouched backup with the alpha. [Windows verification](https://github.com/saftman/streamkit/issues/133#issuecomment-8120944112).
-- [ ] Finish the first-run review on narrow phone and desktop widths, including missing devices and keyboard navigation. [#127](https://github.com/saftman/streamkit/issues/127).
+- [x] Review first-run setup at desktop width and simulated 390 px and 360 px phone widths. Verify keyboard navigation, validation, and recovery with OBS and MediaMTX stopped. [#127](https://github.com/saftman/streamkit/issues/127), [#186](https://github.com/saftman/streamkit/pull/186).
 - [x] Verify read-only scene discovery with real OBS and measured bitrate with a local relay. The live overlay was exercised with OBS Studio 32.2.2, MediaMTX 1.23.0 and FFmpeg on Windows over loopback. [OBS verification](https://github.com/saftman/streamkit/issues/130), [overlay verification](https://github.com/saftman/streamkit/pull/168).
 - [ ] Review dashboard host restrictions [#28](https://github.com/saftman/streamkit/issues/28), CI results, open regressions, signing status, release notes and rollback steps before promotion. Publishing is a separate maintainer decision.
 
