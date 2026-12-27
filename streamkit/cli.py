@@ -14,6 +14,7 @@ from . import __version__
 from .encoders import VERIFIED_ON, get_encoder_profile, list_encoder_profiles, profiles_for_ingest
 from .ingest import mask_ingest, parse_ingest
 from .obs import brb_scene_collection
+from .overlays import BACKGROUNDS, OVERLAYS, render_overlay
 from .presets import check_ceiling, recommend_portrait_preset, recommend_preset
 from .relay_config import load_relay_spec, relay_summary, write_mediamtx_config
 from .setup import (
@@ -67,6 +68,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_mask = sub.add_parser("mask", help="mask the stream key or passphrase in an ingest URL")
     p_mask.add_argument("url")
+
+    p_overlay = sub.add_parser("overlay", help="generate an offline OBS Browser Source overlay")
+    p_overlay.add_argument("kind", choices=OVERLAYS)
+    p_overlay.add_argument("--text", help="custom headline")
+    p_overlay.add_argument("--background", choices=BACKGROUNDS, default="dark")
+    p_overlay.add_argument("--out", type=Path, help="write HTML to a file instead of stdout")
 
     p_presets = sub.add_parser("presets", help="recommend bitrate settings for a resolution and fps")
     p_presets.add_argument("height", type=int)
@@ -608,6 +615,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(json.dumps(parsed.to_dict(), indent=2))
         elif args.command == "mask":
             print(mask_ingest(args.url))
+        elif args.command == "overlay":
+            overlay = render_overlay(args.kind, args.text, args.background)
+            if args.out:
+                # Avoid overwriting a file that OBS might already be using.
+                with args.out.open("x", encoding="utf-8") as destination:
+                    destination.write(overlay)
+            else:
+                print(overlay, end="")
         elif args.command == "presets":
             preset = (recommend_portrait_preset(args.fps) if args.portrait else recommend_preset(args.height, args.fps))
 

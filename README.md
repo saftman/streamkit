@@ -94,6 +94,8 @@ streamkit dashboard
 
 Use `python -m pip install -e .` for development. The runtime uses only the Python standard library. Run `streamkit-desktop` to open the dashboard in your browser.
 
+The PyPI package named `streamkit` belongs to a separate project. Use the source checkout or GitHub Releases for this toolkit.
+
 ## Screenshots
 
 Screenshots of the current dashboard, captured with local demo data from synthetic relay and OBS test services. No real stream keys, tokens or account names are visible.
@@ -161,6 +163,8 @@ streamkit parse --mask "rtmp://example.org/live/sample-key"
 streamkit presets 1080 60 --max-kbps 7500
 streamkit presets 1920 30 --portrait
 streamkit brb --text "Be right back" --image C:/overlays/brb.png --out brb.json
+# On main, generate a standalone OBS Browser Source
+streamkit overlay brb --text "Back in five" --out brb.html
 printf '0 ok\n6 fail\n11 fail\n' | streamkit watchdog --drop-after 5
 streamkit encoders --ingest srt
 streamkit encoders moblin

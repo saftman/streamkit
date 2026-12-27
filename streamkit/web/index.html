@@ -87,6 +87,7 @@
       </div>
       <div class="nav-group">
         <span class="nav-label">Library</span>
+        <button class="nav-link" type="button" data-page="overlays"><svg class="icon"><use href="#i-obs"/></svg><span>Overlays</span></button>
         <button class="nav-link" type="button" data-page="recordings"><svg class="icon"><use href="#i-recordings"/></svg><span>Recordings</span></button>
         <button class="nav-link" type="button" data-page="plugins"><svg class="icon"><use href="#i-plugins"/></svg><span>Plugins</span></button>
       </div>
@@ -278,6 +279,43 @@
       <section class="page" id="page-plugins" hidden>
         <div class="page-head"><div><span class="kicker">Library</span><h2>Plugins</h2><p class="page-sub">Optional extensions for StreamKit.</p></div></div>
         <div id="plugins-content"></div>
+      </section>
+
+      <section class="page" id="page-overlays" hidden>
+        <div class="page-head"><div><h2>Make an OBS overlay</h2><p class="page-sub">Choose a preset, edit the message and download a local Browser Source.</p></div></div>
+        <div class="overlay-layout">
+          <div class="card">
+            <form class="card-body overlay-form" id="overlay-form">
+              <label class="setup-field">Preset
+                <select name="kind"><option value="brb">Be right back</option><option value="offline">Stream offline</option><option value="lowbitrate">Low bitrate</option></select>
+              </label>
+              <label class="setup-field">Headline <span class="setup-hint">Optional. Leave blank for the preset text.</span>
+                <input name="text" type="text" maxlength="100" placeholder="Be right back">
+              </label>
+              <label class="setup-field">Background
+                <select name="background"><option value="dark">Dark fullscreen</option><option value="transparent">Transparent around the card</option></select>
+              </label>
+              <label class="setup-field">Canvas
+                <select name="canvas"><option value="landscape">Landscape (1920 × 1080)</option><option value="portrait">Portrait (1080 × 1920)</option></select>
+              </label>
+              <button class="btn btn-primary" type="submit" id="overlay-download" disabled>Download HTML</button>
+              <p class="setup-hint overlay-status" id="overlay-status" role="status"></p>
+            </form>
+          </div>
+          <div class="overlay-preview">
+            <iframe title="Overlay preview" id="overlay-preview" sandbox></iframe>
+          </div>
+        </div>
+        <section class="card overlay-instructions">
+          <div class="card-body"><h3>Add to OBS</h3>
+            <ol>
+              <li>In an OBS scene, add a <strong>Browser</strong> source.</li>
+              <li>Enable <strong>Local file</strong> and select the downloaded HTML.</li>
+              <li>Set the source size to <strong id="overlay-dimensions">1920 by 1080</strong> and select <strong>OK</strong>.</li>
+            </ol>
+            <p class="setup-hint">For an updated message, download a new file and select it in the source properties.</p>
+          </div>
+        </section>
       </section>
 
       <section class="page" id="page-deploy" hidden>

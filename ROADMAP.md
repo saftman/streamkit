@@ -56,10 +56,10 @@ The toolkit is growing into modular areas. Issues labelled `help wanted` and `go
 | Automation and IRL Streaming | Planned | Event-based actions, scheduled triggers, webhooks, low-bitrate scene switching and stream recovery | See [issues](https://github.com/saftman/streamkit/issues) |
 | Audio Tools | Planned | OBS audio mixer and monitoring helpers after the OBS client exists | Depends on [#8](https://github.com/saftman/streamkit/issues/8) |
 | Plugins and extensions | Planned | Local plugin manifest, discovery loader, example plugin and documented API | [#52](https://github.com/saftman/streamkit/issues/52) |
-| Settings and Diagnostics | Planned | Safe `streamkit diagnose` report, dashboard preferences and troubleshooting guides | [#53](https://github.com/saftman/streamkit/issues/53), [#54](https://github.com/saftman/streamkit/issues/54) |
+| Settings and Diagnostics | Partial | Extend the existing setup diagnostics with pre-setup installation checks and improve troubleshooting | [#53](https://github.com/saftman/streamkit/issues/53), [#54](https://github.com/saftman/streamkit/issues/54) |
 | Translations | Planned | Dashboard localization with English and German first | [#50](https://github.com/saftman/streamkit/issues/50) |
-| Integrations and overlays | Planned | OBS overlay templates and Twitch API integration | [#7](https://github.com/saftman/streamkit/issues/7) |
-| Security and packaging | Planned | Host header validation and security headers, Windows code signing, PyPI Trusted Publishing | [#28](https://github.com/saftman/streamkit/issues/28), [#29](https://github.com/saftman/streamkit/issues/29), [#30](https://github.com/saftman/streamkit/issues/30) |
+| OBS overlays | Available on main | Preview and export standalone browser overlays for BRB, offline and low bitrate | [Guide](docs/guides/obs-configuration.md#add-a-browser-overlay) |
+| Security and packaging | Planned | Host header validation and security headers, Windows code signing | [#28](https://github.com/saftman/streamkit/issues/28), [#30](https://github.com/saftman/streamkit/issues/30) |
 
 ## Release principles
 

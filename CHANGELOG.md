@@ -4,6 +4,7 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+- Preview and download standalone OBS Browser Source overlays from the dashboard or CLI (#7).
 - Add `parse --mask` for structured output with a masked target and redacted validation errors (#37).
 - Restore Python 3.9 source installation and verify packaged web assets in Linux CI.
 - Exclude automatic table refreshes from contributor totals.

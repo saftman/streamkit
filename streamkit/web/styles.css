@@ -639,3 +639,17 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
+
+/* OBS overlay editor */
+.overlay-layout { display: grid; grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); gap: 16px; }
+.overlay-form { display: grid; gap: 14px; }
+.overlay-status:empty { display: none; }
+.overlay-preview { display: grid; place-items: center; min-width: 0; padding: 14px; border-radius: 12px;
+  background: repeating-conic-gradient(#1b2230 0% 25%, #222b3a 0% 50%) 0 0 / 24px 24px; }
+.overlay-preview iframe { border: 0; border-radius: 8px; width: 100%; aspect-ratio: 16 / 9; }
+.overlay-preview iframe.is-portrait { width: min(100%, 248px); aspect-ratio: 9 / 16; }
+.overlay-instructions { margin-top: 16px; }
+.overlay-instructions li + li { margin-top: 6px; }
+@media (max-width: 800px) {
+  .overlay-layout { grid-template-columns: minmax(0, 1fr); }
+}

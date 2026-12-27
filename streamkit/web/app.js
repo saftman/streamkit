@@ -93,6 +93,7 @@
     keys: { title: "Stream Sources", kicker: "Monitor" },
     alerts: { title: "Alerts", kicker: "Monitor" },
     recordings: { title: "Recordings", kicker: "Library" },
+    overlays: { title: "Overlays", kicker: "Library" },
     plugins: { title: "Plugins", kicker: "Library" },
     deploy: { title: "Deployment", kicker: "System" },
     diagnostics: { title: "Diagnostics", kicker: "System" },
@@ -1700,10 +1701,59 @@ function renderSettingsContent() {
     closeSidebar();
     closeMobileSheet();
     if (page === "setup" && !setupState.loaded) loadSetup();
+    if (page === "overlays") queueOverlayPreview();
     renderActivePage();
     syncCommandButtons();
     window.scrollTo({ top: 0, behavior: "auto" });
     window.requestAnimationFrame(() => drawAllCharts());
+  }
+
+  /* ---------- OBS overlay editor ---------- */
+  const overlayDefaults = { brb: "Be right back", offline: "Stream offline", lowbitrate: "Signal is unstable" };
+  let overlayTimer;
+  let overlayRevision = 0;
+  let currentOverlay;
+
+  function queueOverlayPreview() {
+    const form = $("#overlay-form");
+    const { kind, text, background, canvas } = form.elements;
+    const revision = ++overlayRevision;
+    const portrait = canvas.value === "portrait";
+    const preview = $("#overlay-preview");
+    const button = $("#overlay-download");
+    text.placeholder = overlayDefaults[kind.value];
+    preview.classList.toggle("is-portrait", portrait);
+    setText("overlay-dimensions", portrait ? "1080 by 1920" : "1920 by 1080");
+    currentOverlay = null;
+    button.disabled = true;
+    window.clearTimeout(overlayTimer);
+    const options = { kind: kind.value, text: text.value, background: background.value };
+    overlayTimer = window.setTimeout(async () => {
+      try {
+        const data = await apiAction("/api/overlay", { method: "POST", action: "overlay:render", body: options });
+        if (revision !== overlayRevision) return;
+        preview.srcdoc = data.html;
+        currentOverlay = { html: data.html, filename: `streamkit-${options.kind}.html` };
+        button.disabled = false;
+        setText("overlay-status", "");
+      } catch (error) {
+        if (revision !== overlayRevision) return;
+        preview.srcdoc = "";
+        setText("overlay-status", error.message);
+      }
+    }, 140);
+  }
+
+  function downloadOverlay(event) {
+    event.preventDefault();
+    if (!currentOverlay) return;
+    const url = URL.createObjectURL(new Blob([currentOverlay.html], { type: "text/html;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = currentOverlay.filename;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setText("overlay-status", "Download started. Choose the saved file in OBS.");
   }
 
   /* ---------- Setup wizard (first-run setup page) ---------- */
@@ -2520,6 +2570,8 @@ function renderSettingsContent() {
       if (event.target && event.target.id === "deploy-add-form") addServer(event);
     });
 
+    $("#overlay-form").addEventListener("input", queueOverlayPreview);
+    $("#overlay-form").addEventListener("submit", downloadOverlay);
     $("#setup-back").addEventListener("click", () => { if (setupState.step > 0) goToSetupStep(setupState.step - 1); });
     $("#setup-next").addEventListener("click", setupNext);
     $("#setup-obs-test").addEventListener("click", testObsConnection);

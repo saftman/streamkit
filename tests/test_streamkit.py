@@ -207,6 +207,30 @@ class TestCli(unittest.TestCase):
                 expected["target"] = expected["target"].replace("private-key", "*******-key")
                 self.assertEqual(json.loads(masked.stdout), expected)
 
+    def test_overlay_renders_three_offline_presets(self):
+        presets = {"brb": "Be right back", "offline": "Stream offline", "lowbitrate": "Signal is unstable"}
+        for kind, headline in presets.items():
+            with self.subTest(kind=kind):
+                result = self.run_cli("overlay", kind)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"<h1>{headline}</h1>", result.stdout)
+                for external in ("http://", "https://", "<script", "url("):
+                    self.assertNotIn(external, result.stdout)
+
+    def test_overlay_escapes_text_and_preserves_existing_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "local overlay.html"
+            args = ("overlay", "brb", "--text", "<b>A & B</b>", "--background", "transparent", "--out", str(path))
+            result = self.run_cli(*args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            saved = path.read_text(encoding="utf-8")
+            self.assertIn("&lt;b&gt;A &amp; B&lt;/b&gt;", saved)
+            self.assertIn("background: transparent", saved)
+            self.assertEqual(self.run_cli("overlay", "offline", "--out", str(path)).returncode, 2)
+            self.assertEqual(path.read_text(encoding="utf-8"), saved)
+        self.assertEqual(self.run_cli("overlay", "unknown").returncode, 2)
+        self.assertEqual(self.run_cli("overlay", "brb", "--text", "x" * 101).returncode, 2)
+
     def test_parse_mask_invalid_url_keeps_diagnostics_private(self):
         for url in ("not a url", "srt://example.org?mode=private-value", "rtmp://example.org:private/key"):
             result = self.run_cli("parse", "--mask", url)

@@ -24,6 +24,18 @@ Choose **Test OBS connection & discover scenes**. A successful test shows the ob
 
 The connection test uses a real obs-websocket 5 handshake and a `GetSceneList` request. It was tested against a local test server, not a live OBS instance, in the onboarding work. If the test fails, see [Troubleshooting](troubleshooting.md#obs-websocket-problems).
 
+## Add a browser overlay
+
+On the main branch, open **Library → Overlays** in StreamKit. Choose **Be right back**, **Stream offline** or **Low bitrate**. Enter an optional headline and pick a background and canvas. Use **Download HTML** to save the preview as a standalone file.
+
+1. In the OBS scene where the overlay should appear, add a **Browser** source.
+2. Select **Local file** and choose the downloaded file.
+3. Use **1920 × 1080** for landscape or **1080 × 1920** for portrait. Place the Browser source above the video source. The transparent preset shows the video around the message card.
+
+The file uses local fonts and needs no server, credentials or network. The selected scene and source visibility determine when it appears.
+
+From a terminal, use `streamkit overlay brb --text "Back in five" --background transparent --out brb.html`. Use `offline` or `lowbitrate` for the other presets. Without `--out`, the command prints HTML. It will refuse to replace a file that already exists.
+
 ## 3. Send OBS to the relay
 
 In OBS open **Settings → Stream**:

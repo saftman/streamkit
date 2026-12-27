@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlsplit
 from .alerts import AlertStore, AlertStoreError
 from .health import get_health
 from .obs_probe import probe_obs
+from .overlays import render_overlay
 from .servers import ServerRegistry
 from .state import DashboardState, StateConflict, StateError, StateStoreError
 from .setup import (
@@ -297,6 +298,22 @@ class DashboardHandler(SimpleHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
         if path.startswith("/api/") and not self._require_auth():
+            return
+        if path == "/api/overlay":
+            if not self._require_action_header("overlay:render"):
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 <= length <= 4096:
+                    raise ValueError("Overlay settings exceed the size limit.")
+                options = self._read_json_body()
+                if not isinstance(options, dict) or set(options) - {"kind", "text", "background"}:
+                    raise ValueError("Provide overlay type, optional text and background.")
+                html = render_overlay(options.get("kind"), options.get("text"), options.get("background", "dark"))
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            self._send_json(200, {"html": html})
             return
         if path == "/api/state/command":
             if not self._require_action_header("state:write"):
