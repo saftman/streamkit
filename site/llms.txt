@@ -1,0 +1,19 @@
+# StreamKit
+
+> StreamKit is an open-source local dashboard and Python toolkit for IRL streaming with OBS Studio and MediaMTX.
+
+The public release is an alpha. StreamKit reads MediaMTX relay measurements and discovers OBS scenes through OBS WebSocket. Live OBS scene switching and encoder control are still planned. The app can be tested locally without a streaming account. The OBS overlay editor is available from the source checkout on main.
+
+## Project links
+
+- [Project home](https://saftman.github.io/streamkit/)
+- [Official source and README](https://github.com/saftman/streamkit)
+- [Official downloads](https://github.com/saftman/streamkit/releases)
+- [First stream and relay setup](https://github.com/saftman/streamkit/blob/main/docs/guides/first-stream.md)
+- [OBS configuration and overlays](https://github.com/saftman/streamkit/blob/main/docs/guides/obs-configuration.md)
+- [Ingest URL formats](https://github.com/saftman/streamkit/blob/main/docs/ingest-urls.md)
+- [Roadmap and release verification](https://github.com/saftman/streamkit/blob/main/ROADMAP.md)
+- [Community and local testing](https://github.com/saftman/streamkit/discussions)
+- [MIT license](https://github.com/saftman/streamkit/blob/main/LICENSE)
+
+The PyPI name streamkit belongs to a separate project. Use this repository or its GitHub release assets for installation.
