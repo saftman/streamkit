@@ -1,0 +1,4 @@
+:tmi.twitch.tv 001 viewer42 :Welcome, GLHF!
+:tmi.twitch.tv 002 viewer42 :Your host is tmi.twitch.tv
+:tmi.twitch.tv 372 viewer42 :- This server is for testing
+PING :tmi.twitch.tv

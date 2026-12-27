@@ -34,6 +34,7 @@ flowchart LR
 | `streamkit/state.py` | Authoritative dashboard state, revision ordering, commands, SSE event history and local state persistence |
 | `streamkit/setup.py` | Guided setup configuration, private setup store, validation, verification, diagnostics, safe export and relay YAML rendering |
 | `streamkit/ingest.py` | Parse and mask RTMP(S), SRT and SRTLA ingest URLs |
+| `streamkit/twitch_irc.py` | Offline Twitch IRC line parser and PRIVMSG normalization |
 | `streamkit/presets.py` | Landscape and portrait bitrate presets, audio overhead and ingest ceiling checks |
 | `streamkit/obs.py` | obs-websocket 5 Identify payloads, connection URLs and BRB scene collection generation |
 | `streamkit/obs_probe.py` | Real obs-websocket 5 handshake, optional authentication and scene discovery |

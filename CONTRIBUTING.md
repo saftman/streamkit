@@ -55,6 +55,7 @@ StreamKit is a local-first toolkit. The Python package contains focused modules,
 | Path | Purpose |
 | --- | --- |
 | `streamkit/ingest.py` | Parse and mask RTMP(S)/SRT/SRTLA ingest URLs |
+| `streamkit/twitch_irc.py` | Parse Twitch IRC lines and normalize PRIVMSG messages (offline) |
 | `streamkit/presets.py` | Landscape/portrait bitrate presets and ingest ceiling checks |
 | `streamkit/obs.py`, `streamkit/obs_probe.py` | obs-websocket 5 payload helpers and real connection probe/scene discovery |
 | `streamkit/setup.py`, `streamkit/relay_config.py` | Guided setup, private setup store, verification/diagnostics and MediaMTX YAML generation |

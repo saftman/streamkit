@@ -1,0 +1,1 @@
+@badge-info=subscriber/14;badges=broadcaster/1,subscriber/12;color=#19E6E6;display-name=Viewer\sName;emotes=25:0-4,12-16/1902:6-10;first-msg=0;flags=;id=8f4c2a1e-3b7d-4f6a-9c2e-1d5b7a9e3c11;mod=0;room-id=713936733;subscriber=1;tmi-sent-ts=1735344000000;turbo=0;user-id=987654321;user-type= :viewer42!viewer42@viewer42.tmi.twitch.tv PRIVMSG #testchannel :Kappa Keepo Kappa; hi there
