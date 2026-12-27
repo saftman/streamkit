@@ -73,6 +73,25 @@ def brb_scene_collection(
     ``text_source_id`` defaults to ``text_gdiplus_v2`` (OBS on Windows). On
     macOS and Linux pass ``text_ft2_source_v2`` so OBS can load the text source.
     """
+    # Validate live_scene is non-empty and not whitespace-only
+    if not live_scene.strip():
+        raise ValueError("live_scene must not be empty or whitespace-only")
+    # Validate brb_scene is non-empty and not whitespace-only
+    if not brb_scene.strip():
+        raise ValueError("brb_scene must not be empty or whitespace-only")
+    # Validate live_scene and brb_scene are not the same
+    if live_scene == brb_scene:
+        raise ValueError("live_scene and brb_scene must have different names")
+    # Validate scene names do not collide with BRB Text/BRB Image source names
+    brb_source_names = {"BRB Text", "BRB Image"}
+    if live_scene in brb_source_names:
+        raise ValueError(
+            f"live_scene must not have the same name as a BRB source: {live_scene}"
+        )
+    if brb_scene in brb_source_names:
+        raise ValueError(
+            f"brb_scene must not have the same name as a BRB source: {brb_scene}"
+        )
     if not text.strip() and not image_path:
         raise ValueError("BRB needs text or an image")
     sources = []

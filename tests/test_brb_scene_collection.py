@@ -34,5 +34,61 @@ class BrbSceneCollectionTests(unittest.TestCase):
         self.assertEqual(text_source["id"], "text_ft2_source_v2")
 
 
+class BrbSceneCollectionValidationTests(unittest.TestCase):
+    def test_empty_live_scene_raises_value_error(self):
+        """live_scene must not be empty or whitespace-only."""
+        with self.assertRaises(ValueError) as ctx:
+            brb_scene_collection(text="BRB", live_scene="", brb_scene="BRB")
+        self.assertIn("must not be empty", str(ctx.exception))
+
+    def test_whitespace_live_scene_raises_value_error(self):
+        """live_scene must not be whitespace-only."""
+        with self.assertRaises(ValueError) as ctx:
+            brb_scene_collection(text="BRB", live_scene="   ", brb_scene="BRB")
+        self.assertIn("must not be empty", str(ctx.exception))
+
+    def test_empty_brb_scene_raises_value_error(self):
+        """brb_scene must not be empty or whitespace-only."""
+        with self.assertRaises(ValueError) as ctx:
+            brb_scene_collection(text="BRB", live_scene="Live", brb_scene="")
+        self.assertIn("must not be empty", str(ctx.exception))
+
+    def test_whitespace_brb_scene_raises_value_error(self):
+        """brb_scene must not be whitespace-only."""
+        with self.assertRaises(ValueError) as ctx:
+            brb_scene_collection(text="BRB", live_scene="Live", brb_scene="   ")
+        self.assertIn("must not be empty", str(ctx.exception))
+
+    def test_identical_live_and_brb_scene_raises_value_error(self):
+        """live_scene and brb_scene must have different names."""
+        with self.assertRaises(ValueError) as ctx:
+            brb_scene_collection(text="BRB", live_scene="BRB", brb_scene="BRB")
+        self.assertIn("must have different", str(ctx.exception))
+
+    def test_live_scene_collides_with_brb_text_raises_value_error(self):
+        """live_scene must not collide with BRB Text source name."""
+        with self.assertRaises(ValueError) as ctx:
+            brb_scene_collection(text="BRB", live_scene="BRB Text", brb_scene="BRB")
+        self.assertIn("BRB source", str(ctx.exception))
+
+    def test_brb_scene_collides_with_brb_text_raises_value_error(self):
+        """brb_scene must not collide with BRB Text source name."""
+        with self.assertRaises(ValueError) as ctx:
+            brb_scene_collection(text="BRB", live_scene="Live", brb_scene="BRB Text")
+        self.assertIn("BRB source", str(ctx.exception))
+
+    def test_live_scene_collides_with_brb_image_raises_value_error(self):
+        """live_scene must not collide with BRB Image source name."""
+        with self.assertRaises(ValueError) as ctx:
+            brb_scene_collection(text="BRB", live_scene="BRB Image", brb_scene="BRB")
+        self.assertIn("BRB source", str(ctx.exception))
+
+    def test_brb_scene_collides_with_brb_image_raises_value_error(self):
+        """brb_scene must not collide with BRB Image source name."""
+        with self.assertRaises(ValueError) as ctx:
+            brb_scene_collection(text="BRB", live_scene="Live", brb_scene="BRB Image")
+        self.assertIn("BRB source", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
