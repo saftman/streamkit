@@ -14,7 +14,7 @@
 
 **Run an IRL stream from your phone or backpack rig.** Set up a MediaMTX relay, check the incoming bitrate and discover OBS scenes from one local dashboard. No StreamKit account or cloud service required.
 
-[Download v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha) &middot; [First stream](docs/guides/first-stream.md) &middot; [Find a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) &middot; [Help test the release](https://github.com/saftman/streamkit/milestone/9)
+[Download v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha) &middot; [First stream](docs/guides/first-stream.md) &middot; [Find a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) &middot; [Discussions](https://github.com/saftman/streamkit/discussions)
 
 ![StreamKit dashboard showing local stream health, relay bitrate and OBS connection](docs/screenshots/dashboard-desktop.png)
 
@@ -95,6 +95,8 @@ streamkit dashboard
 Use `python -m pip install -e .` for development. The runtime uses only the Python standard library. Run `streamkit-desktop` to open the dashboard in your browser.
 
 The PyPI package named `streamkit` belongs to a separate project. Use the source checkout or GitHub Releases for this toolkit.
+
+To install the tagged alpha without Git, download its wheel and checksum from [GitHub Releases](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha). Verify the wheel against `SHA256SUMS.txt`, then run `python -m pip install ./streamkit-0.3.0a0-py3-none-any.whl` in your virtual environment.
 
 ## Screenshots
 
@@ -326,6 +328,7 @@ The [first stable release](https://github.com/saftman/streamkit/milestone/9) nee
 ## Contributing
 
 - **New here?** Pick a [first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) and comment with your plan. Wait for assignment before starting.
+- **Trying StreamKit?** [Share your setup or ask what to try](https://github.com/saftman/streamkit/discussions/140). A short report about one confusing step can lead to a focused improvement.
 - **Streamers and testers** can share a [test result](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22testing%22) with the build, operating system, steps and outcome. Leave out personal URLs, passwords and keys.
 - **Designers and writers** can contribute an [annotated flow](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22design%22) or improve a [guide](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22documentation%22). A screenshot with a suggested change is a useful starting point.
 - **Developers** can browse [help wanted](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22help+wanted%22) or try the [CLI walkthrough](docs/adding-a-command.md).

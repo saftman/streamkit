@@ -22,7 +22,7 @@ In the StreamKit dashboard open **Setup → Connect OBS**:
 
 Choose **Test OBS connection & discover scenes**. A successful test shows the obs-websocket version, the current program scene and the scene names OBS returned. The scene names become suggestions in setup step 5.
 
-The connection test uses a real obs-websocket 5 handshake and a `GetSceneList` request. It was tested against a local test server, not a live OBS instance, in the onboarding work. If the test fails, see [Troubleshooting](troubleshooting.md#obs-websocket-problems).
+The connection test uses an obs-websocket 5 handshake and a `GetSceneList` request. It was verified on Windows with OBS Studio 32.2.2, obs-websocket 5.7.4 and a local test collection. If the test fails, see [Troubleshooting](troubleshooting.md#obs-websocket-problems).
 
 ## Add a browser overlay
 
