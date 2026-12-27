@@ -157,6 +157,8 @@ Standalone binaries bundle Python 3.11 and need no separate Python installation.
 
 ```bash
 streamkit --version
+# On main, check the installed CLI and assets before setup
+streamkit diagnose
 streamkit dashboard --port 8765
 streamkit parse "srt://gw.example.com:6000?streamid=publish/live&latency=150"
 streamkit mask "rtmp://live.example.com/live/supersecretkey"

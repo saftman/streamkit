@@ -30,6 +30,7 @@ jobs:
         run: |
           python -m pip install --no-deps .
           cd "$RUNNER_TEMP"
+          python -I -m streamkit diagnose --json
           python -I -m streamkit parse --mask rtmp://example.org/live/synthetic
           python -I - <<'PY'
           from importlib.metadata import version

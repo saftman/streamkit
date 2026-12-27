@@ -69,6 +69,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_mask = sub.add_parser("mask", help="mask the stream key or passphrase in an ingest URL")
     p_mask.add_argument("url")
 
+    p_diagnose = sub.add_parser("diagnose", help="check the local installation without reading setup")
+    p_diagnose.add_argument("--json", action="store_true", help="write a machine-readable report")
+
     p_overlay = sub.add_parser("overlay", help="generate an offline OBS Browser Source overlay")
     p_overlay.add_argument("kind", choices=OVERLAYS)
     p_overlay.add_argument("--text", help="custom headline")
@@ -604,7 +607,23 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         if args.command == "setup":
             return _run_setup_command(args)
-        if args.command == "parse":
+        if args.command == "diagnose":
+            from .diagnostics import build_installation_report
+
+            report = build_installation_report()
+            if args.json:
+                print(json.dumps(report, indent=2))
+            else:
+                system = report["os"]
+                print(f"StreamKit {report['streamkit_version']} (Python {report['python_version']})")
+                print(f"OS: {system['name']} {system['release']} ({system['architecture']})")
+                for check in report["checks"]:
+                    print(f"[{check['status'].upper()}] {check['kind']} {check['name']}")
+                print("Scope: installation only. No setup or connections were checked.")
+            if report["status"] != "ok":
+                print("error: installation checks failed. Reinstall StreamKit from the official release or source.", file=sys.stderr)
+                return 2
+        elif args.command == "parse":
             try:
                 parsed = parse_ingest(mask_ingest(args.url) if args.mask else args.url)
             except ValueError:

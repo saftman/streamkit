@@ -10,6 +10,12 @@ Each failed check shows the problem and suggested fixes. The terminal command ex
 
 ## Where to look first
 
+On the main branch, run `streamkit diagnose` to check the installation before running setup. It reports StreamKit and Python versions, OS name, release and architecture, and checks for importable modules and readable, nonempty dashboard files. It works without a setup profile or network. It omits hostnames, file paths outside the package, environment values and credentials.
+
+Use `streamkit diagnose --json` for JSON on stdout. Schema version 1 includes `status`, `streamkit_version`, `python_version`, `os` and a list of `checks`. Each check gives a `kind`, package-relative `name` and `status`. Exit code 0 means the installation checks passed. Code 2 means a check failed and includes an instruction on stderr to reinstall from an official download or source checkout. Share the report with a support request if you're comfortable sharing the reported OS details.
+
+Use `streamkit setup diagnose` for a report about a saved setup. The standalone alpha binaries at v0.3.0-alpha have the setup command only.
+
 | Check | What it tests |
 | --- | --- |
 | Configuration validation | Saved setup is valid and MediaMTX YAML can be generated. |
