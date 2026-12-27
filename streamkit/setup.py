@@ -250,11 +250,11 @@ class SetupConfig:
     _obs_password_set: bool = field(default=False, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        if self.deployment not in DEPLOYMENTS:
+        if not isinstance(self.deployment, str) or self.deployment not in DEPLOYMENTS:
             raise ValueError(
                 f"unsupported deployment type: {self.deployment!r} (choose from {', '.join(DEPLOYMENTS)})"
             )
-        if self.source not in SOURCES:
+        if not isinstance(self.source, str) or self.source not in SOURCES:
             raise ValueError(
                 f"unsupported streaming source: {self.source!r} (choose from {', '.join(SOURCES)})"
             )

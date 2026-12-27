@@ -85,7 +85,11 @@ class SetupConfigTests(unittest.TestCase):
     def test_invalid_configuration_is_rejected_with_clear_errors(self):
         cases = [
             {"deployment": "cloud_magic"},
+            {"deployment": []},
+            {"deployment": {}},
             {"source": "satellite"},
+            {"source": []},
+            {"source": {}},
             {"preferred_protocol": "http"},
             {"advertise_host": "rtmp://example.com"},
             {"advertise_host": "example.com/path"},

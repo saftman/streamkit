@@ -149,6 +149,10 @@ class SetupApiTests(unittest.TestCase):
 
                 for bad_body in (
                     {"advertise_host": "rtmp://bad"},
+                    {"deployment": []},
+                    {"deployment": {}},
+                    {"source": []},
+                    {"source": {}},
                     {"rtmp_port": 70000},
                     {"rtmp_port": 9997},
                     {"stream_key": "****1234"},
