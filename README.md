@@ -14,6 +14,8 @@
 
 **Run an IRL stream from your phone or backpack rig.** Set up a MediaMTX relay, check the incoming bitrate and discover OBS scenes from one local dashboard. No StreamKit account or cloud service required.
 
+[Try the interactive browser demo](https://saftman.github.io/streamkit/demo/) — the real dashboard interface with synthetic data, no install needed.
+
 [Download v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha) &middot; [First stream](docs/guides/first-stream.md) &middot; [Local demo](docs/guides/local-test-stream.md) &middot; [Contributor quickstart](docs/quickstart.md) &middot; [Find a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) &middot; [Discussions](https://github.com/saftman/streamkit/discussions)
 
 ![StreamKit dashboard showing local stream health, relay bitrate and OBS connection](docs/screenshots/dashboard-desktop.png)

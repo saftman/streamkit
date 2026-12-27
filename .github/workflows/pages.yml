@@ -7,7 +7,8 @@ on:
       - 'site/**'
       - 'docs/assets/social-preview.png'
       - 'docs/screenshots/dashboard-desktop.png'
-      - 'streamkit/web/favicon.svg'
+      - 'streamkit/web/**'
+      - 'scripts/build_demo_site.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -31,13 +32,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
-      - name: Assemble static site
-        run: |
-          mkdir _site
-          cp site/index.html site/style.css site/sitemap.xml site/llms.txt _site/
-          cp docs/assets/social-preview.png _site/preview.png
-          cp docs/screenshots/dashboard-desktop.png _site/dashboard.png
-          cp streamkit/web/favicon.svg _site/favicon.svg
+      - name: Assemble static site and demo
+        run: python3 scripts/build_demo_site.py _site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

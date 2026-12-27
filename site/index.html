@@ -37,6 +37,7 @@
   <header class="shell top">
     <a class="brand" href="./"><img src="favicon.svg" alt="" width="26" height="26"> StreamKit</a>
     <nav aria-label="Project links">
+      <a href="demo/">Live demo</a>
       <a href="#contribute">Contribute</a>
       <a href="https://github.com/saftman/streamkit">GitHub</a>
     </nav>
@@ -46,14 +47,15 @@
       <h1>Run and monitor your IRL stream locally</h1>
       <p>StreamKit helps OBS users and IRL streamers configure a MediaMTX relay, measure incoming bitrate and prepare browser overlays. Everything runs on your own machine or self-hosted relay.</p>
       <div class="actions">
-        <a class="primary" href="https://github.com/saftman/streamkit/releases">Download the alpha</a>
+        <a class="primary" href="demo/">Open the interactive demo</a>
+        <a href="https://github.com/saftman/streamkit/releases">Download the alpha</a>
         <a href="https://github.com/saftman/streamkit/blob/main/docs/guides/local-test-stream.md">Try a local test stream</a>
       </div>
-      <p class="note">Free and open source. Desktop downloads for Windows x64, Linux x64 and macOS arm64.</p>
+      <p class="note">The interactive demo runs the real dashboard interface with synthetic data in your browser. No install, server or credentials needed. Free and open source. Desktop downloads for Windows x64, Linux x64 and macOS arm64.</p>
     </section>
     <figure>
       <img src="dashboard.png" alt="StreamKit dashboard showing ingest bitrate, relay health and OBS connection" width="1440" height="1320">
-      <figcaption>StreamKit dashboard with local test data.</figcaption>
+      <figcaption>StreamKit dashboard with local test data. <a href="demo/">Open the interactive demo</a>.</figcaption>
     </figure>
     <section class="about" aria-labelledby="features">
       <h2 id="features">From encoder to OBS</h2>
@@ -67,6 +69,7 @@
     <section class="about" aria-labelledby="questions">
       <h2 id="questions">Common questions</h2>
       <dl>
+        <div><dt>Can I try it in the browser first?</dt><dd>Yes. The <a href="demo/">interactive demo</a> uses the real dashboard interface and synthetic stream data. It does not contact a local server or use real credentials.</dd></div>
         <div><dt>Can I test it without a streaming account?</dt><dd>Yes. Send test video from OBS or FFmpeg to a local MediaMTX relay via RTMP or SRT. The dashboard reads the relay on the same machine.</dd></div>
         <div><dt>How do I install the Python package?</dt><dd>Use the official wheel in GitHub Releases or install a checkout from the repository. Follow the <a href="https://github.com/saftman/streamkit#from-source-python-39">source installation guide</a>.</dd></div>
       </dl>
