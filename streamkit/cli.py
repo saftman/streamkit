@@ -77,11 +77,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_parse = sub.add_parser("parse", help="validate an ingest URL and print its parts")
-    p_parse.add_argument("url")
+    p_parse.add_argument("url", nargs="?")
     p_parse.add_argument("--mask", action="store_true", help="mask the stream key or streamid in JSON")
+    p_parse.add_argument("--batch", metavar="FILE", help="read one URL per line from FILE (or - for stdin) and print JSON Lines; secrets are masked")
 
     p_mask = sub.add_parser("mask", help="mask the stream key or passphrase in an ingest URL")
-    p_mask.add_argument("url")
+    p_mask.add_argument("url", nargs="?")
+    p_mask.add_argument("--batch", metavar="FILE", help="read one URL per line from FILE (or - for stdin) and print JSON Lines")
 
     p_diagnose = sub.add_parser("diagnose", help="check the local installation without reading setup")
     p_diagnose.add_argument("--json", action="store_true", help="write a machine-readable report")
@@ -645,6 +647,54 @@ def _run_setup_command(args: argparse.Namespace) -> int:
     raise ValueError(f"unknown setup command: {command!r}")
 
 
+def _batch_lines(source: str):
+    def entries(stream):
+        for lineno, raw in enumerate(stream, 1):
+            line = raw.strip()
+            if line:
+                yield lineno, line
+
+    if source == "-":
+        yield from entries(sys.stdin)
+        return
+    with open(source, "r", encoding="utf-8", errors="replace") as stream:
+        yield from entries(stream)
+
+
+def _run_batch(command: str, source: str) -> int:
+    """Process one URL per line and print one JSON object per non-empty line.
+
+    Errors never include the line's text or parser details that may contain a
+    secret. Exit code: 0 if every line succeeded, 1 if any line failed.
+    """
+    ok = failed = 0
+    try:
+        for lineno, line in _batch_lines(source):
+            if command == "parse":
+                try:
+                    parsed = parse_ingest(mask_ingest(line))
+                except ValueError:
+                    entry, passed = {"line": lineno, "ok": False, "error": "invalid ingest URL"}, False
+                else:
+                    entry, passed = {"line": lineno, "ok": True, "data": parsed.to_dict()}, True
+            else:
+                try:
+                    masked = mask_ingest(line)
+                except ValueError:
+                    entry, passed = {"line": lineno, "ok": False, "error": "invalid ingest URL"}, False
+                else:
+                    entry, passed = {"line": lineno, "ok": True, "masked": masked}, True
+            print(json.dumps(entry))
+            if passed:
+                ok += 1
+            else:
+                failed += 1
+    except OSError as exc:
+        raise ValueError(f"cannot read batch input {source!r}: {exc.strerror or exc}") from None
+    print(f"batch: {ok} ok, {failed} failed", file=sys.stderr)
+    return 1 if failed else 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     raw = list(sys.argv[1:] if argv is None else argv)
     if raw and raw[0] == "setup":
@@ -690,6 +740,10 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print("error: installation checks failed. Reinstall StreamKit from the official release or source.", file=sys.stderr)
                 return 2
         elif args.command == "parse":
+            if (args.url is None) == (args.batch is None):
+                raise ValueError("provide an ingest URL or --batch FILE")
+            if args.batch is not None:
+                return _run_batch("parse", args.batch)
             try:
                 parsed = parse_ingest(mask_ingest(args.url) if args.mask else args.url)
             except ValueError:
@@ -699,6 +753,10 @@ def main(argv: Optional[List[str]] = None) -> int:
                 raise
             print(json.dumps(parsed.to_dict(), indent=2))
         elif args.command == "mask":
+            if (args.url is None) == (args.batch is None):
+                raise ValueError("provide an ingest URL or --batch FILE")
+            if args.batch is not None:
+                return _run_batch("mask", args.batch)
             print(mask_ingest(args.url))
         elif args.command == "overlay":
             overlay = render_overlay(args.kind, args.text, args.background)

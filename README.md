@@ -169,6 +169,9 @@ streamkit parse "srt://gw.example.com:6000?streamid=publish/live&latency=150"
 streamkit mask "rtmp://live.example.com/live/supersecretkey"
 # Structured output with a masked target
 streamkit parse --mask "rtmp://example.org/live/sample-key"
+# Batch mode: one URL per line, one JSON object per URL on stdout
+streamkit parse --batch urls.txt
+streamkit mask --batch - < urls.txt
 streamkit presets 1080 60 --max-kbps 7500
 streamkit presets 720 60
 streamkit presets 1920 30 --portrait
@@ -229,6 +232,17 @@ Dashboard options: `streamkit dashboard --host 127.0.0.1 --port 8765` serves the
 - [Watchdog heartbeat reference](docs/watchdog.md)
 
 `streamkit parse` prints raw URL parts, including the stream key. Use `streamkit mask` for a URL or `streamkit parse --mask` for JSON. Inspect hostnames and visible suffixes before sharing.
+
+### Batch mode
+
+`parse --batch FILE` and `mask --batch FILE` read one ingest URL per line from `FILE`, or from stdin when `FILE` is `-`. Blank lines are skipped and every other line produces one JSON object on stdout:
+
+```json
+{"line": 1, "ok": true, "data": {"scheme": "srt", "host": "gw.example.com", "port": 6000, "target": "******/live", "mode": "caller", "latency_ms": 150}}
+{"line": 2, "ok": false, "error": "invalid ingest URL"}
+```
+
+`parse --batch` always masks stream keys, streamids and passwords in `data`, and `mask --batch` returns the masked URL in `masked`. Error entries never repeat the input line or parser details. A summary line goes to stderr. Exit codes: `0` if every line succeeded, `1` if any line failed, `2` if the batch file cannot be read or the arguments are invalid.
 
 A minimal `relay.json` for `streamkit relay`:
 

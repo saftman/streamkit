@@ -502,5 +502,107 @@ class TestSquarePresets(unittest.TestCase):
         self.assertEqual(data["height"], 1080)
 
 
+class BatchCliTests(unittest.TestCase):
+    def run_cli(self, *args, stdin=None):
+        return subprocess.run(
+            [sys.executable, "-m", "streamkit", *args],
+            input=stdin,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_parse_batch_file_skips_blanks_and_masks_secrets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "urls.txt"
+            path.write_text(
+                "rtmp://live.example.com/live/supersecretkey\n"
+                "\n"
+                "not a url\n"
+                "srt://gw.example.com:6000?streamid=publish%2Fprivate&latency=150\n",
+                encoding="utf-8",
+            )
+            result = self.run_cli("parse", "--batch", str(path))
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        entries = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual([entry["line"] for entry in entries], [1, 3, 4])
+        self.assertEqual([entry["ok"] for entry in entries], [True, False, True])
+        self.assertEqual(entries[0]["data"]["host"], "live.example.com")
+        self.assertEqual(entries[0]["data"]["target"], "live/**********tkey")
+        self.assertEqual(entries[2]["data"]["target"], "***********vate")
+        self.assertEqual(entries[2]["data"]["latency_ms"], 150)
+        self.assertEqual(entries[1]["error"], "invalid ingest URL")
+        self.assertNotIn("supersecret", result.stdout + result.stderr)
+        self.assertNotIn("publish/private", result.stdout + result.stderr)
+        self.assertIn("batch: 2 ok, 1 failed", result.stderr)
+
+    def test_batch_errors_do_not_echo_invalid_line_details(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "urls.txt"
+            path.write_text(
+                "rtmp://example.org:privateport/live/key\n"
+                "srt://example.org?mode=private-value\n",
+                encoding="utf-8",
+            )
+            result = self.run_cli("parse", "--batch", str(path))
+
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("private", result.stdout + result.stderr)
+        entries = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual([entry["error"] for entry in entries], ["invalid ingest URL", "invalid ingest URL"])
+
+    def test_mask_batch_from_stdin_returns_masked_urls(self):
+        urls = (
+            "rtmp://live.example.com/live/topsecretkey\n"
+            "\n"
+            "srt://gw.example.com:6000?streamid=abc12345&passphrase=hunter2hunter2\n"
+        )
+        result = self.run_cli("mask", "--batch", "-", stdin=urls)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entries = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual([(entry["line"], entry["ok"]) for entry in entries], [(1, True), (3, True)])
+        self.assertTrue(entries[0]["masked"].startswith("rtmp://live.example.com/live/"))
+        self.assertTrue(entries[1]["masked"].startswith("srt://gw.example.com:6000?"))
+        self.assertNotIn("topsecret", result.stdout + result.stderr)
+        self.assertNotIn("abc12345", result.stdout + result.stderr)
+        self.assertNotIn("hunter2", result.stdout + result.stderr)
+
+    def test_batch_all_valid_exits_zero_and_parse_mask_flag_is_accepted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "urls.txt"
+            path.write_text("rtmp://live.example.com/live/key12345\n", encoding="utf-8")
+            plain = self.run_cli("parse", "--batch", str(path))
+            flagged = self.run_cli("parse", "--mask", "--batch", str(path))
+
+        self.assertEqual(plain.returncode, 0, plain.stderr)
+        self.assertEqual(flagged.returncode, 0, flagged.stderr)
+        self.assertEqual(plain.stdout, flagged.stdout)
+        self.assertNotIn("key12345", plain.stdout)
+
+    def test_batch_missing_file_and_argument_errors_exit_2(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "missing.txt"
+            result = self.run_cli("parse", "--batch", str(missing))
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("cannot read batch input", result.stderr)
+
+        both = self.run_cli("parse", "rtmp://live.example.com/live/key", "--batch", "-")
+        self.assertEqual(both.returncode, 2)
+        self.assertIn("provide an ingest URL or --batch FILE", both.stderr)
+        for command in ("parse", "mask"):
+            neither = self.run_cli(command)
+            self.assertEqual(neither.returncode, 2)
+            self.assertIn("provide an ingest URL or --batch FILE", neither.stderr)
+
+    def test_single_url_output_is_unchanged(self):
+        result = self.run_cli("parse", "rtmp://live.example.com/live/key12345")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("key12345", result.stdout)
+        self.assertEqual(result.stderr, "")
+
+
 if __name__ == "__main__":
     unittest.main()
