@@ -69,7 +69,7 @@ Use the copy buttons in step 3 of the wizard. The key is revealed only for that 
 - **Phone or SRT encoder**: use the full `srt://ADDRESS:8890?streamid=publish:STREAM_KEY&latency=120` URL. See [Smartphone encoder setup](smartphone-encoder.md).
 - **Hardware encoder**: use RTMP or SRT if the device supports it. Check its manual first.
 
-Replace `ADDRESS` with the address the encoder can reach: `127.0.0.1` for OBS on the relay computer, your computer's LAN IP for a phone on the same Wi-Fi, or the server's public IP or hostname for a VPS.
+Use an address the encoder can reach. Enter `127.0.0.1` for an encoder on the relay computer and the relay's LAN IP for a phone on the same Wi-Fi. Over mobile data, enter the relay's private VPN address if the phone is on the same VPN, or the public address of your VPS relay. The StreamKit dashboard keeps its own local address. See [Smartphone encoder setup](smartphone-encoder.md#1-get-the-ingest-details) for the network choices.
 
 ## 5. Verify and test
 

@@ -366,20 +366,23 @@
             <div class="setup-error" id="setup-error" role="alert" hidden></div>
             <div class="setup-status" id="setup-status" role="status" aria-live="polite" hidden></div>
 
-            <div class="setup-panel" data-setup-panel="0" hidden>
-              <h3>Step 1: Choose deployment type</h3>
+            <div class="setup-panel" id="setup-panel-0" role="tabpanel" aria-labelledby="setup-tab-0" data-setup-panel="0" hidden>
+              <h3 tabindex="-1">Step 1: Choose deployment type</h3>
               <p class="setup-hint">Where will the MediaMTX relay run? Only supported options are listed.</p>
               <div class="setup-options" id="setup-deployments"></div>
             </div>
-            <div class="setup-panel" data-setup-panel="1" hidden>
-              <h3>Step 2: Choose streaming source</h3>
+            <div class="setup-panel" id="setup-panel-1" role="tabpanel" aria-labelledby="setup-tab-1" data-setup-panel="1" hidden>
+              <h3 tabindex="-1">Step 2: Choose streaming source</h3>
               <p class="setup-hint">Pick the device or app that sends video to the relay.</p>
               <div class="setup-options" id="setup-sources"></div>
             </div>
-            <div class="setup-panel" data-setup-panel="2" hidden>
-              <h3>Step 3: Configure ingest</h3>
+            <div class="setup-panel" id="setup-panel-2" role="tabpanel" aria-labelledby="setup-tab-2" data-setup-panel="2" hidden>
+              <h3 tabindex="-1">Step 3: Configure ingest</h3>
               <div class="setup-grid-2">
-                <label class="setup-field">Server address (reachable by the encoder)<input id="setup-advertise-host" type="text" autocomplete="off" spellcheck="false" placeholder="127.0.0.1 or relay.example.com"></label>
+                <label class="setup-field">MediaMTX address for your encoder
+                  <input id="setup-advertise-host" type="text" autocomplete="off" spellcheck="false" placeholder="127.0.0.1 or relay.example.com" aria-describedby="setup-ingest-address-help">
+                  <span class="setup-hint" id="setup-ingest-address-help">Use 127.0.0.1 for an encoder on the relay computer. On the same Wi-Fi, use the relay's LAN IP. On mobile data, use the relay's reachable VPN address or public hostname or IP.</span>
+                </label>
                 <label class="setup-field">Preferred protocol for instructions<select id="setup-protocol"><option value="rtmp">RTMP</option><option value="srt">SRT</option></select></label>
               </div>
               <div class="setup-grid-3">
@@ -395,13 +398,13 @@
                   <span class="setup-hint">Failover switches sources when the main source drops. It is not network bonding.</span>
                 </div>
               </div>
-              <div class="setup-subhead"><strong>Connection details</strong> <span class="setup-hint">Stream keys stay hidden until you reveal or copy them.</span></div>
+              <div class="setup-subhead"><strong>Connection details</strong> <span class="setup-hint">Use these URLs to send video to MediaMTX. The StreamKit dashboard stays local. Stream keys stay hidden until you reveal or copy them.</span></div>
               <div class="setup-endpoints" id="setup-endpoints"></div>
               <div class="setup-subhead"><strong>Deployment notes</strong></div>
               <ul class="setup-list" id="setup-deployment-notes"></ul>
             </div>
-            <div class="setup-panel" data-setup-panel="3" hidden>
-              <h3>Step 4: Connect OBS</h3>
+            <div class="setup-panel" id="setup-panel-3" role="tabpanel" aria-labelledby="setup-tab-3" data-setup-panel="3" hidden>
+              <h3 tabindex="-1">Step 4: Connect OBS</h3>
               <p class="setup-hint">Enable Tools → WebSocket Server Settings in OBS. The password is sent only to your local StreamKit backend and is never shown again.</p>
               <div class="setup-grid-3">
                 <label class="setup-field">OBS WebSocket address<input id="setup-obs-host" type="text" autocomplete="off" spellcheck="false" placeholder="127.0.0.1"></label>
@@ -412,8 +415,8 @@
               <div class="setup-actions"><button class="btn btn-primary" id="setup-obs-test" type="button">Test OBS connection &amp; discover scenes</button></div>
               <div class="setup-result" id="setup-obs-result" hidden></div>
             </div>
-            <div class="setup-panel" data-setup-panel="4" hidden>
-              <h3>Step 5: Configure automation</h3>
+            <div class="setup-panel" id="setup-panel-4" role="tabpanel" aria-labelledby="setup-tab-4" data-setup-panel="4" hidden>
+              <h3 tabindex="-1">Step 5: Configure automation</h3>
               <p class="setup-hint">Choose the OBS scenes used for live, BRB, connection lost and reconnecting states.</p>
               <datalist id="setup-scene-options"></datalist>
               <div class="setup-grid-2">
@@ -425,8 +428,8 @@
                 <label class="setup-field">Recovery delay (seconds)<input id="setup-recovery-delay" type="number" min="0" step="0.5"></label>
               </div>
             </div>
-            <div class="setup-panel" data-setup-panel="5" hidden>
-              <h3>Step 6: Verify setup</h3>
+            <div class="setup-panel" id="setup-panel-5" role="tabpanel" aria-labelledby="setup-tab-5" data-setup-panel="5" hidden>
+              <h3 tabindex="-1">Step 6: Verify setup</h3>
               <p class="setup-hint">Run the checks below with MediaMTX, OBS and your encoder ready. Verification is saved only when every required check passes.</p>
               <div class="setup-actions">
                 <button class="btn btn-success" id="setup-verify-btn" type="button">Run setup verification</button>
@@ -482,21 +485,22 @@
   </div>
 </div>
 
-<div class="auth-overlay" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+<dialog class="auth-overlay" id="auth-overlay" aria-labelledby="auth-title" aria-describedby="auth-description">
   <form class="auth-card" id="auth-form">
     <span class="auth-icon"><svg class="icon"><use href="#i-lock"/></svg></span>
     <h2 id="auth-title">Server token required</h2>
-    <p>This StreamKit server is protected. Enter the dashboard token configured on the server. It is kept only in this browser session.</p>
+    <p id="auth-description">Enter a dashboard token if your StreamKit server requires one.</p>
     <label class="field-label" for="auth-token-input">Dashboard token</label>
     <input id="auth-token-input" type="password" autocomplete="off" spellcheck="false" placeholder="STREAMKIT_DASHBOARD_TOKEN">
     <p class="auth-error" id="auth-error" role="alert" hidden></p>
     <div class="auth-actions">
       <button class="btn btn-primary" id="auth-connect-btn" type="submit">Connect to server</button>
       <button class="btn btn-secondary" type="button" id="auth-clear-btn">Forget saved token</button>
+      <button class="btn btn-secondary" type="button" id="auth-close-btn">Close</button>
     </div>
-    <p class="auth-note" id="auth-note">Remote connections should use HTTPS so the token is encrypted in transit.</p>
+    <p class="auth-note" id="auth-note">The token is kept in this browser session.</p>
   </form>
-</div>
+</dialog>
 
 <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 

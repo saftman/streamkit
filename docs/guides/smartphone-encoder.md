@@ -6,9 +6,17 @@ StreamKit's generated relay accepts plain RTMP and SRT publishers. The protocol 
 
 ## 1. Get the ingest details
 
-In setup step 3 choose **Smartphone** as the source. The wizard selects SRT by default; you can switch to RTMP if your app or network needs it.
+Choose **Smartphone** in step 2. The wizard selects SRT by default. You can switch to RTMP in step 3 if your app needs it.
 
-Copy the address from step 3 using the copy buttons. They reveal the stream key only to the clipboard. For a phone on the same Wi-Fi, the server address must be the relay computer's LAN IP (for example `192.168.1.20`), not `127.0.0.1`. For a VPS, use the public IP or hostname.
+In step 3, set **MediaMTX address for your encoder** according to how the phone connects.
+
+| Phone connection | Address to enter |
+| --- | --- |
+| Same Wi-Fi as the relay | The relay's LAN IP, for example `192.168.1.20`. |
+| Mobile data to a home relay over a private VPN | The relay's VPN IP or hostname. If using Tailscale, connect both devices to the same tailnet and allow the phone to reach MediaMTX on the relay. [Tailscale device setup](https://tailscale.com/docs/how-to/connect-to-devices) |
+| Mobile data to a VPS relay | Your VPS's public IP or hostname. Set up relay access and the ingest firewall rules first. [Linux VPS guide](linux-vps-hosting.md) |
+
+On the phone, `127.0.0.1` points to the phone itself. Keep the StreamKit dashboard on its local address and copy the ingest URL into your encoder. The copy button reveals the stream key only to the clipboard.
 
 - RTMP: server `rtmp://ADDRESS:1935/`, stream key `STREAM_KEY`
 - SRT: full URL `srt://ADDRESS:8890?streamid=publish:STREAM_KEY&latency=150`
@@ -52,7 +60,7 @@ Use any app that supports RTMP or SRT publishing. Enter the matching URL from st
 
 ## 3. Network tips
 
-- Connect the phone to the same Wi-Fi as a home relay, or use mobile data for a VPS relay.
+- Before going live outside, turn off Wi-Fi briefly and try a short stream over mobile data. Check for incoming bitrate on the relay computer.
 - On a home network, guest Wi-Fi often blocks phone-to-computer traffic. Use the main network.
 - SRT uses UDP. If SRT fails while RTMP works, check UDP firewall rules.
 - Start with a modest bitrate supported by your uplink. A stable lower bitrate is better than a high bitrate with constant drops.

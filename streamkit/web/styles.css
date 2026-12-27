@@ -427,6 +427,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width
 .setup-progress { height: 4px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
 .setup-progress-bar { height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width 220ms ease; }
 .setup-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.setup-panel h3 { scroll-margin-block-start: 60px; }
 .setup-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 550; }
 .setup-tab .setup-tab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted-dim); }
 .setup-tab.active { color: var(--text); border-color: var(--accent-border); background: var(--accent-soft); }
@@ -507,8 +508,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width
 .toast.is-danger { border-color: var(--danger-border); }
 .toast.is-danger .icon { color: var(--danger); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.dialog-backdrop, .auth-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(4, 6, 9, 0.72); display: flex; align-items: center; justify-content: center; padding: 20px; }
-.dialog-card, .auth-card { width: min(480px, 100%); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); overflow: hidden; }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(4, 6, 9, 0.72); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.dialog-card, .auth-overlay { width: min(480px, 100%); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); overflow: hidden; }
+.auth-overlay { width: min(480px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto; color: var(--text); }
+.auth-overlay::backdrop { background: rgba(4, 6, 9, 0.72); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); }
 .dialog-head h2 { font-size: 14px; font-weight: 600; }
 .dialog-close { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid transparent; border-radius: var(--radius-md); color: var(--muted); }

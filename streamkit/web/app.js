@@ -207,23 +207,35 @@
   function openAuth(required = false, message = "") {
     const overlay = $("#auth-overlay");
     if (!overlay) return;
-    const title = $("#auth-title");
-    if (title) title.textContent = required ? "Server token required" : "Connection token";
-    const note = $("#auth-note");
-    if (note) note.textContent = required
-      ? "This server requires a dashboard token. Remote connections should use HTTPS so the token is encrypted in transit."
-      : "Only needed when STREAMKIT_DASHBOARD_TOKEN is set on the server. Stored in this browser session only.";
+    setText("auth-title", required ? "Server token required" : "Connection token");
+    setText("auth-description", required
+      ? "Enter the dashboard token configured on this StreamKit server."
+      : "Enter a dashboard token if your StreamKit server requires one.");
+    setText("auth-note", required
+      ? "The token stays in this browser session. Use HTTPS for remote connections."
+      : "The token stays in this browser session.");
     const input = $("#auth-token-input");
     const err = $("#auth-error");
     if (err) { err.hidden = true; err.textContent = ""; }
     if (message && err) { err.hidden = false; err.textContent = message; }
-    overlay.hidden = false;
-    if (input) { input.value = ""; window.setTimeout(() => input.focus(), 30); }
+    if (!overlay.open) overlay.showModal();
+    if (input) {
+      input.value = "";
+      input.focus();
+    }
   }
 
   function closeAuth() {
     const overlay = $("#auth-overlay");
-    if (overlay) overlay.hidden = true;
+    if (overlay?.open) overlay.close();
+  }
+
+  function forgetSavedToken() {
+    const hadToken = Boolean(authToken);
+    clearSavedToken();
+    closeAuth();
+    toast(hadToken ? "Saved session token removed." : "This session has no saved token.", "info", 2000);
+    if (hadToken) retryNow();
   }
 
   function handleUnauthorized(message) {
@@ -847,6 +859,10 @@
         banner.hidden = false;
         banner.className = "sync-banner";
         bannerText.textContent = `Disconnected from the StreamKit server. Showing last confirmed state${state ? ` (revision ${state.revision})` : ""}. Retrying in the background.`;
+      } else if (syncState === "auth") {
+        banner.hidden = false;
+        banner.className = "sync-banner is-warning";
+        bannerText.textContent = "This server requires a dashboard token to load the dashboard.";
       } else if (syncState === "stale") {
         banner.hidden = false;
         banner.className = "sync-banner is-warning";
@@ -855,6 +871,8 @@
         banner.hidden = true;
       }
     }
+
+    setText("sync-retry-btn", syncState === "auth" ? "Enter token" : "Retry now");
 
     // Nav badges.
     const liveBadge = $("#nav-live-badge");
@@ -1879,7 +1897,10 @@ function renderSettingsContent() {
     $("#setup-tabs").innerHTML = steps.map((step, i) => {
       const active = i === setupState.step;
       const label = SETUP_TAB_LABELS[i] || step.title;
-      return `<button type="button" role="tab" aria-selected="${active}" class="setup-tab${active ? " active" : ""}${step.complete ? " done" : ""}" data-setup-step="${i}" title="${esc(step.title)}"><span class="setup-tab-dot"></span>${i + 1}. ${esc(label)}</button>`;
+      return `<button type="button" role="tab" id="setup-tab-${i}" aria-controls="setup-panel-${i}"
+        aria-selected="${active}" tabindex="${active ? 0 : -1}"
+        class="setup-tab${active ? " active" : ""}${step.complete ? " done" : ""}"
+        data-setup-step="${i}" title="${esc(step.title)}"><span class="setup-tab-dot" aria-hidden="true"></span>${i + 1}. ${esc(label)}</button>`;
     }).join("");
   }
 
@@ -2080,11 +2101,29 @@ function renderSettingsContent() {
     renderSetupEndpoints();
   }
 
-  function goToSetupStep(index) {
-    setupState.step = Math.max(0, Math.min(5, index));
+  function goToSetupStep(index, focusTab = false) {
+    setupState.step = Math.max(0, Math.min(SETUP_STEP_KEYS.length - 1, index));
     setupShowError("");
     renderSetupTabs();
     renderSetupPanel();
+    const focusTarget = focusTab ? `#setup-tab-${setupState.step}` : `#setup-panel-${setupState.step} h3`;
+    $(focusTarget)?.focus();
+  }
+
+  function handleSetupTabKeydown(event) {
+    const tab = event.target.closest("[data-setup-step]");
+    if (!tab || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const index = Number(tab.dataset.setupStep);
+    const count = SETUP_STEP_KEYS.length;
+    const destinations = {
+      ArrowLeft: (index + count - 1) % count,
+      ArrowRight: (index + 1) % count,
+      Home: 0,
+      End: count - 1,
+    };
+    if (!Object.prototype.hasOwnProperty.call(destinations, event.key)) return;
+    event.preventDefault();
+    goToSetupStep(destinations[event.key], true);
   }
 
   async function loadSetup() {
@@ -2314,7 +2353,7 @@ function renderSettingsContent() {
   }
 
   function handleShortcutKeydown(event) {
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if ($("#auth-overlay").open || event.ctrlKey || event.altKey || event.metaKey) return;
     if (isEditableTarget(event.target)) return;
     const key = event.key;
     if (key === "Escape") {
@@ -2466,13 +2505,13 @@ function renderSettingsContent() {
     if (target.closest("#diag-download-relay")) { downloadSetupRelay(); return; }
 
     if (target.closest("#settings-token-btn")) { openAuth(app.authRequired, ""); return; }
-    if (target.closest("#settings-forget-token")) { clearSavedToken(); toast("Saved session token removed.", "info", 2000); renderAll(); return; }
+    if (target.closest("#settings-forget-token")) { forgetSavedToken(); return; }
     if (target.closest("#settings-shortcuts-btn")) { openShortcutsDialog(); return; }
     const shutdownBtn = target.closest("#settings-shutdown-btn");
     if (shutdownBtn) { await shutdownServer(shutdownBtn); return; }
 
     const setupStep = target.closest("[data-setup-step]");
-    if (setupStep) { goToSetupStep(Number(setupStep.dataset.setupStep)); return; }
+    if (setupStep) { goToSetupStep(Number(setupStep.dataset.setupStep), true); return; }
 
     const endpointCopy = target.closest("[data-endpoint-copy]");
     if (endpointCopy) {
@@ -2564,17 +2603,21 @@ function renderSettingsContent() {
     $("#sidebar-scrim").addEventListener("click", closeSidebar);
 
     $("#refresh-btn").addEventListener("click", () => refreshNow($("#refresh-btn")));
-    $("#sync-retry-btn").addEventListener("click", retryNow);
+    $("#sync-retry-btn").addEventListener("click", () => {
+      if (sync.state === "auth") openAuth(true, "");
+      else retryNow();
+    });
     $("#auth-btn").addEventListener("click", () => openAuth(app.authRequired, ""));
     $("#shortcuts-btn").addEventListener("click", toggleShortcutsDialog);
     $("#shortcuts-close").addEventListener("click", closeShortcutsDialog);
     $("#shortcuts-dialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeShortcutsDialog(); });
 
     $("#auth-form").addEventListener("submit", submitAuth);
-    $("#auth-clear-btn").addEventListener("click", () => {
-      clearSavedToken();
-      const err = $("#auth-error");
-      if (err) { err.hidden = false; err.textContent = "Saved session token cleared. Enter a token to reconnect."; }
+    $("#auth-close-btn").addEventListener("click", closeAuth);
+    $("#auth-clear-btn").addEventListener("click", forgetSavedToken);
+    $("#auth-overlay").addEventListener("close", () => { $("#auth-token-input").value = ""; });
+    $("#auth-overlay").addEventListener("click", (event) => {
+      if (event.target === event.currentTarget) closeAuth();
     });
 
     $("#dock-sheet-toggle").addEventListener("click", () => {
@@ -2597,6 +2640,7 @@ function renderSettingsContent() {
     $("#overlay-form").addEventListener("submit", downloadOverlay);
     $("#setup-back").addEventListener("click", () => { if (setupState.step > 0) goToSetupStep(setupState.step - 1); });
     $("#setup-next").addEventListener("click", setupNext);
+    $("#setup-tabs").addEventListener("keydown", handleSetupTabKeydown);
     $("#setup-obs-test").addEventListener("click", testObsConnection);
     $("#setup-verify-btn").addEventListener("click", runSetupVerify);
     $("#setup-save-btn").addEventListener("click", async () => {
