@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Private security reporting
+    url: https://github.com/saftman/streamkit/security/policy
+    about: Use the private channel for sensitive security reports or accidental exposure of credentials.
   - name: Question or idea
     url: https://github.com/saftman/streamkit/discussions
     about: Ask questions or share your streaming setup.

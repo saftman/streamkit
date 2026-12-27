@@ -6,8 +6,8 @@ from pathlib import Path
 
 
 OFFER = re.compile(
-    r"^/claim\b|\b(?:i(?:'d| would) (?:like|love) to (?:claim|take|work on|tackle)"
-    r"|(?:can|could|may) i (?:take|claim|work on|tackle)"
+    r"^/claim\b|\b(?:i(?:'d| would) (?:like|love) to (?:claim|take(?= (?:this\b|it\b|#))|work on|tackle)"
+    r"|(?:can|could|may) i (?:take(?= (?:this\b|it\b|#))|claim|work on|tackle)"
     r"|(?:please|can you|could you) assign|assign (?:this )?(?:issue )?to me"
     r"|claiming this (?:one|issue))\b",
     re.MULTILINE,
@@ -24,6 +24,10 @@ def label_changes(event, issue):
     else:
         desired.discard("claimed")
         body = event.get("comment", {}).get("body", "").lower().replace("\u2019", "'")
+        body = re.sub(r"<!--.*?(?:-->|$)", "", body, flags=re.DOTALL)
+        body = re.sub(r"^\s*```[^\n]*\n.*?(?:^\s*```[^\n]*|\Z)", "", body,
+                      flags=re.MULTILINE | re.DOTALL)
+        body = "\n".join(line for line in body.splitlines() if not line.lstrip().startswith(">"))
         if OFFER.search(body):
             desired.add("needs-assignment")
     for label in sorted(desired - current):

@@ -153,6 +153,8 @@ python -m zipfile -l dist/streamkit-*.whl | grep streamkit/web/
 
 ## Review and QA
 
+Volunteer reviewers can start with the [review guide and PR queue](docs/reviewing.md).
+
 Every change is verified independently before merge:
 
 - A reviewer reads the full diff and runs the relevant checks on the exact commit, or confirms the CI run on that commit.

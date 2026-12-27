@@ -29,7 +29,16 @@ body:
     id: version
     attributes:
       label: Version or commit
-      placeholder: "0.1.0 or commit hash"
+      placeholder: "0.3.0-alpha or commit hash"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and install method
+      placeholder: "Windows x64 desktop ZIP, or Linux with Python 3.11 from source"
+    validations:
+      required: true
   - type: checkboxes
     id: checks
     attributes:

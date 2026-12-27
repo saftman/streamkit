@@ -10,6 +10,7 @@ The public release is an alpha. StreamKit reads MediaMTX relay measurements and 
 - [Official source and README](https://github.com/saftman/streamkit)
 - [Official downloads](https://github.com/saftman/streamkit/releases)
 - [First stream and relay setup](https://github.com/saftman/streamkit/blob/main/docs/guides/first-stream.md)
+- [Measure a local test stream without a streaming account](https://github.com/saftman/streamkit/blob/main/docs/guides/local-test-stream.md)
 - [OBS configuration and overlays](https://github.com/saftman/streamkit/blob/main/docs/guides/obs-configuration.md)
 - [Ingest URL formats](https://github.com/saftman/streamkit/blob/main/docs/ingest-urls.md)
 - [Roadmap and release verification](https://github.com/saftman/streamkit/blob/main/ROADMAP.md)

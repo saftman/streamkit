@@ -48,19 +48,21 @@ jobs:
           forks=$(echo "$repo" | jq '.forks_count')
           open_issues=$(echo "$repo" | jq '.open_issues_count')
 
-          open_prs=$(api "repos/$REPO/pulls?state=open&per_page=100")
+          open_prs=$(api --paginate --slurp "repos/$REPO/pulls?state=open&per_page=100" --jq 'add')
           open_pr_count=$(echo "$open_prs" | jq 'length')
-          pr_lines=$(echo "$open_prs" | jq -r '.[] | "- #\(.number) \(.title) (@\(.user.login), updated \(.updated_at))"' | head -20)
+          pr_lines=$(echo "$open_prs" | jq -r '.[:20][] | "- [#\(.number)](\(.html_url)) (updated \(.updated_at))"')
+          ready=$(gh pr list --repo "$REPO" --search '-is:draft review:none' --limit 30 --json number,url,author |
+            jq -r '.[] | select(.author.is_bot != true) | "- [#\(.number)](\(.url))"')
 
-          issues=$(api "repos/$REPO/issues?state=open&per_page=100")
+          issues=$(api --paginate --slurp "repos/$REPO/issues?state=open&per_page=100" --jq 'add')
           issue_only=$(echo "$issues" | jq '[.[] | select(.pull_request == null)]')
           issue_count=$(echo "$issue_only" | jq 'length')
           waiting=$(api --paginate "repos/$REPO/issues?state=open&labels=needs-assignment&per_page=100" --jq '.[] | select(.pull_request == null and (.assignees|length)==0) | "- [#" + (.number|tostring) + "](" + .html_url + ")"')
-          unanswered=$(echo "$issue_only" | jq -r '.[] | select(.comments == 0) | "- #\(.number) \(.title)"' | head -15)
-          claimed=$(echo "$issue_only" | jq -r '.[] | select((.assignees|length) > 0) | "- #\(.number) \(.title) -> @" + ([.assignees[].login] | join(", @"))' | head -15)
+          triage=$(echo "$issue_only" | jq -r '[.[] | select(any(.labels[]; .name == "needs-triage"))][:20][] | "- [#\(.number)](\(.html_url))"')
+          claimed=$(echo "$issue_only" | jq -r '[.[] | select((.assignees|length) > 0)][:15][] | "- [#\(.number)](\(.html_url)) -> " + ([.assignees[].login] | join(", "))')
 
           runs=$(api "repos/$REPO/actions/runs?per_page=20")
-          failed_runs=$(echo "$runs" | jq -r '.workflow_runs[] | select(.conclusion=="failure" or .conclusion=="timed_out") | "- \(.name) #\(.run_number): \(.conclusion) (\(.html_url))"' | head -10)
+          failed_runs=$(echo "$runs" | jq -r '[.workflow_runs[] | select(.conclusion=="failure" or .conclusion=="timed_out")][:10][] | "- [Run \(.run_number)](\(.html_url)) (\(.conclusion))"')
 
           {
             echo "# Nightly Maintenance Report"
@@ -68,7 +70,7 @@ jobs:
             echo "- Generated (UTC): $now"
             echo "- Repository: $REPO"
             echo "- Stars: $stars | Forks: $forks | Open issues/PRs (repo count): $open_issues"
-            echo "- Open PRs: $open_pr_count | Open issues (fetched): $issue_count"
+            echo "- Open PRs: $open_pr_count | Open issues: $issue_count"
             echo ""
             echo "## Contributors awaiting assignment"
             echo "${waiting:-None}"
@@ -76,8 +78,11 @@ jobs:
             echo "## Open PRs"
             if [ -n "$pr_lines" ]; then echo "$pr_lines"; else echo "- None"; fi
             echo ""
-            echo "## Open issues with no comments"
-            if [ -n "$unanswered" ]; then echo "$unanswered"; else echo "- None detected in fetched page"; fi
+            echo "## Ready PRs without a review"
+            echo "${ready:-None}"
+            echo ""
+            echo "## Issues awaiting classification"
+            echo "${triage:-None}"
             echo ""
             echo "## Claimed issues"
             if [ -n "$claimed" ]; then echo "$claimed"; else echo "- None detected"; fi

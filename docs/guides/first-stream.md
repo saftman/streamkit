@@ -4,6 +4,8 @@ This guide walks through a first stream with StreamKit, MediaMTX and your encode
 
 The setup wizard, configuration validation, relay YAML generation and secret redaction are tested by the StreamKit test suite. Physical phones, hardware encoders and OBS scene switching were not tested on real hardware for this guide. Steps that need your own device are marked.
 
+To try measured monitoring with just this PC and synthetic video, follow [Test a local stream](local-test-stream.md).
+
 ## 1. Install StreamKit and MediaMTX
 
 - StreamKit: download the release for your platform or install from source (Python 3.9+). See the main README.

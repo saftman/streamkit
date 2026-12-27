@@ -328,6 +328,7 @@ The [first stable release](https://github.com/saftman/streamkit/milestone/9) nee
 ## Contributing
 
 - **New here?** Pick a [first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) and comment with your plan. Wait for assignment before starting.
+- **Want to review?** [Find a PR and check one thing you know well](docs/reviewing.md). A Windows run, keyboard check or docs walkthrough can help a reviewer spot problems before merge.
 - **Trying StreamKit?** [Share your setup or ask what to try](https://github.com/saftman/streamkit/discussions/140). A short report about one confusing step can lead to a focused improvement.
 - **Streamers and testers** can share a [test result](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22testing%22) with the build, operating system, steps and outcome. Leave out personal URLs, passwords and keys.
 - **Designers and writers** can contribute an [annotated flow](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22design%22) or improve a [guide](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22documentation%22). A screenshot with a suggested change is a useful starting point.

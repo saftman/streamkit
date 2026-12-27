@@ -13,11 +13,14 @@ class AssignmentTest(unittest.TestCase):
     def test_offers_including_a_plan_with_status(self):
         for body in ("Hi! I'd like to claim this issue", "I would like to take this",
                      "I\u2019d love to work on this", "I'd like to tackle the remaining status changes",
-                     "Could you assign this issue to me?", "Plan follows.\n/claim"):
+                     "Could you assign this issue to me?", "Plan follows.\n/claim",
+                     "I would like to take #129"):
             self.assertEqual(self.changes(body), [("add", "needs-assignment")], body)
 
     def test_other_comments_and_repeat_offers(self):
-        for body in ("Setup status", "I am not claiming it", "Tests failing", "CI status?"):
+        for body in ("Setup status", "I am not claiming it", "Tests failing", "CI status?",
+                     "I'd like to take a look at the patch", "> I would like to take this",
+                     "```\n/claim\n```", "<!-- /claim -->"):
             self.assertEqual(self.changes(body), [])
         self.assertEqual(self.changes("/claim", ["needs-assignment"]), [])
         self.assertEqual(self.changes("/claim", ["claimed"], True), [])

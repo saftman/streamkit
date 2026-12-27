@@ -2,7 +2,7 @@ name: Issue Assistant
 
 on:
   issues:
-    types: [opened, edited, reopened, assigned, unassigned, closed]
+    types: [opened, labeled, reopened, assigned, unassigned, closed]
   issue_comment:
     types: [created]
 
@@ -16,49 +16,31 @@ concurrency:
 
 jobs:
   triage:
-    if: github.event_name == 'issues' && contains(fromJSON('["opened","edited","reopened"]'), github.event.action) && github.event.issue.user.login != github.repository_owner
+    if: >-
+      github.event_name == 'issues' && contains(fromJSON('["opened","labeled","reopened"]'), github.event.action) &&
+      github.event.issue.user.login != github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Triage new/updated issue
+      - name: Queue unclassified issues
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
-          ISSUE_TITLE: ${{ github.event.issue.title }}
-          ISSUE_BODY: ${{ github.event.issue.body }}
-          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
         run: |
           set -euo pipefail
           api() { gh api -H "Accept: application/vnd.github+json" "$@"; }
-          add_label() { api -X POST "repos/$REPO/issues/$ISSUE_NUMBER/labels" -f "labels[]=$1" >/dev/null; }
-          post_once() {
-            local marker="$1"; local body="$2"
-            local found
-            found=$(api "repos/$REPO/issues/$ISSUE_NUMBER/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -F "$marker" || true)
-            if [ -z "$found" ]; then printf '%s\n\n%s\n' "$body" "$marker" > /tmp/c.md; gh issue comment "$ISSUE_NUMBER" --repo "$REPO" --body-file /tmp/c.md >/dev/null; fi
-          }
-
-          text=$(printf '%s\n%s\n' "$ISSUE_TITLE" "${ISSUE_BODY:-}" | tr '[:upper:]' '[:lower:]')
-
-          # Only infer issue type from the title. Reproduction steps often mention errors.
-          title=$(printf '%s' "$ISSUE_TITLE" | tr '[:upper:]' '[:lower:]')
-          if printf '%s' "$title" | grep -Eq '\b(bug|crash|error|broken|regression|traceback)\b'; then add_label "bug"; fi
-          if printf '%s' "$title" | grep -Eq '\b(feature|enhancement|proposal|request|support)\b'; then add_label "enhancement"; fi
-          if printf '%s' "$title" | grep -Eq '\b(question|how do|how to|help)\b'; then add_label "question"; fi
-
-          # Security-sensitive report: label and advise private route
-          if printf '%s' "$text" | grep -Eq '\b(security|vulnerability|cve|exploit|rce|xss|csrf|ssrf|token leak|secret leak)\b'; then
-            add_label "security"
-            post_once "<!-- streamkit:security -->" "Thanks for the report, @$ISSUE_AUTHOR. This looks security-sensitive. Please avoid posting exploit details or secrets publicly. A maintainer can follow up; if sensitive details are needed, share them privately with the repository owner."
-          fi
-
-          # Missing reproduction/info for bug
-          if printf '%s' "$title" | grep -Eq '\b(bug|crash|error|broken|regression|traceback)\b'; then
-            if ! printf '%s' "$text" | grep -Eq '\b(steps|reproduce|expected|actual|version|windows|linux|mac|python)\b'; then
-              add_label "needs info"
-              post_once "<!-- streamkit:needs-info -->" "Thanks for opening this issue, @$ISSUE_AUTHOR. To help maintainers reproduce it, please include: steps to reproduce, expected vs actual behavior, OS/Python version, and relevant logs/output (with secrets removed)."
-            fi
+          issue="repos/$REPO/issues/$ISSUE_NUMBER"
+          status=$(api "$issue" --jq '
+            if .state != "open" then "skip"
+            elif any(.labels[]; .name == "bug" or .name == "enhancement" or .name == "question" or .name == "security" or .name == "documentation") then
+              if any(.labels[]; .name == "needs-triage") then "clear" else "skip" end
+            elif any(.labels[]; .name == "needs-triage") then "skip"
+            else "queue" end')
+          if [[ "$status" == queue ]]; then
+            api -X POST "$issue/labels" -f 'labels[]=needs-triage' --silent
+          elif [[ "$status" == clear ]]; then
+            api -X DELETE "$issue/labels/needs-triage" --silent
           fi
 
   assignment:
