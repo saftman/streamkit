@@ -339,6 +339,14 @@ class TestDashboard(unittest.TestCase):
         for token in ("handleShortcutKeydown", "isEditableTarget", "shortcuts-dialog", 'key === "?"'):
             self.assertIn(token, js)
 
+    def test_setup_phone_layout_hides_dock_and_scrolls_error_into_view(self):
+        web = Path(obs.__file__).resolve().parent / "web"
+        css = (web / "styles.css").read_text(encoding="utf-8")
+        js = (web / "app.js").read_text(encoding="utf-8")
+        self.assertIn("body:has(#page-setup:not([hidden])) .mobile-dock", css)
+        self.assertRegex(css, r"\.setup-error\s*\{[^}]*scroll-margin-block-start:\s*60px")
+        self.assertIn('el.scrollIntoView({ block: "nearest" });', js)
+
     def test_server_serves_dashboard_and_shutdown(self):
         from streamkit.server import WEB_DIR, create_server
 

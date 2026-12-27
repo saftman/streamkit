@@ -1805,6 +1805,7 @@ function renderSettingsContent() {
     if (!message) { el.hidden = true; el.textContent = ""; return; }
     el.hidden = false;
     el.textContent = message;
+    el.scrollIntoView({ block: "nearest" });
   }
 
   function setupShowStatus(message) {
