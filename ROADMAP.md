@@ -8,11 +8,13 @@ The current public preview is [v0.3.0-alpha](https://github.com/saftman/streamki
 
 Track the [release checks](https://github.com/saftman/streamkit/milestone/9) separately from long-term features. Record the revision, platform, steps and outcome in each issue. Mark missing evidence as untested.
 
-- [ ] Verify a clean install, first launch and shutdown on each advertised OS and architecture. Check asset names and checksums against the draft.
-- [ ] Test upgrading a disposable alpha profile and restoring a backup. Confirm redaction in exported diagnostics.
-- [ ] Verify the first-run flow on a narrow phone and desktop, including missing devices and keyboard navigation.
-- [ ] Check read-only scene discovery in real OBS and measured bitrate with a real local relay. Record the tested versions. Keep unavailable controls disabled.
+- [ ] Verify a clean install, first launch and shutdown on each advertised OS and architecture. Record automatic browser launch in [#135](https://github.com/saftman/streamkit/issues/135) and finish the download-check instructions in [#129](https://github.com/saftman/streamkit/issues/129).
+- [x] Upgrade a disposable profile from the public alpha, verify redaction in exported diagnostics, and restore an untouched backup with the alpha. [Windows verification](https://github.com/saftman/streamkit/issues/133#issuecomment-8120944112).
+- [ ] Finish the first-run review on narrow phone and desktop widths, including missing devices and keyboard navigation. [#127](https://github.com/saftman/streamkit/issues/127).
+- [x] Verify read-only scene discovery with real OBS and measured bitrate with a local relay. The live overlay was exercised with OBS Studio 32.2.2, MediaMTX 1.23.0 and FFmpeg on Windows over loopback. [OBS verification](https://github.com/saftman/streamkit/issues/130), [overlay verification](https://github.com/saftman/streamkit/pull/168).
 - [ ] Review dashboard host restrictions [#28](https://github.com/saftman/streamkit/issues/28), CI results, open regressions, signing status, release notes and rollback steps before promotion. Publishing is a separate maintainer decision.
+
+The [v1.1 milestone](https://github.com/saftman/streamkit/milestone/10) tracks dashboard localization, the first German catalog and instructions for community translators.
 
 ## Available today
 
