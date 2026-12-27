@@ -294,11 +294,14 @@
               <label class="setup-field">Preview
                 <select id="connection-overlay-preview-state"><option value="low">Low bitrate</option><option value="offline">No signal</option><option value="good">Healthy signal</option></select>
               </label>
+              <label class="setup-field">Overlay access token <span class="setup-hint">Optional. Use only with an authenticated server started with STREAMKIT_OVERLAY_TOKEN.</span>
+                <input id="connection-overlay-token" type="password" autocomplete="off" spellcheck="false" placeholder="STREAMKIT_OVERLAY_TOKEN">
+              </label>
               <label class="setup-field">Browser Source URL
                 <input id="connection-overlay-url" type="url" readonly>
               </label>
               <button type="button" class="btn btn-primary" id="connection-overlay-copy">Copy URL</button>
-              <p class="setup-hint">In OBS, add a Browser source above your video. Leave Local file off, paste the URL and set the source size to 400 × 100. Keep StreamKit and MediaMTX running on this machine. For a dashboard that requires a token, use a standalone overlay below.</p>
+              <p class="setup-hint">In OBS, add a Browser source above your video. Leave Local file off, paste the URL and set the source size to 400 × 100. Keep StreamKit and MediaMTX running on this machine. For a dashboard that requires a token, start StreamKit with STREAMKIT_OVERLAY_TOKEN and enter the same token above. Use HTTPS or a trusted TLS tunnel for remote access. Standalone overlays below work without a server.</p>
               <p class="setup-hint" id="connection-overlay-status" role="status"></p>
             </div>
           </div>

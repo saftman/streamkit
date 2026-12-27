@@ -187,6 +187,125 @@ class StateApiTests(unittest.TestCase):
         headers["Authorization"] = "Bearer synthetic-dashboard-token"
         self.assertEqual(self.request_json(url, headers=headers)[0], 200)
 
+    def test_overlay_token_allows_only_read_only_status_when_dashboard_auth_enabled(self):
+        dashboard_token = "synthetic-dashboard-token"
+        overlay_token = "synthetic-overlay-token-123456"
+        self.setup_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "deployment": "local",
+                    "stream_key": "overlay-secret-stream-key",
+                    "obs_password": "overlay-obs-secret",
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        def measured(config, now):
+            result = monitor_result(config, now)
+            result.update(
+                status="measured", primary_ready=True, bitrate_kbps=649.5,
+                note="internal relay address and identifiers",
+                quality={"status": "low", "label": "Low bitrate", "basis": "raw path details"},
+            )
+            return result
+
+        server, base = self.start_server(
+            auth_token=dashboard_token,
+            overlay_token=overlay_token,
+            monitor_probe=measured,
+        )
+        server.state_service.poll_monitoring(now=time.time())
+        url = base + "/api/overlay/connection"
+        overlay_headers = {
+            "X-Streamkit-Action": "overlay:status",
+            "X-Streamkit-Overlay-Token": overlay_token,
+        }
+        self.assertEqual(
+            self.request_json(url, headers=overlay_headers),
+            (200, {"status": "low", "bitrate_kbps": 649.5}),
+        )
+
+        for headers in (
+            {"X-Streamkit-Action": "overlay:status"},
+            {"X-Streamkit-Action": "overlay:status", "X-Streamkit-Overlay-Token": "wrong-overlay-token-123456"},
+        ):
+            status, payload = self.request_json(url, headers=headers)
+            self.assertEqual(status, 401)
+            self.assertEqual(payload, {"error": "Authentication required", "auth_required": True})
+
+        status, _ = self.request_json(url, headers={"X-Streamkit-Overlay-Token": overlay_token})
+        self.assertEqual(status, 403)
+
+        status, _ = self.request_json(
+            url,
+            headers={"X-Streamkit-Action": "overlay:status", "Authorization": f"Bearer {dashboard_token}"},
+        )
+        self.assertEqual(status, 200)
+
+        for path in ("/api/state", "/api/events", "/api/health", "/api/setup", "/api/alerts", "/api/servers"):
+            status, payload = self.request_json(
+                base + path,
+                headers={"X-Streamkit-Overlay-Token": overlay_token},
+            )
+            self.assertEqual(status, 401, path)
+            self.assertEqual(payload, {"error": "Authentication required", "auth_required": True})
+
+        command = {"type": "automation.set", "payload": {"manual_override": "brb"}, "expected_revision": 0}
+        status, _ = self.request_json(
+            base + "/api/state/command",
+            method="POST",
+            body=command,
+            headers={"X-Streamkit-Action": "state:write", "X-Streamkit-Overlay-Token": overlay_token},
+        )
+        self.assertEqual(status, 401)
+        status, _ = self.request_json(
+            base + "/api/overlay",
+            method="POST",
+            body={"kind": "brb"},
+            headers={"X-Streamkit-Action": "overlay:render", "X-Streamkit-Overlay-Token": overlay_token},
+        )
+        self.assertEqual(status, 401)
+
+        server.state_service.poll_monitoring(now=time.time())
+        status, payload = self.request_json(url, headers=overlay_headers)
+        self.assertEqual(status, 200)
+        self.assertEqual(set(payload), {"status", "bitrate_kbps"})
+        serialized = json.dumps(payload)
+        for secret in (dashboard_token, overlay_token, "overlay-secret-stream-key", "overlay-obs-secret"):
+            self.assertNotIn(secret, serialized)
+
+    def test_overlay_access_is_disabled_without_overlay_token(self):
+        server, base = self.start_server(auth_token="synthetic-dashboard-token")
+        server.state_service.poll_monitoring(now=time.time())
+        url = base + "/api/overlay/connection"
+        status, payload = self.request_json(
+            url,
+            headers={
+                "X-Streamkit-Action": "overlay:status",
+                "X-Streamkit-Overlay-Token": "synthetic-overlay-token-123456",
+            },
+        )
+        self.assertEqual(status, 401)
+        self.assertEqual(payload, {"error": "Authentication required", "auth_required": True})
+        status, _ = self.request_json(
+            url,
+            headers={"X-Streamkit-Action": "overlay:status", "Authorization": "Bearer synthetic-dashboard-token"},
+        )
+        self.assertEqual(status, 200)
+
+    def test_overlay_client_reads_token_from_fragment_and_sends_restricted_header(self):
+        web = Path(__file__).resolve().parents[1] / "streamkit" / "web"
+        overlay_js = (web / "connection-overlay.js").read_text(encoding="utf-8")
+        overlay_html = (web / "connection-overlay.html").read_text(encoding="utf-8")
+        app_js = (web / "app.js").read_text(encoding="utf-8")
+        self.assertIn("location.hash", overlay_js)
+        self.assertNotIn('params.get("token")', overlay_js)
+        self.assertIn("X-Streamkit-Overlay-Token", overlay_js)
+        self.assertIn('url.hash = "token="', app_js)
+        self.assertIn('name="referrer" content="no-referrer"', overlay_html)
+
     def test_snapshot_command_conflict_and_idempotency(self):
         self.setup_path.write_text(
             json.dumps(
@@ -458,6 +577,28 @@ class StateApiTests(unittest.TestCase):
         self.assertGreaterEqual(revision, 1)
         self.assertEqual(payload["monitoring"]["status"], "unavailable")
         self.assertEqual(payload["stream"]["status"], "unavailable")
+
+    def test_cli_validates_overlay_token(self):
+        with mock.patch.dict(os.environ, {"STREAMKIT_OVERLAY_TOKEN": "short"}, clear=True):
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = main(["--host", "127.0.0.1", "--port", "0"])
+            self.assertEqual(code, 2)
+            self.assertIn("STREAMKIT_OVERLAY_TOKEN", stderr.getvalue())
+            self.assertIn("at least 16", stderr.getvalue())
+
+        token = "same-token-1234567890"
+        with mock.patch.dict(
+            os.environ,
+            {"STREAMKIT_DASHBOARD_TOKEN": token, "STREAMKIT_OVERLAY_TOKEN": token},
+            clear=True,
+        ):
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = main(["--host", "127.0.0.1", "--port", "0"])
+            self.assertEqual(code, 2)
+            self.assertIn("must differ", stderr.getvalue())
+            self.assertNotIn(token, stderr.getvalue())
 
     def test_cli_refuses_unsafe_remote_configuration(self):
         env = dict(os.environ)

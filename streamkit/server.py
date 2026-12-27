@@ -49,6 +49,7 @@ class DashboardHTTPServer(ThreadingHTTPServer):
         super().__init__(*args, **kwargs)
         self.state_service: Optional[DashboardState] = None
         self.auth_token: Optional[str] = None
+        self.overlay_token: Optional[str] = None
 
     def server_close(self) -> None:
         state = getattr(self, "state_service", None)
@@ -102,6 +103,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             return True
         header = self.headers.get("Authorization", "")
         supplied = header[7:].strip() if header.startswith("Bearer ") else self.headers.get("X-Streamkit-Token", "")
+        return hmac.compare_digest(supplied.encode("utf-8"), str(token).encode("utf-8"))
+
+    def _overlay_authorized(self) -> bool:
+        token = getattr(self.server, "overlay_token", None)
+        if not token:
+            return False
+        supplied = self.headers.get("X-Streamkit-Overlay-Token", "")
         return hmac.compare_digest(supplied.encode("utf-8"), str(token).encode("utf-8"))
 
     def _require_auth(self) -> bool:
@@ -207,11 +215,15 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
-        if path.startswith("/api/") and not self._require_auth():
-            return
         if path == "/api/overlay/connection":
-            if self._require_action_header("overlay:status"):
-                self._send_json(200, self.state_service.connection_overlay())
+            if not self._require_action_header("overlay:status"):
+                return
+            if not (self._authorized() or self._overlay_authorized()):
+                self._require_auth()
+                return
+            self._send_json(200, self.state_service.connection_overlay())
+            return
+        if path.startswith("/api/") and not self._require_auth():
             return
         if path == "/api/state":
             try:
@@ -590,6 +602,7 @@ def create_server(
     heartbeat_seconds: float = 10.0,
     obs_stale_after: float = 30.0,
     auth_token: Optional[str] = None,
+    overlay_token: Optional[str] = None,
 ) -> DashboardHTTPServer:
     """Create the dashboard HTTP server bound to host/port (port 0 = ephemeral)."""
     registry = ServerRegistry(registry_path)
@@ -614,6 +627,7 @@ def create_server(
     server.setup_store = setup_store  # type: ignore[attr-defined]
     server.state_service = state_service  # type: ignore[attr-defined]
     server.auth_token = auth_token  # type: ignore[attr-defined]
+    server.overlay_token = overlay_token  # type: ignore[attr-defined]
     if auto_monitor:
         state_service.start_monitor(interval=monitor_interval)
     return server
@@ -634,9 +648,20 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"error: dashboard assets not found at {WEB_DIR}", file=sys.stderr)
         return 1
     auth_token = os.environ.get("STREAMKIT_DASHBOARD_TOKEN", "").strip() or None
+    overlay_token = os.environ.get("STREAMKIT_OVERLAY_TOKEN", "").strip() or None
     non_loopback = args.host not in _LOOPBACK_HOSTS
     if auth_token is not None and len(auth_token) < 16:
         print("error: STREAMKIT_DASHBOARD_TOKEN must be at least 16 characters", file=sys.stderr)
+        return 2
+    if overlay_token is not None and len(overlay_token) < 16:
+        print("error: STREAMKIT_OVERLAY_TOKEN must be at least 16 characters", file=sys.stderr)
+        return 2
+    if (
+        overlay_token is not None
+        and auth_token is not None
+        and hmac.compare_digest(overlay_token.encode("utf-8"), auth_token.encode("utf-8"))
+    ):
+        print("error: STREAMKIT_OVERLAY_TOKEN must differ from STREAMKIT_DASHBOARD_TOKEN", file=sys.stderr)
         return 2
     if non_loopback and not auth_token:
         print(
@@ -657,6 +682,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             state_path=args.state_path,
             auto_monitor=True,
             auth_token=auth_token,
+            overlay_token=overlay_token,
         )
         tls_enabled = False
         if args.tls_cert and args.tls_key:

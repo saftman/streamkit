@@ -38,7 +38,19 @@ The overlay uses the configured bitrate threshold and real MediaMTX ingest measu
 
 ![OBS capture of the live overlay showing No signal](../assets/connection-overlay-offline.png)
 
-Keep StreamKit and MediaMTX running on the OBS machine. The live overlay expects a loopback dashboard without dashboard-token authentication. Use the standalone overlays below with a token-protected dashboard, and keep authentication enabled on remote dashboards.
+For a local dashboard without a token, keep StreamKit and MediaMTX running on the OBS machine and use the copied URL.
+
+For a token-protected or remote dashboard, start StreamKit with a separate read-only overlay token. It must be at least 16 characters and different from the dashboard token. For example, over HTTPS:
+
+```bash
+STREAMKIT_DASHBOARD_TOKEN=replace-with-a-long-random-token \
+STREAMKIT_OVERLAY_TOKEN=replace-with-a-different-long-random-token \
+streamkit dashboard --host 0.0.0.0 --tls-cert cert.pem --tls-key key.pem
+```
+
+Use HTTPS or a trusted TLS tunnel for remote connections, because the overlay token protects access to live status. In **Library → Overlays**, enter the same overlay token in **Overlay access token** and copy the Browser Source URL. The token is stored in the URL fragment (`#token=...`), so the page request does not include it. The overlay sends it in the `X-Streamkit-Overlay-Token` header only to the read-only status endpoint. Never put the dashboard token, an ingest key or the OBS password in the Browser Source URL.
+
+The overlay still shows only **Low bitrate**, recovery and **No signal**. It cannot call dashboard-control APIs or read detailed monitoring responses. To disable overlay access, remove `STREAMKIT_OVERLAY_TOKEN` and restart StreamKit. Existing Browser Source URLs then stop receiving measurements. Local Browser Source URLs and standalone HTML overlays work as before.
 
 ## Add a standalone browser overlay
 
