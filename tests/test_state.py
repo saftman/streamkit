@@ -452,6 +452,35 @@ class RelayMonitorTests(unittest.TestCase):
             self.assertEqual(low["bitrate_kbps"], 400.0)
             self.assertEqual(low["quality"]["status"], "low")
 
+    def test_returning_path_requires_new_samples(self):
+        with FakeMediaMTXApi() as api:
+            monitor = RelayMonitor(timeout=2)
+            config = self.config(api.port, low_bitrate_kbps=300)
+            primary = {"name": config.stream_key, "ready": True, "bytesReceived": 50000}
+            backup = {"name": config.backup_stream_key, "ready": True, "bytesReceived": 10000}
+            api.payload = {"items": [primary, backup]}
+
+            with mock.patch("streamkit.state.time.monotonic", return_value=10.0):
+                monitor.probe(config, 10.0)
+            api.payload["items"] = [backup]
+            backup["bytesReceived"] = 30000
+            with mock.patch("streamkit.state.time.monotonic", return_value=12.0):
+                failover = monitor.probe(config, 12.0)
+            self.assertEqual(failover["bitrate_kbps"], 80.0)
+
+            primary["bytesReceived"] = 130000
+            api.payload["items"] = [primary, backup]
+            with mock.patch("streamkit.state.time.monotonic", return_value=14.0):
+                returned = monitor.probe(config, 14.0)
+            self.assertEqual(returned["quality"]["status"], "measuring")
+            self.assertIsNone(returned["bitrate_kbps"])
+
+            primary["bytesReceived"] = 210000
+            with mock.patch("streamkit.state.time.monotonic", return_value=16.0):
+                measured = monitor.probe(config, 16.0)
+            self.assertEqual(measured["bitrate_kbps"], 320.0)
+            self.assertEqual(measured["quality"]["status"], "stable")
+
     def test_offline_backup_remote_and_unreachable(self):
         with FakeMediaMTXApi() as api:
             monitor = RelayMonitor(timeout=1)

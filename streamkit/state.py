@@ -219,6 +219,9 @@ class RelayMonitor:
                 error_code="api_unreachable",
             )
 
+        for name in self._previous.keys() - paths.keys():
+            del self._previous[name]
+
         mono = time.monotonic()
         rows: List[Dict[str, Any]] = []
         active_name: Optional[str] = None
