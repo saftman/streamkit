@@ -131,8 +131,8 @@ The dashboard renders real local backend state and measured monitoring data. Con
 - **Read-only OBS overlay access**: on an authenticated dashboard, set a separate `STREAMKIT_OVERLAY_TOKEN` (at least 16 characters, different from the dashboard token) to let an OBS Browser Source show connection warnings. The overlay page reads the token from the URL fragment (`#token=...`) and sends it in `X-Streamkit-Overlay-Token` only to the read-only status endpoint. The overlay token cannot call dashboard-control APIs, and responses contain only connection status and bitrate. Remove `STREAMKIT_OVERLAY_TOKEN` and restart to disable access. Use HTTPS or a trusted TLS tunnel for remote connections.
 - **Ingest URL parsing** for `rtmp://`, `rtmps://`, `srt://` and `srtla://` with default ports (1935, 443, 6000, 5000), SRT `mode`/`latency`/`streamid` support and clear `ValueError` messages.
 - **Log-safe masking** of stream keys, URL passwords, SRT `streamid`/`passphrase` values and secret RTMP query parameters (`key`, `token`, etc.), so you can paste URLs into logs, issues or chat without leaking secrets.
-- **Bitrate presets** from 720p30 to 2160p60 with audio included and ingest-ceiling warnings that keep 10% headroom.
-- **Portrait presets** for phone-only streams: `streamkit presets 1920 30 --portrait` recommends `1080p30-portrait` (4500 kbps) or `1080p60-portrait` (6500 kbps).
+- **Bitrate presets** from 720p30 to 2160p60, including 720p60, 900p30, 1440p30 and 1080p120, with audio included and ingest-ceiling warnings that keep 10% headroom. Presets are general encoder targets, not platform guarantees.
+- **Portrait and square presets** for phone-only and square streams: `streamkit presets 1920 30 --portrait` recommends `1080p30-portrait` (4500 kbps) or `1080p60-portrait` (6500 kbps); `streamkit presets 1080 30 --square` recommends `1080p30-square` (4000 kbps) or `1080p60-square` (6000 kbps).
 - **obs-websocket 5 helpers**: build Identify payloads (op 1), including the SHA-256 + Base64 authentication string, and obs-websocket URLs.
 - **BRB scene collection generator**: creates an OBS Scene Collection JSON with `Live` and `BRB` scenes (text + optional image source).
 - **Stream-drop watchdog**: a small, tested state machine plus `streamkit watchdog` CLI that reads heartbeat lines from stdin and says when to show and hide the BRB scene.
@@ -167,7 +167,9 @@ streamkit mask "rtmp://live.example.com/live/supersecretkey"
 # On main, for masked JSON
 streamkit parse --mask "rtmp://example.org/live/sample-key"
 streamkit presets 1080 60 --max-kbps 7500
+streamkit presets 720 60
 streamkit presets 1920 30 --portrait
+streamkit presets 1080 30 --square
 streamkit brb --text "Be right back" --image C:/overlays/brb.png --out brb.json
 # On main, generate a standalone OBS Browser Source
 streamkit overlay brb --text "Back in five" --out brb.html

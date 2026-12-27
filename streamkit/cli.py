@@ -15,7 +15,7 @@ from .encoders import VERIFIED_ON, get_encoder_profile, list_encoder_profiles, p
 from .ingest import mask_ingest, parse_ingest
 from .obs import brb_scene_collection
 from .overlays import BACKGROUNDS, OVERLAYS, render_overlay
-from .presets import check_ceiling, recommend_portrait_preset, recommend_preset
+from .presets import check_ceiling, recommend_portrait_preset, recommend_preset, recommend_square_preset
 from .relay_config import load_relay_spec, relay_summary, write_mediamtx_config
 from .setup import (
     DEPLOYMENTS,
@@ -78,11 +78,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_overlay.add_argument("--background", choices=BACKGROUNDS, default="dark")
     p_overlay.add_argument("--out", type=Path, help="write HTML to a file instead of stdout")
 
-    p_presets = sub.add_parser("presets", help="recommend bitrate settings for a resolution and fps")
+    p_presets = sub.add_parser(
+        "presets",
+        help="recommend bitrate settings for a resolution and fps",
+        description="Suggest bitrate targets for a resolution and fps. Presets are general encoder targets, not platform guarantees.",
+    )
     p_presets.add_argument("height", type=int)
     p_presets.add_argument("fps", type=int)
     p_presets.add_argument("--max-kbps", type=int, default=None)
-    p_presets.add_argument("--portrait", action="store_true", help="recommend a vertical (portrait) preset")
+    orientation = p_presets.add_mutually_exclusive_group()
+    orientation.add_argument("--portrait", action="store_true", help="recommend a vertical (portrait) preset")
+    orientation.add_argument("--square", action="store_true", help="recommend a square 1080 x 1080 preset")
 
     p_brb = sub.add_parser("brb", help="generate a minimal OBS scene collection with a BRB scene")
     p_brb.add_argument("--text", default="Be right back")
@@ -649,7 +655,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             else:
                 print(overlay, end="")
         elif args.command == "presets":
-            preset = (recommend_portrait_preset(args.fps) if args.portrait else recommend_preset(args.height, args.fps))
+            if args.portrait:
+                preset = recommend_portrait_preset(args.fps)
+            elif args.square:
+                preset = recommend_square_preset(args.fps)
+            else:
+                preset = recommend_preset(args.height, args.fps)
 
             out = {
                 "name": preset.name,

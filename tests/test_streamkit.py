@@ -12,7 +12,15 @@ from pathlib import Path
 
 from streamkit import obs
 from streamkit.ingest import Ingest, mask_ingest, mask_secret, parse_ingest
-from streamkit.presets import PORTRAIT_PRESETS, check_ceiling, recommend_portrait_preset, recommend_preset
+from streamkit.presets import (
+    PORTRAIT_PRESETS,
+    PRESETS,
+    SQUARE_PRESETS,
+    check_ceiling,
+    recommend_portrait_preset,
+    recommend_preset,
+    recommend_square_preset,
+)
 from streamkit.watchdog import StreamWatchdog
 
 
@@ -87,10 +95,35 @@ class TestIngest(unittest.TestCase):
 class TestPresets(unittest.TestCase):
     def test_recommend(self):
         self.assertEqual(recommend_preset(720, 30).name, "720p30")
+        self.assertEqual(recommend_preset(720, 60).name, "720p60")
+        self.assertEqual(recommend_preset(900, 30).name, "900p30")
         self.assertEqual(recommend_preset(1080, 30).name, "1080p30")
         self.assertEqual(recommend_preset(1080, 60).name, "1080p60")
+        self.assertEqual(recommend_preset(1080, 120).name, "1080p120")
+        self.assertEqual(recommend_preset(1440, 30).name, "1440p30")
         self.assertEqual(recommend_preset(1500, 60).name, "2160p60")
         self.assertEqual(recommend_preset(480, 24).total_kbps, 3660)
+
+    def test_builtin_presets_and_bitrates(self):
+        by_name = {preset.name: preset for preset in PRESETS}
+        expected = {
+            "720p30": (1280, 720, 30, 3500),
+            "720p60": (1280, 720, 60, 5000),
+            "900p30": (1600, 900, 30, 4500),
+            "1080p30": (1920, 1080, 30, 5000),
+            "1080p60": (1920, 1080, 60, 7000),
+            "1080p120": (1920, 1080, 120, 12000),
+            "1440p30": (2560, 1440, 30, 8000),
+            "1440p60": (2560, 1440, 60, 12000),
+            "2160p60": (3840, 2160, 60, 24000),
+        }
+        for name, values in expected.items():
+            preset = by_name[name]
+            self.assertEqual((preset.width, preset.height, preset.fps, preset.video_kbps), values)
+            self.assertEqual(preset.audio_kbps, 160)
+            self.assertEqual(preset.total_kbps, values[3] + 160)
+        names = [preset.name for preset in PRESETS]
+        self.assertEqual(names, sorted(names, key=lambda name: (by_name[name].height, by_name[name].fps)))
 
     def test_recommend_rejects_non_positive(self):
         with self.assertRaises(ValueError):
@@ -103,6 +136,27 @@ class TestPresets(unittest.TestCase):
         self.assertEqual(len(warnings), 1)
         self.assertIn("headroom", warnings[0])
         self.assertIn("exceeds", check_ceiling(7160, 6000)[0])
+
+    def test_ceiling_headroom_bounds(self):
+        self.assertEqual(check_ceiling(990, 1000, headroom_percent=1), [])
+        self.assertEqual(
+            check_ceiling(991, 1000, headroom_percent=1),
+            ["991 kbps leaves less than 1% headroom under the 1000 kbps ceiling"],
+        )
+        self.assertEqual(check_ceiling(990, 1000, headroom_percent=1.0), [])
+        self.assertEqual(check_ceiling(895, 1000, headroom_percent=10.5), [])
+        self.assertEqual(len(check_ceiling(896, 1000, headroom_percent=10.5)), 1)
+        warnings = check_ceiling(1, 1, headroom_percent=100)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("less than 100% headroom", warnings[0])
+
+    def test_ceiling_rejects_invalid_headroom(self):
+        for value in (0, -1, 101, True, False, float("nan"), float("inf"), float("-inf"), "10", None, 10j):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    check_ceiling(1000, 2000, headroom_percent=value)
+        with self.assertRaises(ValueError):
+            check_ceiling(1000, None, headroom_percent=0)
 
 
 class TestObs(unittest.TestCase):
@@ -252,6 +306,17 @@ class TestCli(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertEqual(json.loads(res.stdout)["name"], "1080p60")
         self.assertEqual(len(json.loads(res.stdout)["warnings"]), 1)
+        res = self.run_cli("presets", "720", "60")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout)["name"], "720p60")
+        res = self.run_cli("presets", "1080", "120")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout)["name"], "1080p120")
+        res = self.run_cli("presets", "1080", "30", "--square")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout)["name"], "1080p30-square")
+        res = self.run_cli("presets", "1080", "30", "--portrait", "--square")
+        self.assertEqual(res.returncode, 2)
         res = self.run_cli("parse", "not a url")
         self.assertEqual(res.returncode, 2)
         self.assertIn("error:", res.stderr)
@@ -406,6 +471,35 @@ class TestPortraitPresets(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         data = json.loads(res.stdout)
         self.assertEqual(data["name"], "1080p30-portrait")
+
+
+class TestSquarePresets(unittest.TestCase):
+    def test_presets_are_square(self):
+        for preset in SQUARE_PRESETS:
+            self.assertEqual(preset.width, 1080)
+            self.assertEqual(preset.height, 1080)
+
+    def test_recommend_30(self):
+        preset = recommend_square_preset(30)
+        self.assertEqual(preset.name, "1080p30-square")
+        self.assertEqual(preset.video_kbps, 4000)
+
+    def test_recommend_60(self):
+        preset = recommend_square_preset(60)
+        self.assertEqual(preset.name, "1080p60-square")
+        self.assertEqual(preset.video_kbps, 6000)
+
+    def test_reject_non_positive(self):
+        with self.assertRaises(ValueError):
+            recommend_square_preset(0)
+
+    def test_cli_square(self):
+        res = TestCli().run_cli("presets", "1080", "60", "--square")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)
+        self.assertEqual(data["name"], "1080p60-square")
+        self.assertEqual(data["width"], 1080)
+        self.assertEqual(data["height"], 1080)
 
 
 if __name__ == "__main__":

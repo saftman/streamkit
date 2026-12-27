@@ -2,39 +2,54 @@
 
 Run these offline examples from the repository root with `python -m streamkit`.
 Presets return suggested integer bitrate targets, not measured bandwidth or
-encoder configuration. They do not open a connection or control an encoder.
-All presets include 160 kbps of audio in their total.
+encoder configuration. They are general encoder targets, not platform
+guarantees; some services do not accept every resolution or frame rate. They do
+not open a connection or control an encoder. All presets include 160 kbps of
+audio in their total.
 
 ## Built-in presets
 
 | Name | Width × height | FPS | Video (kbps) | Audio (kbps) | Total (kbps) |
 | --- | --- | ---: | ---: | ---: | ---: |
 | `720p30` | 1280 × 720 | 30 | 3500 | 160 | 3660 |
+| `720p60` | 1280 × 720 | 60 | 5000 | 160 | 5160 |
+| `900p30` | 1600 × 900 | 30 | 4500 | 160 | 4660 |
 | `1080p30` | 1920 × 1080 | 30 | 5000 | 160 | 5160 |
 | `1080p60` | 1920 × 1080 | 60 | 7000 | 160 | 7160 |
+| `1080p120` | 1920 × 1080 | 120 | 12000 | 160 | 12160 |
+| `1440p30` | 2560 × 1440 | 30 | 8000 | 160 | 8160 |
 | `1440p60` | 2560 × 1440 | 60 | 12000 | 160 | 12160 |
 | `2160p60` | 3840 × 2160 | 60 | 24000 | 160 | 24160 |
 | `1080p30-portrait` | 1080 × 1920 | 30 | 4500 | 160 | 4660 |
 | `1080p60-portrait` | 1080 × 1920 | 60 | 6500 | 160 | 6660 |
+| `1080p30-square` | 1080 × 1080 | 30 | 4000 | 160 | 4160 |
+| `1080p60-square` | 1080 × 1080 | 60 | 6000 | 160 | 6160 |
 
 The landscape command selects the first table row that covers both the
 requested height and frame rate. If no row covers both, it returns the
 last landscape row (2160p60); it does not reject or invent a larger preset.
-Choose `--portrait` for vertical video: the FPS chooses 30 when at most
-30, otherwise 60. Both positional integers are required by the CLI even
-in portrait mode; the height argument does not affect portrait selection.
-Landscape height and FPS and portrait FPS must be positive.
+Choose `--portrait` for vertical video or `--square` for 1080 × 1080 video:
+the FPS chooses 30 when at most 30, otherwise 60. Both positional integers
+are required by the CLI even in portrait or square mode; the height argument
+does not affect portrait or square selection. Landscape height and FPS, and
+portrait or square FPS, must be positive.
 
 Try each built-in row:
 
 ```sh
 python -m streamkit presets 720 30
+python -m streamkit presets 720 60
+python -m streamkit presets 900 30
 python -m streamkit presets 1080 30
 python -m streamkit presets 1080 60
+python -m streamkit presets 1080 120
+python -m streamkit presets 1440 30
 python -m streamkit presets 1440 60
 python -m streamkit presets 2160 60
 python -m streamkit presets 1920 30 --portrait
 python -m streamkit presets 1920 60 --portrait
+python -m streamkit presets 1080 30 --square
+python -m streamkit presets 1080 60 --square
 ```
 
 Each prints JSON with `name`, `width`, `height`, `fps`, `video_kbps`,
@@ -78,6 +93,12 @@ python -m streamkit presets 1080 60 --max-kbps 7000
 Both return the same 1080p60 fields above. The first has `warnings: []`;
 the second has the exact single warning
 `7160 kbps exceeds the 7000 kbps ceiling`.
+
+Python callers can pass `headroom_percent` to
+`streamkit.presets.check_ceiling()`. It accepts finite numbers from 1 to 100
+inclusive and defaults to 10. Booleans, non-numbers, NaN, infinities and
+values outside that range raise `ValueError`. The CLI keeps the default 10%
+headroom.
 
 Invalid landscape dimensions or a nonpositive ceiling are errors, not
 warnings. For example:
