@@ -21,7 +21,7 @@ from .alerts import AlertStore, AlertStoreError
 from .health import get_health
 from .obs_probe import probe_obs
 from .overlays import render_overlay
-from .servers import ServerRegistry
+from .servers import ServerRegistry, ServerRegistryError
 from .state import DashboardState, StateConflict, StateError, StateStoreError
 from .setup import (
     SetupConfig,
@@ -238,11 +238,20 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             self._send_json(200, get_health())
             return
         if path == "/api/servers":
-            self._send_json(200, {"servers": self.registry.list()})
+            try:
+                servers = self.registry.list()
+            except (ServerRegistryError, OSError) as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
+            self._send_json(200, {"servers": servers})
             return
         if path.startswith("/api/servers/"):
             server_id = path.removeprefix("/api/servers/").strip("/")
-            item = self.registry.get(server_id)
+            try:
+                item = self.registry.get(server_id)
+            except (ServerRegistryError, OSError) as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
             if item is None:
                 self._send_json(404, {"error": "server not found"})
                 return
@@ -374,6 +383,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 if not isinstance(payload, dict):
                     raise ValueError("JSON body must be an object")
                 created = self.registry.register(payload)
+            except ServerRegistryError as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc)})
                 return
@@ -555,6 +567,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             except KeyError:
                 self._send_json(404, {"error": "server not found"})
                 return
+            except ServerRegistryError as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc)})
                 return
@@ -574,7 +589,11 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             if not server_id:
                 self._send_json(400, {"error": "server id is required"})
                 return
-            deleted = self.registry.delete(server_id)
+            try:
+                deleted = self.registry.delete(server_id)
+            except (ServerRegistryError, OSError) as exc:
+                self._send_json(500, {"error": str(exc)})
+                return
             if not deleted:
                 self._send_json(404, {"error": "server not found"})
                 return
