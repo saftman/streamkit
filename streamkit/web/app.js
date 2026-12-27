@@ -103,6 +103,7 @@
 
   /* ---------- Client state ---------- */
   const SESSION_TOKEN_KEY = "streamkit.auth.token";
+  const OVERLAY_TOKEN_KEY = "streamkit.overlay.token";
   let authToken = "";
   try { authToken = window.sessionStorage.getItem(SESSION_TOKEN_KEY) || ""; } catch (err) { authToken = ""; }
 
@@ -1812,11 +1813,16 @@ function renderSettingsContent() {
 
   function updateConnectionOverlay() {
     const mode = $("#connection-overlay-mode").value;
+    const tokenInput = $("#connection-overlay-token");
+    const overlayToken = tokenInput ? tokenInput.value.trim() : "";
     const url = new URL("/connection-overlay.html", window.location.origin);
     url.searchParams.set("mode", mode);
+    if (overlayToken) url.hash = "token=" + encodeURIComponent(overlayToken);
     $("#connection-overlay-url").value = url.href;
-    url.searchParams.set("preview", $("#connection-overlay-preview-state").value);
-    $("#connection-overlay-preview").src = url.href;
+    const previewUrl = new URL("/connection-overlay.html", window.location.origin);
+    previewUrl.searchParams.set("mode", mode);
+    previewUrl.searchParams.set("preview", $("#connection-overlay-preview-state").value);
+    $("#connection-overlay-preview").src = previewUrl.href;
   }
 
   async function copyConnectionOverlay() {
@@ -2717,6 +2723,20 @@ function renderSettingsContent() {
     $("#connection-overlay-mode").addEventListener("change", updateConnectionOverlay);
     $("#connection-overlay-preview-state").addEventListener("change", updateConnectionOverlay);
     $("#connection-overlay-copy").addEventListener("click", copyConnectionOverlay);
+    const overlayTokenInput = $("#connection-overlay-token");
+    if (overlayTokenInput) {
+      try {
+        overlayTokenInput.value = window.sessionStorage.getItem(OVERLAY_TOKEN_KEY) || "";
+      } catch (err) { /* session only */ }
+      overlayTokenInput.addEventListener("input", () => {
+        const value = overlayTokenInput.value.trim();
+        try {
+          if (value) window.sessionStorage.setItem(OVERLAY_TOKEN_KEY, value);
+          else window.sessionStorage.removeItem(OVERLAY_TOKEN_KEY);
+        } catch (err) { /* session only */ }
+        updateConnectionOverlay();
+      });
+    }
     updateConnectionOverlay();
     $("#overlay-form").addEventListener("input", queueOverlayPreview);
     $("#overlay-form").addEventListener("submit", downloadOverlay);

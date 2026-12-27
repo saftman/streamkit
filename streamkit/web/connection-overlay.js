@@ -2,6 +2,8 @@
   "use strict";
 
   const params = new URLSearchParams(location.search);
+  const fragment = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const overlayToken = fragment.get("token") || "";
   const card = document.getElementById("connection-card");
   const title = document.getElementById("connection-title");
   const bitrate = document.getElementById("connection-bitrate");
@@ -57,9 +59,11 @@
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 2500);
     try {
+      const headers = { "X-Streamkit-Action": "overlay:status" };
+      if (overlayToken) headers["X-Streamkit-Overlay-Token"] = overlayToken;
       const response = await fetch("/api/overlay/connection", {
         cache: "no-store",
-        headers: { "X-Streamkit-Action": "overlay:status" },
+        headers,
         signal: controller.signal,
       });
       if (!response.ok) throw new Error("Connection status is unavailable.");
