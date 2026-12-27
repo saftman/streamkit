@@ -1,8 +1,11 @@
 ## What does this change?
 
-<!-- One or two sentences. Link the issue: Fixes #123 -->
+<!-- One or two sentences. Use Fixes #123 for a complete solution or Refs #123 for partial progress. -->
 
 ## How did you test it?
+
+<!-- Include OS and version, steps, expected and actual results, plus anything untested.
+For UI changes, show phone and desktop widths. Use a disposable profile with synthetic data. -->
 
 - [ ] `python -m unittest discover -s tests -v` passes
 - [ ] New or changed behaviour has a test (or explain why not)

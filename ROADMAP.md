@@ -2,11 +2,21 @@
 
 StreamKit is an offline streaming toolkit for IRL streamers, OBS users and content creators. This roadmap shows what works today and what is next. It is a direction, not a promise of dates.
 
-Current release status: **`v0.1.0-alpha` (first public preview)**. The CLI tools and library helpers are ready to use. The dashboard is a local control panel prototype and does not control OBS or start an encoder yet.
+The current public preview is [v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha). Changes in [Unreleased](CHANGELOG.md#unreleased) are available on main only.
+
+## First stable release
+
+Track the [release checks](https://github.com/saftman/streamkit/milestone/9) separately from long-term features. Record the revision, platform, steps and outcome in each issue. Mark missing evidence as untested.
+
+- [ ] Verify a clean install, first launch and shutdown on each advertised OS and architecture. Check asset names and checksums against the draft.
+- [ ] Test upgrading a disposable alpha profile and restoring a backup. Confirm redaction in exported diagnostics.
+- [ ] Verify the first-run flow on a narrow phone and desktop, including missing devices and keyboard navigation.
+- [ ] Check read-only scene discovery in real OBS and measured bitrate with a real local relay. Record the tested versions. Keep unavailable controls disabled.
+- [ ] Review dashboard host restrictions [#28](https://github.com/saftman/streamkit/issues/28), CI results, open regressions, signing status, release notes and rollback steps before promotion. Publishing is a separate maintainer decision.
 
 ## Available today
 
-These features are implemented and tested in the current release:
+The alpha includes these features. Device and platform checks are tracked separately above.
 
 | Area | What works | Where |
 | --- | --- | --- |
@@ -17,14 +27,15 @@ These features are implemented and tested in the current release:
 | obs-websocket helpers | Build Identify payloads (op 1) with authentication and connection URLs | `streamkit.obs` |
 | BRB scene collection | Generate an OBS Scene Collection JSON with Live and BRB scenes | `streamkit brb`, `streamkit.obs` |
 | Stream-drop watchdog | State machine plus CLI that reads heartbeat lines and outputs show/hide BRB actions | `streamkit watchdog`, `streamkit.watchdog` |
-| Local dashboard | Offline dashboard with Stream, Ingests, Scene, Ingest Preview, Bitrate chart and Stream Keys pages | `streamkit dashboard` |
+| Local dashboard | Guided setup, up to three ingest endpoints, measured local relay monitoring and an OBS connection test | `streamkit dashboard` |
 | Packaging and releases | Standalone builds, portable archives, wheel/sdist, checksums and draft prereleases | GitHub Releases, release workflow |
 
 ## Experimental and limited
 
 These parts work but have important limits. Do not treat them as finished production controls.
 
-- **Dashboard:** all buttons change local browser state only. The Ingest Preview, bitrate chart and stream status are local estimates, not measured OBS or network data. `localStorage` stores dashboard state in the browser.
+- **Dashboard** shows measured, estimated or unavailable values according to the connected sources. Live OBS scene switching and encoder control are still unavailable. Keep the server on loopback by default.
+
 - **OBS text source:** the BRB scene uses the Windows source id `text_gdiplus_v2`; check the import in your OBS version and on other operating systems.
 - **Watchdog:** reads heartbeat lines from stdin. Feeding it real heartbeats (for example from an ingest probe or OBS events) is left to the caller.
 - **Binaries:** Windows executables are not code-signed yet. macOS builds are not notarized. SmartScreen or Gatekeeper warnings are expected.
@@ -37,10 +48,10 @@ The toolkit is growing into modular areas. Issues labelled `help wanted` and `go
 | Module | Status | Next steps | Issues |
 | --- | --- | --- | --- |
 | OBS Control | Planned | obs-websocket 5 client: connect, start/stop stream and recording, switch scenes, audio mixer controls, automatic reconnect | [#8](https://github.com/saftman/streamkit/issues/8) |
-| Stream Monitoring | Planned | Measured ingest bitrate, packet loss/latency monitoring, connection history and alerts | [#9](https://github.com/saftman/streamkit/issues/9), [#34](https://github.com/saftman/streamkit/issues/34) |
-| Stream Keys and ingest settings | In progress | Configure ingest names and URLs, validate keys, clear saved keys, privacy controls | [#32](https://github.com/saftman/streamkit/issues/32), [#35](https://github.com/saftman/streamkit/issues/35), [#36](https://github.com/saftman/streamkit/issues/36), [#37](https://github.com/saftman/streamkit/issues/37) |
-| Design system and app shell | Planned | Design tokens, documented components, modular navigation for Overview, Tool Library, OBS Control, Stream Monitoring, IRL Streaming, Automation, Audio Tools, Creator Tools, Plugins, Settings and Diagnostics | [#45](https://github.com/saftman/streamkit/issues/45), [#46](https://github.com/saftman/streamkit/issues/46), [#49](https://github.com/saftman/streamkit/issues/49) |
-| Tool Library and onboarding | Planned | Searchable tool catalog with favorites and recent tools; first-launch setup checklist | [#47](https://github.com/saftman/streamkit/issues/47), [#48](https://github.com/saftman/streamkit/issues/48) |
+| Stream Monitoring | Partial | Remote relay monitoring and heartbeat silence detection | [#34](https://github.com/saftman/streamkit/issues/34) |
+| Ingest | Partial | SRT edge cases and batch parsing | [#78](https://github.com/saftman/streamkit/issues/78), [#76](https://github.com/saftman/streamkit/issues/76) |
+| Design system | Partial | Document tokens and audit contrast and focus | [#45](https://github.com/saftman/streamkit/issues/45), [#49](https://github.com/saftman/streamkit/issues/49) |
+| Tool Library and onboarding | Partial | Catalog search and first-run review | [#47](https://github.com/saftman/streamkit/issues/47), [#127](https://github.com/saftman/streamkit/issues/127) |
 | Creator Tools | Planned | Local session history and JSON export; stream markers, Twitch integration and session reports later | [#51](https://github.com/saftman/streamkit/issues/51) |
 | Automation and IRL Streaming | Planned | Event-based actions, scheduled triggers, webhooks, low-bitrate scene switching and stream recovery | See [issues](https://github.com/saftman/streamkit/issues) |
 | Audio Tools | Planned | OBS audio mixer and monitoring helpers after the OBS client exists | Depends on [#8](https://github.com/saftman/streamkit/issues/8) |

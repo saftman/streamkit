@@ -10,6 +10,15 @@ SPEC.loader.exec_module(contributors)
 
 
 class TestContributorAggregation(unittest.TestCase):
+    def test_refresh_does_not_count_itself_or_hide_people(self):
+        pull = dict(self.fixture()[0], headRefName="automation/contributors-42")
+        for login in ("github-actions", "github-actions[bot]"):
+            refresh = dict(pull, author={"login": login})
+            self.assertEqual(contributors.aggregate_contributors([refresh]), [])
+            other = dict(refresh, headRefName="another-change")
+            self.assertEqual(len(contributors.aggregate_contributors([other])), 1)
+        self.assertEqual(contributors.aggregate_contributors([pull])[0]["login"], "alice")
+
     def fixture(self):
         return [
             {

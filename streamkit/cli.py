@@ -63,6 +63,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_parse = sub.add_parser("parse", help="validate an ingest URL and print its parts")
     p_parse.add_argument("url")
+    p_parse.add_argument("--mask", action="store_true", help="mask the stream key or streamid in JSON")
 
     p_mask = sub.add_parser("mask", help="mask the stream key or passphrase in an ingest URL")
     p_mask.add_argument("url")
@@ -597,7 +598,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.command == "setup":
             return _run_setup_command(args)
         if args.command == "parse":
-            print(json.dumps(parse_ingest(args.url).to_dict(), indent=2))
+            try:
+                parsed = parse_ingest(mask_ingest(args.url) if args.mask else args.url)
+            except ValueError:
+                if args.mask:
+                    # Parser diagnostics can include user-provided parameter values.
+                    raise ValueError("invalid ingest URL (details masked)") from None
+                raise
+            print(json.dumps(parsed.to_dict(), indent=2))
         elif args.command == "mask":
             print(mask_ingest(args.url))
         elif args.command == "presets":

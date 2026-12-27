@@ -9,31 +9,19 @@ For a new CLI subcommand, follow the [contributor recipe](docs/adding-a-command.
 
 ## Good places to start
 
-- [Open `good first issue`s](https://github.com/saftman/streamkit/labels/good%20first%20issue) are small, self-contained and have clear acceptance criteria.
-- [Open `help wanted` issues](https://github.com/saftman/streamkit/labels/help%20wanted) are bigger features where maintainer feedback is available.
-- Issues labelled **`documentation`** need no Python knowledge.
+Choose [a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) or [a larger task](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22help+wanted%22). These lists hide assigned work and pending offers. Check recent comments and open PRs before committing time.
 
-**Claim the issue before you start:** comment on the issue with your plan and wait until a maintainer assigns it to you. Take one issue at a time where possible. Check open pull requests first so nobody does the same work twice. If an issue is unclear, ask in the issue.
+1. Leave a short plan. For example, ?I'd like to take this. I'll check the desktop instructions on Windows in a clean folder and update any steps that differ.? You can also put `/claim` on its own line with your plan below.
+2. Wait for a maintainer to assign you. The assistant flags offers for [review](https://github.com/saftman/streamkit/issues?q=is%3Aopen+is%3Aissue+label%3Aneeds-assignment). It never promises an assignment. Tell us if you need to hand a task back.
+3. Start small. A draft PR with one working example is welcome. Use `Fixes #123` for a complete solution or `Refs #123` for partial work.
 
-### Start here: curated beginner issues
+### No code required
 
-These 13 issues are small, independent and ready for a first contribution. They are unassigned at the time of this review. Pick one that fits your interests, comment on it with your plan, and wait for a maintainer to assign it. If an issue is already claimed, choose another from the [good first issue label](https://github.com/saftman/streamkit/labels/good%20first%20issue). Maintainers refresh this shortlist after merges.
+- [Test a build](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22testing%22) and post the revision, OS, steps, expected result and actual result. Say what you could not test. One platform is enough to start.
+- [Review a flow](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22design%22) at phone and desktop widths. Describe the confusing step and sketch a clearer next action. No paid design tools required.
+- [Improve a guide](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22documentation%22) by following it from a clean folder. Use synthetic URLs and redact local paths, private scenes, stream keys and credentials from screenshots.
 
-| Issue | Area | Good fit for | What you will do |
-|---|---|---|---|
-| [#60](https://github.com/saftman/streamkit/issues/60) | Design / frontend | SVG and UI work | Replace text glyph controls with one consistent inline SVG icon set. |
-| [#61](https://github.com/saftman/streamkit/issues/61) | Design | Graphic design | Create a 1280 by 640 GitHub social preview banner and README hero graphic from the existing brand assets. |
-| [#62](https://github.com/saftman/streamkit/issues/62) | Design | Icon design | Draw eight category icons for the Tool Library and toolkit navigation, plus a preview sheet. |
-| [#63](https://github.com/saftman/streamkit/issues/63) | Documentation | Technical writing | Add an architecture diagram and module map for the current codebase. |
-| [#64](https://github.com/saftman/streamkit/issues/64) | Documentation | Python and writing | Document the public Python API in ingest, presets, OBS, watchdog and registry modules. |
-| [#65](https://github.com/saftman/streamkit/issues/65) | Documentation | Writing and onboarding | Write a step-by-step recipe for adding a new CLI subcommand. |
-| [#66](https://github.com/saftman/streamkit/issues/66) | Documentation | Visual storytelling | Capture a short quickstart GIF or screenshot walkthrough and add text fallback steps. |
-| [#67](https://github.com/saftman/streamkit/issues/67) | Testing | Python testing | Add focused tests for dashboard static files, missing paths and shutdown-header protection. |
-| [#68](https://github.com/saftman/streamkit/issues/68) | Design | Illustration and UX | Create an empty-state, loading and error illustration kit with copy guidelines. |
-| [#54](https://github.com/saftman/streamkit/issues/54) | Documentation | Streaming knowledge | Write a troubleshooting guide and encoder examples for OBS, MediaMTX and ffmpeg. |
-| [#33](https://github.com/saftman/streamkit/issues/33) | Frontend / docs | Small UI and copy fix | Clarify simulated dashboard controls and labels so users know what is local. |
-| [#40](https://github.com/saftman/streamkit/issues/40) | Frontend | JavaScript | Pause chart sampling and redraws when the tab is hidden or the Stream Keys page is open. |
-| [#36](https://github.com/saftman/streamkit/issues/36) | Frontend | JavaScript and UX | Add a Clear all stream keys action and a remember-on-this-device option. |
+For shared compatibility checks, comment with your platform so another tester can cover a different one. See [recognition](#contributor-assignment-and-recognition) for how we credit work.
 
 ## Development setup
 

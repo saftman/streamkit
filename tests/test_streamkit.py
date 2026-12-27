@@ -190,6 +190,31 @@ class TestCli(unittest.TestCase):
             check=False,
         )
 
+    def test_parse_mask_preserves_fields_and_default_output(self):
+        for scheme in ("rtmp", "rtmps", "srt", "srtla"):
+            with self.subTest(scheme=scheme):
+                suffix = ("/live/private-key" if scheme.startswith("rtmp") else
+                          "?streamid=private%2Dkey&mode=caller&latency=150&passphrase=private-pass")
+                url = f"{scheme}://user:private-password@example.org:6000{suffix}"
+                plain = self.run_cli("parse", url)
+                self.assertEqual(plain.returncode, 0, plain.stderr)
+                self.assertEqual(json.loads(plain.stdout), parse_ingest(url).to_dict())
+                self.assertIn("private-key", plain.stdout)
+                masked = self.run_cli("parse", "--mask", url)
+                self.assertEqual(masked.returncode, 0, masked.stderr)
+                self.assertNotIn("private", masked.stdout + masked.stderr)
+                expected = json.loads(plain.stdout)
+                expected["target"] = expected["target"].replace("private-key", "*******-key")
+                self.assertEqual(json.loads(masked.stdout), expected)
+
+    def test_parse_mask_invalid_url_keeps_diagnostics_private(self):
+        for url in ("not a url", "srt://example.org?mode=private-value", "rtmp://example.org:private/key"):
+            result = self.run_cli("parse", "--mask", url)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, "")
+            self.assertTrue(result.stderr.startswith("error:"))
+            self.assertNotIn("private", result.stderr)
+
     def test_parse_and_mask(self):
         res = self.run_cli("parse", "srt://gw.example.com?streamid=abc&latency=80")
         self.assertEqual(res.returncode, 0, res.stderr)

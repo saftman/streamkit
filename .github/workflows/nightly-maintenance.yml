@@ -55,6 +55,7 @@ jobs:
           issues=$(api "repos/$REPO/issues?state=open&per_page=100")
           issue_only=$(echo "$issues" | jq '[.[] | select(.pull_request == null)]')
           issue_count=$(echo "$issue_only" | jq 'length')
+          waiting=$(api --paginate "repos/$REPO/issues?state=open&labels=needs-assignment&per_page=100" --jq '.[] | select(.pull_request == null and (.assignees|length)==0) | "- [#" + (.number|tostring) + "](" + .html_url + ")"')
           unanswered=$(echo "$issue_only" | jq -r '.[] | select(.comments == 0) | "- #\(.number) \(.title)"' | head -15)
           claimed=$(echo "$issue_only" | jq -r '.[] | select((.assignees|length) > 0) | "- #\(.number) \(.title) -> @" + ([.assignees[].login] | join(", @"))' | head -15)
 
@@ -68,6 +69,9 @@ jobs:
             echo "- Repository: $REPO"
             echo "- Stars: $stars | Forks: $forks | Open issues/PRs (repo count): $open_issues"
             echo "- Open PRs: $open_pr_count | Open issues (fetched): $issue_count"
+            echo ""
+            echo "## Contributors awaiting assignment"
+            echo "${waiting:-None}"
             echo ""
             echo "## Open PRs"
             if [ -n "$pr_lines" ]; then echo "$pr_lines"; else echo "- None"; fi

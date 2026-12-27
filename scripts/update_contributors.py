@@ -39,6 +39,7 @@ query($owner: String!, $name: String!, $cursor: String) {
         number
         title
         url
+        headRefName
         mergedAt
         author {
           login
@@ -131,6 +132,11 @@ def aggregate_contributors(nodes: Iterable[Dict[str, Any]]) -> List[Dict[str, An
             continue
         author = pull.get("author") or {}
         login = author.get("login") or "ghost"
+        # Counting our own refresh would cause another table change every night.
+        if login in ("github-actions", "github-actions[bot]") and (
+            pull.get("headRefName") or ""
+        ).startswith("automation/contributors-"):
+            continue
         profile_url = author.get("url") or f"https://github.com/{login}"
         entry = by_login.setdefault(
             login,

@@ -1,4 +1,4 @@
-# streamkit
+# StreamKit
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/saftman/streamkit/main/assets/streamkit-256.png" width="96" height="96" alt="StreamKit logo">
@@ -8,17 +8,19 @@
 [![CI](https://github.com/saftman/streamkit/actions/workflows/ci.yml/badge.svg)](https://github.com/saftman/streamkit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
-[![Good first issues](https://img.shields.io/badge/contributions-good%20first%20issues-7057ff.svg)](https://github.com/saftman/streamkit/labels/good%20first%20issue)
+[![Good first issues](https://img.shields.io/badge/contributions-good%20first%20issues-7057ff.svg)](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22)
 [![GitHub stars](https://img.shields.io/github/stars/saftman/streamkit?label=stars)](https://github.com/saftman/streamkit/stargazers)
 [![Contributors](https://img.shields.io/github/contributors/saftman/streamkit?label=contributors)](CONTRIBUTORS.md)
 
-Open-source helpers and a local web dashboard for IRL streaming and OBS workflows, written in pure Python (stdlib only, Python 3.9–3.13). Download a standalone executable for Windows, Linux or macOS, or install from source.
+**Run an IRL stream from your phone or backpack rig.** Set up a MediaMTX relay, check the incoming bitrate and discover OBS scenes from one local dashboard. No StreamKit account or cloud service required.
 
-`streamkit` is an open-source toolkit for people who stream from a phone or backpack rig through RTMP, SRT or SRTLA ingest and switch scenes in OBS. It includes foundations for a self-hosted IRL setup: a MediaMTX relay config generator, real bitrate and metrics helpers, an automatic scene-switching engine and documented encoder compatibility. It needs no cloud service and no StreamKit account: every function runs locally or on infrastructure you control.
+[Download v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha) &middot; [First stream](docs/guides/first-stream.md) &middot; [Find a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) &middot; [Help test the release](https://github.com/saftman/streamkit/milestone/9)
 
-**Current status:** `v0.3.0-alpha` — alpha preview. The CLI tools, library helpers and dashboard are ready to use. The setup wizard (`streamkit setup` and the dashboard Setup page) guides deployment, source, ingest, OBS connection testing, automation settings and verification. Dashboard Settings now stores up to three ingest endpoints, and the contributor tables update automatically from merged pull requests. Live OBS scene switching and encoder control are still open. See [Known limitations](#known-limitations) and the [public roadmap](ROADMAP.md).
+![StreamKit dashboard showing local stream health, relay bitrate and OBS connection](docs/screenshots/dashboard-desktop.png)
 
-**Start here:** [Download v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha) &middot; [Screenshots](#screenshots) &middot; [Contributing](#contributing)
+*Preview with synthetic test services. [More screens and mobile view](#screenshots).*
+
+**Alpha limits** &middot; The dashboard can probe OBS and show measurements from a configured relay. Live scene switching and encoder control remain unavailable. Read the [known limitations](#known-limitations) before using it on air.
 
 ## Why StreamKit
 
@@ -45,7 +47,7 @@ Start the dashboard by double-clicking the app. It starts a local server and ope
 | --- | --- | --- |
 | Windows x64 | `streamkit-v0.3.0-alpha-windows-x64-desktop.zip` | Extract and double-click `StreamKit.exe`. |
 | Linux x64 | `streamkit-v0.3.0-alpha-linux-x64-desktop.tar.gz` | Extract and double-click `StreamKit` or `StreamKit.desktop` (choose **Allow launching** if asked). |
-| macOS | `streamkit-v0.3.0-alpha-macos-<arch>-desktop.zip` | Extract and open `StreamKit.app`. |
+| macOS arm64 | `streamkit-v0.3.0-alpha-macos-arm64-desktop.zip` | Extract and open `StreamKit.app`. |
 
 See [StreamKit Desktop](docs/desktop.md) for details. Desktop builds are unsigned: Windows SmartScreen may warn you, and macOS may block the app until you allow it in **System Settings → Privacy & Security**. Verify the file against `SHA256SUMS.txt` before running it.
 
@@ -74,22 +76,30 @@ macOS CLI binaries are not notarized by Apple. Allow the app in **System Setting
 
 ### From source (Python 3.9+)
 
+Use a virtual environment and install this checkout. These instructions follow `main`, which includes fixes beyond the [alpha binaries](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha).
+
 ```bash
-git clone --branch v0.3.0-alpha https://github.com/saftman/streamkit.git
+git clone https://github.com/saftman/streamkit.git
 cd streamkit
+python -m venv .venv
+```
+
+Activate with `.\.venv\Scripts\Activate.ps1` in Windows PowerShell or `source .venv/bin/activate` in bash. Then run
+
+```bash
 python -m pip install .
 streamkit --version
 streamkit dashboard
-streamkit-desktop   # no arguments: starts the dashboard and opens the browser
 ```
 
-StreamKit is not published on PyPI yet. While you work on the code, use `python -m pip install -e .` instead so changes apply without reinstalling. No runtime dependencies.
+Use `python -m pip install -e .` for development. The runtime uses only the Python standard library. Run `streamkit-desktop` to open the dashboard in your browser.
 
 ## Screenshots
 
 Screenshots of the current dashboard, captured with local demo data from synthetic relay and OBS test services. No real stream keys, tokens or account names are visible.
 
-![StreamKit dashboard overview](docs/screenshots/dashboard-desktop.png)
+<details>
+<summary>Explore setup, OBS, controls, sources, settings and mobile</summary>
 
 ![StreamKit Live Control](docs/screenshots/live-control-desktop.png)
 
@@ -102,6 +112,8 @@ Screenshots of the current dashboard, captured with local demo data from synthet
 ![StreamKit Settings with ingest endpoint fields](docs/screenshots/settings-desktop.png)
 
 <img src="docs/screenshots/dashboard-mobile.png" alt="StreamKit dashboard on a phone" width="280">
+
+</details>
 
 The dashboard renders real local backend state and measured monitoring data. Controls that are not connected yet, such as live OBS scene switching, are labelled and disabled instead of simulated.
 
@@ -144,6 +156,8 @@ streamkit --version
 streamkit dashboard --port 8765
 streamkit parse "srt://gw.example.com:6000?streamid=publish/live&latency=150"
 streamkit mask "rtmp://live.example.com/live/supersecretkey"
+# On main, for masked JSON
+streamkit parse --mask "rtmp://example.org/live/sample-key"
 streamkit presets 1080 60 --max-kbps 7500
 streamkit presets 1920 30 --portrait
 streamkit brb --text "Be right back" --image C:/overlays/brb.png --out brb.json
@@ -176,7 +190,7 @@ Dashboard options: `streamkit dashboard --host 127.0.0.1 --port 8765` serves the
 - [Bitrate preset reference](docs/presets.md)
 - [Watchdog heartbeat reference](docs/watchdog.md)
 
-`streamkit parse` prints raw URL parts, including the stream key. Use `streamkit mask` before you share URLs publicly.
+`streamkit parse` prints raw URL parts, including the stream key. Use `streamkit mask` for a URL or `streamkit parse --mask` for JSON on main. Inspect hostnames and visible suffixes before sharing.
 
 A minimal `relay.json` for `streamkit relay`:
 
@@ -303,32 +317,20 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 
 ## Roadmap
 
-- Connect live OBS scene switching and encoder start/stop through obs-websocket 5 — [#8](https://github.com/saftman/streamkit/issues/8).
-- Extend measured bitrate and stream health to remote relay deployments — [#9](https://github.com/saftman/streamkit/issues/9).
-- Overlay templates (BRB, offline, low-bitrate) with a generator command — [#7](https://github.com/saftman/streamkit/issues/7).
-- Wire the relay config generator, bitrate monitor and scene engine into the dashboard, and add relay process management and SRTLA gateway support.
-- More ingest helpers: ffmpeg/MediaMTX command builders, SRT passphrase handling, multi-ingest failover.
-- Merge pending QA fixes, publish to PyPI, and add signed Windows builds.
+The [first stable release](https://github.com/saftman/streamkit/milestone/9) needs reproducible install, upgrade and real-device checks. See [the release checklist and roadmap](ROADMAP.md) for what counts as verified and which features are still planned.
 
 ## Contributing
 
-Contributions are very welcome, also from first-time contributors!
+- **New here?** Pick a [first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) and comment with your plan. Wait for assignment before starting.
+- **Streamers and testers** can share a [test result](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22testing%22) with the build, operating system, steps and outcome. Leave out personal URLs, passwords and keys.
+- **Designers and writers** can contribute an [annotated flow](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22design%22) or improve a [guide](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22documentation%22). A screenshot with a suggested change is a useful starting point.
+- **Developers** can browse [help wanted](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22help+wanted%22) or try the [CLI walkthrough](docs/adding-a-command.md).
 
-**Start here:** [open good first issues](https://github.com/saftman/streamkit/labels/good%20first%20issue) &middot; [help wanted](https://github.com/saftman/streamkit/labels/help%20wanted) &middot; [roadmap](ROADMAP.md) &middot; [contributors](CONTRIBUTORS.md) &middot; [CHANGELOG](CHANGELOG.md) &middot; [release notes](docs/releases/v0.3.0-alpha.md)
-
-- Issues labelled **`good first issue`** are small, self-contained and have clear acceptance criteria.
-- Issues labelled **`help wanted`** are bigger features with maintainer feedback.
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, project layout and the few style rules.
-- Comment on an issue before you start so nobody duplicates work. Open a pull request against `main` and link the issue with `Fixes #123`.
-- Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
-
-No third-party runtime dependencies, no build step, no cloud account: a good place for a first open-source pull request.
-
-**Reserved for new contributors:** the category icon set ([#62](https://github.com/saftman/streamkit/issues/62)), the GitHub social preview and README hero graphic ([#61](https://github.com/saftman/streamkit/issues/61)), the empty-state illustration kit ([#68](https://github.com/saftman/streamkit/issues/68)) and the visual quickstart walkthrough ([#66](https://github.com/saftman/streamkit/issues/66)) are open good first issues reserved for external contributors. Comment on an issue to claim it before you start.
+[Contributing guide](CONTRIBUTING.md) &middot; [Contributors](CONTRIBUTORS.md) &middot; [Code of conduct](CODE_OF_CONDUCT.md) &middot; [Private reporting](SECURITY.md) &middot; [Changelog](CHANGELOG.md)
 
 ## Support StreamKit
 
-If StreamKit saves you setup time, please **star the repository** and share it with other IRL streamers and OBS users. Stars help more people find the project, and each merged pull request adds a contributor to the table below.
+If StreamKit saves you time, star the repository or share [the first-stream guide](docs/guides/first-stream.md) with another streamer. A short report about where you got stuck helps us improve the next build.
 
 ## Contributors
 
