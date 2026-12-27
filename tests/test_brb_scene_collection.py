@@ -80,14 +80,31 @@ class BrbSceneCollectionValidationTests(unittest.TestCase):
     def test_live_scene_collides_with_brb_image_raises_value_error(self):
         """live_scene must not collide with BRB Image source name."""
         with self.assertRaises(ValueError) as ctx:
-            brb_scene_collection(text="BRB", live_scene="BRB Image", brb_scene="BRB")
+            brb_scene_collection(text="BRB", image_path="test.png", live_scene="BRB Image", brb_scene="BRB")
         self.assertIn("BRB source", str(ctx.exception))
 
     def test_brb_scene_collides_with_brb_image_raises_value_error(self):
         """brb_scene must not collide with BRB Image source name."""
         with self.assertRaises(ValueError) as ctx:
-            brb_scene_collection(text="BRB", live_scene="Live", brb_scene="BRB Image")
+            brb_scene_collection(text="BRB", image_path="test.png", live_scene="Live", brb_scene="BRB Image")
         self.assertIn("BRB source", str(ctx.exception))
+
+    def test_only_emitted_source_names_are_reserved(self):
+        for field in ("live_scene", "brb_scene"):
+            for text, image, free_name, source_name in (
+                ("Back soon", None, "BRB Image", "BRB Text"),
+                ("", "test.png", "BRB Text", "BRB Image"),
+                ("   ", "test.png", "BRB Text", "BRB Image"),
+            ):
+                with self.subTest(field=field, text=text, image=image):
+                    collection = brb_scene_collection(text=text, image_path=image, **{field: free_name})
+                    sources = collection["sources"]
+                    self.assertEqual(len({source["name"] for source in sources}), 3)
+                    self.assertEqual(sources[2]["name"], source_name)
+                    self.assertEqual(
+                        [item["sourceName"] for item in sources[1]["settings"]["items"]],
+                        [source_name],
+                    )
 
 
 if __name__ == "__main__":

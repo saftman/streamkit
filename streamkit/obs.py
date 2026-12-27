@@ -65,8 +65,8 @@ def brb_scene_collection(
 ) -> dict:
     """Build a minimal OBS scene collection with a Live and a BRB scene.
 
-    The BRB scene contains a text source and, when ``image_path`` is given,
-    an image source. OBS keeps a scene's items in ``settings.items``; the
+    The BRB scene contains a source for nonblank text, an image when
+    ``image_path`` is given, or both. OBS keeps a scene's items in ``settings.items``; the
     returned dict uses that layout, so it can be saved as ``.json`` and
     imported through OBS: Scene Collection -> Import.
 
@@ -82,21 +82,12 @@ def brb_scene_collection(
     # Validate live_scene and brb_scene are not the same
     if live_scene == brb_scene:
         raise ValueError("live_scene and brb_scene must have different names")
-    # Validate scene names do not collide with BRB Text/BRB Image source names
-    brb_source_names = {"BRB Text", "BRB Image"}
-    if live_scene in brb_source_names:
-        raise ValueError(
-            f"live_scene must not have the same name as a BRB source: {live_scene}"
-        )
-    if brb_scene in brb_source_names:
-        raise ValueError(
-            f"brb_scene must not have the same name as a BRB source: {brb_scene}"
-        )
-    if not text.strip() and not image_path:
+    has_text = bool(text.strip())
+    if not has_text and not image_path:
         raise ValueError("BRB needs text or an image")
     sources = []
     items = []
-    if text:
+    if has_text:
         sources.append({
             "name": "BRB Text",
             "id": text_source_id,
@@ -110,6 +101,11 @@ def brb_scene_collection(
             "settings": {"file": image_path},
         })
         items.append({"name": "BRB Image", "sourceName": "BRB Image", "visible": True})
+
+    brb_source_names = {source["name"] for source in sources}
+    for field, name in (("live_scene", live_scene), ("brb_scene", brb_scene)):
+        if name in brb_source_names:
+            raise ValueError(f"{field} must not have the same name as a BRB source: {name}")
 
     for index, item in enumerate(items, start=1):
         item["id"] = index
