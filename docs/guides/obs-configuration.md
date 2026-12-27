@@ -24,7 +24,23 @@ Choose **Test OBS connection & discover scenes**. A successful test shows the ob
 
 The connection test uses an obs-websocket 5 handshake and a `GetSceneList` request. It was verified on Windows with OBS Studio 32.2.2, obs-websocket 5.7.4 and a local test collection. If the test fails, see [Troubleshooting](troubleshooting.md#obs-websocket-problems).
 
-## Add a browser overlay
+## Add automatic bitrate warnings
+
+Open **Library → Overlays** and choose **Warnings only** or **Warnings and live bitrate** under **Live connection overlay**. The preview selector shows example states and has no effect on the copied URL.
+
+1. Copy the Browser Source URL.
+2. On the machine running StreamKit, add a **Browser** source above your video in OBS. Leave **Local file** unchecked and paste the URL.
+3. Set the size to **400 × 100** and position the source on the canvas. You can reuse the same source in landscape and portrait scenes.
+
+The overlay uses the configured bitrate threshold and real MediaMTX ingest measurements. It shows **Low bitrate** after about four seconds of sustained low readings and **No signal** when the relay confirms no input. Warnings only becomes transparent when the connection recovers. With missing or stale telemetry the overlay clears itself. A separate Browser Source in a BRB scene can show the full-screen fallback below.
+
+![OBS capture of the live overlay showing Low bitrate and 628 kbps](../assets/connection-overlay-low.png)
+
+![OBS capture of the live overlay showing No signal](../assets/connection-overlay-offline.png)
+
+Keep StreamKit and MediaMTX running on the OBS machine. The live overlay expects a loopback dashboard without dashboard-token authentication. Use the standalone overlays below with a token-protected dashboard, and keep authentication enabled on remote dashboards.
+
+## Add a standalone browser overlay
 
 On the main branch, open **Library → Overlays** in StreamKit. Choose **Be right back**, **Stream offline** or **Low bitrate**. Enter an optional headline and pick a background and canvas. Use **Download HTML** to save the preview as a standalone file.
 

@@ -209,6 +209,10 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path.startswith("/api/") and not self._require_auth():
             return
+        if path == "/api/overlay/connection":
+            if self._require_action_header("overlay:status"):
+                self._send_json(200, self.state_service.connection_overlay())
+            return
         if path == "/api/state":
             try:
                 self._send_json(200, self.state_service.snapshot())

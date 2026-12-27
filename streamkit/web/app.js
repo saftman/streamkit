@@ -1714,6 +1714,25 @@ function renderSettingsContent() {
   let overlayRevision = 0;
   let currentOverlay;
 
+  function updateConnectionOverlay() {
+    const mode = $("#connection-overlay-mode").value;
+    const url = new URL("/connection-overlay.html", window.location.origin);
+    url.searchParams.set("mode", mode);
+    $("#connection-overlay-url").value = url.href;
+    url.searchParams.set("preview", $("#connection-overlay-preview-state").value);
+    $("#connection-overlay-preview").src = url.href;
+  }
+
+  async function copyConnectionOverlay() {
+    const field = $("#connection-overlay-url");
+    if (await copyText(field.value)) {
+      setText("connection-overlay-status", "URL copied. Paste it into the OBS Browser source.");
+    } else {
+      field.select();
+      setText("connection-overlay-status", "Select and copy the URL to paste it into OBS.");
+    }
+  }
+
   function queueOverlayPreview() {
     const form = $("#overlay-form");
     const { kind, text, background, canvas } = form.elements;
@@ -2570,6 +2589,10 @@ function renderSettingsContent() {
       if (event.target && event.target.id === "deploy-add-form") addServer(event);
     });
 
+    $("#connection-overlay-mode").addEventListener("change", updateConnectionOverlay);
+    $("#connection-overlay-preview-state").addEventListener("change", updateConnectionOverlay);
+    $("#connection-overlay-copy").addEventListener("click", copyConnectionOverlay);
+    updateConnectionOverlay();
     $("#overlay-form").addEventListener("input", queueOverlayPreview);
     $("#overlay-form").addEventListener("submit", downloadOverlay);
     $("#setup-back").addEventListener("click", () => { if (setupState.step > 0) goToSetupStep(setupState.step - 1); });

@@ -152,6 +152,41 @@ class StateApiTests(unittest.TestCase):
         self.sse_clients.append(client)
         return client
 
+    def test_connection_overlay_returns_only_fresh_ingest_quality(self):
+        def measured(config, now):
+            result = monitor_result(config, now)
+            result.update(
+                status="measured", primary_ready=True, bitrate_kbps=649.5,
+                note="internal relay address and identifiers",
+                quality={"status": "low", "label": "Low bitrate", "basis": "raw path details"},
+            )
+            return result
+
+        server, base = self.start_server(monitor_probe=measured)
+        url = base + "/api/overlay/connection"
+        headers = {"X-Streamkit-Action": "overlay:status"}
+
+        self.assertEqual(self.request_json(url)[0], 403)
+        self.assertEqual(self.request_json(url, headers=headers), (200, {
+            "status": "unavailable", "bitrate_kbps": None,
+        }))
+        server.state_service.poll_monitoring(now=time.time())
+        self.assertEqual(self.request_json(url, headers=headers), (200, {
+            "status": "low", "bitrate_kbps": 649.5,
+        }))
+        server.state_service.poll_monitoring(now=time.time() - 11)
+        self.assertEqual(self.request_json(url, headers=headers), (200, {
+            "status": "unavailable", "bitrate_kbps": None,
+        }))
+
+    def test_connection_overlay_respects_dashboard_authentication(self):
+        _, base = self.start_server(auth_token="synthetic-dashboard-token")
+        url = base + "/api/overlay/connection"
+        headers = {"X-Streamkit-Action": "overlay:status"}
+        self.assertEqual(self.request_json(url, headers=headers)[0], 401)
+        headers["Authorization"] = "Bearer synthetic-dashboard-token"
+        self.assertEqual(self.request_json(url, headers=headers)[0], 200)
+
     def test_snapshot_command_conflict_and_idempotency(self):
         self.setup_path.write_text(
             json.dumps(

@@ -282,7 +282,31 @@
       </section>
 
       <section class="page" id="page-overlays" hidden>
-        <div class="page-head"><div><h2>Make an OBS overlay</h2><p class="page-sub">Choose a preset, edit the message and download a local Browser Source.</p></div></div>
+        <div class="page-head"><div><h2>OBS overlays</h2><p class="page-sub">Add automatic connection warnings or make a standalone overlay.</p></div></div>
+        <div class="overlay-layout">
+          <div class="card">
+            <div class="card-body overlay-form">
+              <h3>Live connection overlay</h3>
+              <p class="setup-hint">Shows low bitrate and no signal using the same measurements as the dashboard.</p>
+              <label class="setup-field">Show on stream
+                <select id="connection-overlay-mode"><option value="warnings">Warnings only</option><option value="always">Warnings and live bitrate</option></select>
+              </label>
+              <label class="setup-field">Preview
+                <select id="connection-overlay-preview-state"><option value="low">Low bitrate</option><option value="offline">No signal</option><option value="good">Healthy signal</option></select>
+              </label>
+              <label class="setup-field">Browser Source URL
+                <input id="connection-overlay-url" type="url" readonly>
+              </label>
+              <button type="button" class="btn btn-primary" id="connection-overlay-copy">Copy URL</button>
+              <p class="setup-hint">In OBS, add a Browser source above your video. Leave Local file off, paste the URL and set the source size to 400 × 100. Keep StreamKit and MediaMTX running on this machine. For a dashboard that requires a token, use a standalone overlay below.</p>
+              <p class="setup-hint" id="connection-overlay-status" role="status"></p>
+            </div>
+          </div>
+          <div class="overlay-preview connection-overlay-preview">
+            <iframe title="Live overlay preview" id="connection-overlay-preview" sandbox="allow-scripts"></iframe>
+          </div>
+        </div>
+        <h3 class="overlay-instructions">Standalone overlays</h3>
         <div class="overlay-layout">
           <div class="card">
             <form class="card-body overlay-form" id="overlay-form">

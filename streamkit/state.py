@@ -479,6 +479,19 @@ class DashboardState:
         with self._lock:
             return self._build_snapshot_locked(now_ts)
 
+    def connection_overlay(self, now: Optional[float] = None) -> Dict[str, Any]:
+        """Expose current ingest quality without any connection details."""
+        now_ts = time.time() if now is None else _finite(now, "now")
+        with self._lock:
+            monitoring = self._monitoring or {}
+            stream = self._build_stream(None, monitoring, now_ts)
+            if not stream["measured"] or stream["stale"]:
+                return {"status": "unavailable", "bitrate_kbps": None}
+            return {
+                "status": stream["quality"]["status"],
+                "bitrate_kbps": stream["bitrate_kbps"],
+            }
+
     def _build_snapshot_locked(self, now: float) -> Dict[str, Any]:
         setup_config: Optional[SetupConfig] = None
         setup_error: Optional[str] = None

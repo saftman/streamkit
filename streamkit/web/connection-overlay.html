@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>StreamKit Connection Overlay</title>
+  <script src="/connection-overlay.js" defer></script>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; padding: 8px; background: transparent; color: #f0f3ff; font: 14px system-ui, sans-serif; }
+    .card { --signal: #81e9c2; display: flex; align-items: center; gap: 12px; min-width: 0;
+      max-width: 384px; min-height: 74px; padding: 11px 15px; border: 1px solid #536280;
+      border-left: 3px solid var(--signal); border-radius: 12px;
+      background: radial-gradient(ellipse at 98% 0%, #272749, #101324 68%);
+      box-shadow: 0 3px 7px #04061295; }
+    .card[data-state="low"] { --signal: #ffce90; }
+    .card[data-state="offline"] { --signal: #ffa9b9; }
+    .signal { display: flex; gap: 3px; align-items: end; justify-content: center; flex: 0 0 36px;
+      padding: 9px 5px; background: #e3e7ff12; border: 1px solid #e3e7ff25; border-radius: 8px; color: var(--signal); }
+    .signal i { width: 4px; height: 7px; border-radius: 3px; background: currentColor; }
+    .signal i:nth-child(2) { height: 12px; }
+    .signal i:nth-child(3) { height: 17px; }
+    .card[data-state="low"] .signal i:nth-child(n+2), .card[data-state="offline"] .signal i { opacity: .31; }
+    .label { margin: 0 0 3px; color: var(--signal); font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(14px, 5vw, 22px); line-height: 1.15; }
+    .value { margin: 0 0 0 auto; color: #dee5fd; font-size: clamp(11px, 3.8vw, 15px); font-weight: 650;
+      font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #preview-note { margin: 23px 0; text-align: center; color: #d7ddf2; }
+  </style>
+</head>
+<body>
+  <main class="card" id="connection-card" hidden>
+    <span class="signal" aria-hidden="true"><i></i><i></i><i></i></span>
+    <div><p class="label">Ingest signal</p><h1 id="connection-title"></h1></div>
+    <p class="value" id="connection-bitrate"></p>
+  </main>
+  <p id="preview-note" hidden>Hidden on stream while the connection is stable.</p>
+</body>
+</html>
