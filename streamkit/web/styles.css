@@ -653,3 +653,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 @media (max-width: 800px) {
   .overlay-layout { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 520px) {
+  .overlay-preview { grid-row: 1; }
+  .overlay-preview iframe.is-portrait { width: min(100%, 138px); }
+  body:has(#page-overlays:not([hidden])) .mobile-dock { display: none; }
+}
