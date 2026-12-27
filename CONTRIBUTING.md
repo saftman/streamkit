@@ -171,6 +171,19 @@ Every change is verified independently before merge:
 - Contributors are credited in the README contributors list and in release notes. Their authorship is kept in squash commits, and `Co-authored-by:` trailers are added when several people worked on one change.
 - If you contributed without opening a pull request (for example through a detailed bug report or reproduction), mention it in the release notes if it materially helped.
 
+### Claim expiry
+
+Claims use the assignment timestamp, not the issue creation date. Maintainers and the scheduled `Claim Expiry` workflow use the same rules:
+
+- Less than 72 hours without meaningful activity: the claim stays active.
+- After 72 hours without meaningful activity: the workflow posts one friendly reminder with a 48-hour response window.
+- A contributor reply with progress or an extension request resets the timer. A reasonable extension is welcome; reply on the issue.
+- A claim is not expired while the contributor is waiting for maintainer feedback or when an open or draft pull request is linked to the issue.
+- After the 48-hour window without a response or visible progress, the claim is released: only the inactive assignee is removed, `claimed` is removed when no active claimant remains, and the issue stays open for a new claim. Contributors can reclaim an issue later.
+- Reminder timestamps are stored in hidden metadata inside trusted `github-actions[bot]` reminder comments. Markers from other comments are ignored, and comments are never executed.
+
+Maintainers can run the workflow manually with `workflow_dispatch` and choose dry-run mode. The default configuration runs every six hours. Ask on the issue if a claim state or policy looks unclear.
+
 ## Branch cleanup policy
 
 - After a pull request is merged, the repository automatically deletes its head branch.

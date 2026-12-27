@@ -1,0 +1,51 @@
+name: Claim Expiry
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Audit only; do not post reminders or release claims"
+        required: false
+        type: boolean
+        default: false
+      inactivity_hours:
+        description: "Hours without meaningful activity before a reminder"
+        required: false
+        default: "72"
+      deadline_hours:
+        description: "Hours to respond after a reminder before release"
+        required: false
+        default: "48"
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: claim-expiry
+  cancel-in-progress: false
+
+jobs:
+  expire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Audit and expire inactive claims
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          INACTIVITY_HOURS: ${{ inputs.inactivity_hours || '72' }}
+          DEADLINE_HOURS: ${{ inputs.deadline_hours || '48' }}
+        run: |
+          set -euo pipefail
+          args=(--repo "$GITHUB_REPOSITORY" --inactivity-hours "$INACTIVITY_HOURS" --deadline-hours "$DEADLINE_HOURS")
+          if [[ "${DRY_RUN,,}" == "true" ]]; then
+            args+=(--dry-run)
+          fi
+          python3 scripts/claim_expiry.py "${args[@]}"
