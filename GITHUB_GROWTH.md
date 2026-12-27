@@ -29,13 +29,14 @@ Repo: https://github.com/saftman/streamkit
 ## Completed actions
 - 2026-12-27: Verified repo metrics via GitHub API (3 stars, 8 forks, 49 open issues).
 - 2026-12-27: Audited README/screenshots/topics; README already contains screenshots, quickstart, contributing, honest alpha limits.
-- 2026-12-27: Identified niche awesome-list candidate: `Pralhad-Nasane/awesome-obs` (MIT, accepts open-source OBS-related tools). Preparing inclusion PR.
+- 2026-12-27: Submitted StreamKit to `Pralhad-Nasane/awesome-obs` (open-source OBS-relevant tools): https://github.com/Pralhad-Nasane/awesome-obs/pull/28
 - 2026-12-27: Identified IRL niche list `irlhost/awesome-irl-streaming` (relevant, but heavily vendor-maintained/promotional; only submit if maintainers accept external tools).
 
 ## Submissions / PRs
 | Date | Target | URL | Type | Status |
 |---|---|---|---|---|
-| 2026-12-27 | Pralhad-Nasane/awesome-obs | TBD | PR | Drafting |
+| 2026-12-27 | Pralhad-Nasane/awesome-obs | https://github.com/Pralhad-Nasane/awesome-obs/pull/28 | PR | Open (awaiting review) |
+| 2026-12-27 | saftman/streamkit growth tracker | https://github.com/saftman/streamkit/pull/148 | PR | Open |
 
 ## Manual post pack (owner can post now)
 
