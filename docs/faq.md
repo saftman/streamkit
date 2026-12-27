@@ -22,11 +22,15 @@ The dashboard includes first-run setup, measured local MediaMTX relay monitoring
 
 ## How are stream keys, passwords and tokens handled?
 
-Setup stores stream keys and OBS passwords in a private local file, `~/.streamkit/setup.json` by default (mode `0600` where supported). They are masked in state snapshots, safe exports and diagnostic reports. The Stream Sources page reveals full endpoints only after an explicit dashboard request and keeps them in memory for the session. The optional dashboard token for remote access is stored in browser session storage, not `localStorage`. Generated `mediamtx.yml` files can still contain stream keys, so keep them private. Read [SECURITY.md](../SECURITY.md) before exposing the dashboard beyond loopback.
+Setup stores stream keys and OBS passwords in a private local file, `~/.streamkit/setup.json` by default (mode `0600` where supported). They are masked in state snapshots, safe exports and diagnostic reports. The Stream Sources page reveals full endpoints only after an explicit dashboard request and keeps them in memory for the session. The optional dashboard token for remote access is stored in browser session storage, not `localStorage`. An optional overlay token typed into the Overlays page is also kept only in session storage and placed in the Browser Source URL fragment, so treat that copied URL as a secret. Generated `mediamtx.yml` files can still contain stream keys, so keep them private. Read [SECURITY.md](../SECURITY.md) before exposing the dashboard beyond loopback.
 
 ## How do I access the dashboard from a phone or another device?
 
 Use the CLI version, not the desktop app. Set `STREAMKIT_DASHBOARD_TOKEN` (at least 16 characters) and bind to a non-loopback host, for example `STREAMKIT_DASHBOARD_TOKEN=replace-with-a-long-random-token streamkit dashboard --host 0.0.0.0 --port 8765 --tls-cert cert.pem --tls-key key.pem`. Without TLS the token travels unencrypted, so use TLS or a trusted TLS tunnel. Host-header validation and browser security headers are still open in issue #28; do not expose the dashboard to untrusted networks.
+
+## Can an OBS Browser Source show connection warnings on a token-protected dashboard?
+
+Yes. Start StreamKit with `STREAMKIT_OVERLAY_TOKEN` (at least 16 characters and different from `STREAMKIT_DASHBOARD_TOKEN`), then enter the same overlay token in the dashboard's **Library → Overlays** page and copy the Browser Source URL. The overlay token is read-only: it can fetch only connection status and bitrate, not dashboard-control APIs. Remove `STREAMKIT_OVERLAY_TOKEN` and restart to disable it. Use HTTPS or a trusted TLS tunnel for remote connections. See [OBS configuration](guides/obs-configuration.md#add-automatic-bitrate-warnings).
 
 ## How can I try it without a streaming account?
 
