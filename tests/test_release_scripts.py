@@ -84,7 +84,8 @@ class MakeDesktopArchiveTests(unittest.TestCase):
         (self.root / "docs" / "releases" / "v1.2.3.md").write_text("notes", encoding="utf-8")
         (self.root / "docs" / "releases" / "v0.2.0-alpha.md").write_text("notes", encoding="utf-8")
         (self.root / "docs" / "DESKTOP_GUIDE.md").write_text("desktop guide", encoding="utf-8")
-        (self.root / "streamkit" / "web" / "favicon.svg").write_text("<svg/>", encoding="utf-8")
+        self.logo = b'<svg xmlns="http://www.w3.org/2000/svg"/>'
+        (self.root / "streamkit" / "web" / "streamkit-logo.svg").write_bytes(self.logo)
         self.binary = Path(self.tmp.name) / "StreamKit-bin"
         self.binary.write_bytes(b"fake-desktop-binary")
         patcher = mock.patch.object(make_desktop_archive, "ROOT", self.root)
@@ -106,6 +107,7 @@ class MakeDesktopArchiveTests(unittest.TestCase):
         with tarfile.open(archive) as tf:
             members = {m.name: m for m in tf.getmembers()}
             entry = tf.extractfile("StreamKit.desktop").read().decode("utf-8")
+            self.assertEqual(tf.extractfile("streamkit.svg").read(), self.logo)
         self.assertEqual(set(members), DESKTOP_MEMBERS | {"StreamKit", "StreamKit.desktop", "streamkit.svg"})
         self.assertEqual(members["StreamKit"].mode & 0o777, 0o755)
         self.assertEqual(members["StreamKit.desktop"].mode & 0o777, 0o755)
@@ -124,6 +126,7 @@ class MakeDesktopArchiveTests(unittest.TestCase):
             names = set(zf.namelist())
             info = plistlib.loads(zf.read("StreamKit.app/Contents/Info.plist"))
             self.assertEqual(zf.read("StreamKit.app/Contents/MacOS/StreamKit"), b"fake-desktop-binary")
+            self.assertEqual(zf.read("StreamKit.app/Contents/Resources/streamkit.svg"), self.logo)
             self.assertEqual(zf.read("StreamKit.app/Contents/Resources/StreamKit.icns"), b"fake-icns")
             self.assertTrue(DESKTOP_MEMBERS.issubset(names))
         self.assertIn("StreamKit.app/Contents/MacOS/StreamKit", names)
