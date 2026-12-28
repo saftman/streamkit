@@ -6,6 +6,17 @@ Milestone proposal: **StreamKit Remote Streaming** — free, self-hosted IRL str
 
 Already implemented on branch `feat/streamkit-connect` (not yet merged): issues 1, 2 and 3 below. Keep them open until merged and verified on `main`.
 
+## Delivery phases
+
+| Phase | Scope | Backlog items below |
+| --- | --- | --- |
+| StreamKit 1.1 - Plug & Play | Automatic MediaMTX install, port conflicts, network detection, working OBS automation | 1, 2, 3, 7, live OBS automation (existing #8) |
+| StreamKit 1.2 - Connect | Remote streaming, VPN, QR pairing, firewall setup, connection tests | 4, 5, 6, 8, 9, 10, 12 |
+| StreamKit 1.3 - Reliability | SRTLA bonding, automatic reconnect, backup streams, reliable BRB scenes | existing reliability modules plus issue 13 QA and new reliability follow-ups |
+| StreamKit 2.0 - Complete IRL Toolkit | Mobile control, complete monitoring, automatic updates, simplest setup | 12, 13 and long-term roadmap items |
+
+Product positioning for all phases: **Your PC. Your Stream. Your Rules.** The free, open-source, self-hosted IRL streaming toolkit. No subscriptions. No mandatory cloud. No account required.
+
 ## P0 — issues implemented on the branch
 
 ### 1. Desktop: never bind or open another app's dashboard port (8765 conflict with OSSForge)

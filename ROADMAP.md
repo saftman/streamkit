@@ -1,8 +1,44 @@
 # StreamKit roadmap
 
+**Your PC. Your Stream. Your Rules.**
+
+The free, open-source, self-hosted IRL streaming toolkit. No subscriptions. No mandatory cloud. No account required.
+
 StreamKit is an offline streaming toolkit for IRL streamers, OBS users and content creators. This roadmap shows what works today and what is next. It is a direction, not a promise of dates.
 
 [GitHub Releases](https://github.com/saftman/streamkit/releases) lists the available downloads. See the [v1.0.0 release notes](docs/releases/v1.0.0.md) and [changelog](CHANGELOG.md) for what has landed since the alpha.
+
+## Product phases
+
+StreamKit is developed in four phases. Each phase is useful on its own. Status notes say what is verified today and what is still open.
+
+### StreamKit 1.1 - Plug & Play
+
+Automatic MediaMTX installation, fixing port conflicts, network detection and working OBS automation.
+
+- **Available today on `main`:** dashboard setup wizard, OBS connection test and read-only scene discovery, generated MediaMTX config, offline `streamkit diagnose`.
+- **Implemented on branch `feat/streamkit-connect` (pending review and merge):** desktop skips ports owned by other apps (for example OSSForge on 8765) and opens the browser only after confirming its own dashboard; `streamkit manage install|configure|start|stop|status` downloads, verifies and runs MediaMTX; `streamkit connect` detects local addresses, CGNAT hints, tools and ports and proposes LAN/direct/VPN/relay modes.
+- **Still open:** live OBS scene switching and stream control ([#8](https://github.com/saftman/streamkit/issues/8)), firewall and dependency checks in first-run setup, starting managed MediaMTX directly from the desktop app, and verification on a clean Windows VM.
+
+### StreamKit 1.2 - Connect
+
+Remote streaming, VPN integration, QR-code pairing, firewall setup and connection tests.
+
+- **Available today on `main`:** LAN and VPS guides, remote dashboard token and TLS options, read-only relay monitoring through a local SSH tunnel, planned issue drafts in `docs/planning/streamkit-remote-streaming.md`.
+- **Still open:** optional UPnP/NAT-PMP/PCP helper with explicit approval, dynamic DNS, real remote connectivity test from another network, WireGuard per-device pairing with QR codes and revocation, StreamKit Connect dashboard page, mobile companion evaluation.
+
+### StreamKit 1.3 - Reliability
+
+SRTLA bonding, automatic reconnection, backup streams and reliable BRB scenes.
+
+- **Available today on `main`:** reliability state machine with watchdog timeout and failover, ingest source failover (not network bonding), BRB scene collection generator, connection overlays, local stream health and bitrate monitoring.
+- **Still open:** SRTLA bonding needs a separate SRTLA receiver/gateway (documented, not bundled); end-to-end wiring of the reliability engine to OBS scene switching; verified recovery after PC restart and real mobile network switching tests; BRB scene collection import checks on each platform.
+
+### StreamKit 2.0 - Complete IRL Toolkit
+
+Mobile control, complete monitoring, automatic updates and the simplest possible setup.
+
+- **Still open:** phone-friendly remote control, complete monitoring coverage, signed automatic updates, one-click mobile setup wizard with QR code, plugins, translations and clean-install release QA.
 
 ## Stable release follow-ups
 

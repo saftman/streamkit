@@ -15,7 +15,9 @@
 [![GitHub stars](https://img.shields.io/github/stars/saftman/streamkit?label=stars)](https://github.com/saftman/streamkit/stargazers)
 [![Contributors](https://img.shields.io/github/contributors/saftman/streamkit?label=contributors)](CONTRIBUTORS.md)
 
-**Run an IRL stream from your phone or backpack rig.** Set up a MediaMTX relay, check the incoming bitrate and discover OBS scenes from one local dashboard. No StreamKit account or cloud service required.
+**Your PC. Your Stream. Your Rules.** The free, open-source, self-hosted IRL streaming toolkit. No subscriptions. No mandatory cloud. No account required.
+
+**Run an IRL stream from your phone or backpack rig.** Set up a MediaMTX relay, check the incoming bitrate and discover OBS scenes from one local dashboard.
 
 [Try the interactive browser demo](https://saftman.github.io/streamkit/demo/) — the real dashboard interface with synthetic data, no install needed.
 
