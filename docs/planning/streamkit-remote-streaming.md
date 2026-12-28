@@ -1,8 +1,22 @@
 # StreamKit Remote Streaming — issue backlog
 
-Status: prepared on 2026-12-28. The GitHub token used for this session could read the repository and issues, but GitHub rejected milestone and issue creation (HTTP 403, "Resource not accessible by personal access token"). Create the milestone and issues below with a token that has Issues write access. No duplicate of the existing open issues was found (checked open issues #8–#242).
+Status: created on 2026-12-28 in [milestone #12 "StreamKit Remote Streaming"](https://github.com/saftman/streamkit/milestone/12) (13 open issues, #246–#258). No duplicate of the existing open issues was found (checked open issues #8–#242). The milestone text: free, self-hosted IRL streaming from a phone on mobile data through a home PC; safe dashboard startup, managed MediaMTX, StreamKit Connect diagnostics, WireGuard/relay remote access and a one-click mobile setup wizard.
 
-Milestone proposal: **StreamKit Remote Streaming** — free, self-hosted IRL streaming from a phone on mobile data through a home PC; safe dashboard startup, managed MediaMTX, StreamKit Connect diagnostics, WireGuard/relay remote access and a one-click mobile setup wizard.
+| Item | Issue | Status |
+| --- | --- | --- |
+| 1. Desktop port conflict fix | [#246](https://github.com/saftman/streamkit/issues/246) | implemented on branch `feat/streamkit-connect`, pending merge |
+| 2. StreamKit Connect diagnostics | [#247](https://github.com/saftman/streamkit/issues/247) | implemented on branch, pending merge |
+| 3. Managed MediaMTX | [#248](https://github.com/saftman/streamkit/issues/248) | implemented on branch, pending merge |
+| 4. UPnP / NAT-PMP / PCP forwarding | [#249](https://github.com/saftman/streamkit/issues/249) | open |
+| 5. Dynamic DNS | [#250](https://github.com/saftman/streamkit/issues/250) | open |
+| 6. Real remote connectivity test | [#251](https://github.com/saftman/streamkit/issues/251) | open |
+| 7. Firewall and dependency checks | [#252](https://github.com/saftman/streamkit/issues/252) | open |
+| 8. WireGuard pairing | [#253](https://github.com/saftman/streamkit/issues/253) | open |
+| 9. Mobile companion investigation | [#254](https://github.com/saftman/streamkit/issues/254) | open |
+| 10. One-click mobile setup wizard | [#255](https://github.com/saftman/streamkit/issues/255) | open |
+| 11. Remote streaming guide | [#256](https://github.com/saftman/streamkit/issues/256) | open |
+| 12. StreamKit Connect dashboard page | [#257](https://github.com/saftman/streamkit/issues/257) | open |
+| 13. Release QA on clean Windows | [#258](https://github.com/saftman/streamkit/issues/258) | open |
 
 Already implemented on branch `feat/streamkit-connect` (not yet merged): issues 1, 2 and 3 below. Keep them open until merged and verified on `main`.
 
@@ -17,7 +31,8 @@ Already implemented on branch `feat/streamkit-connect` (not yet merged): issues 
 
 Product positioning for all phases: **Your PC. Your Stream. Your Rules.** The free, open-source, self-hosted IRL streaming toolkit. No subscriptions. No mandatory cloud. No account required.
 
-## P0 — issues implemented on the branch
+## P0 — issues implemented on the branch (created on GitHub as #246–#248)
+
 
 ### 1. Desktop: never bind or open another app's dashboard port (8765 conflict with OSSForge)
 - **Labels:** bug, dashboard, testing

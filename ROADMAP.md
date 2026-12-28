@@ -50,7 +50,7 @@ Track the [release checks](https://github.com/saftman/streamkit/milestone/9) sep
 - [x] Verify read-only scene discovery with real OBS and measured bitrate with a local relay. The live overlay was exercised with OBS Studio 32.2.2, MediaMTX 1.23.0 and FFmpeg on Windows over loopback. [OBS verification](https://github.com/saftman/streamkit/issues/130), [overlay verification](https://github.com/saftman/streamkit/pull/168).
 - [ ] Verify and publish the exact stable build in [#240](https://github.com/saftman/streamkit/issues/240). The desktop verification guide [#129](https://github.com/saftman/streamkit/issues/129), additional browser security headers [#28](https://github.com/saftman/streamkit/issues/28) and code signing [#30](https://github.com/saftman/streamkit/issues/30) are tracked follow-ups.
 
-The [v1.1 milestone](https://github.com/saftman/streamkit/milestone/10) tracks dashboard localization, the first German catalog and instructions for community translators.
+The [StreamKit Remote Streaming milestone](https://github.com/saftman/streamkit/milestone/12) tracks safe dashboard startup, managed MediaMTX, StreamKit Connect, WireGuard/relay remote access and the mobile setup wizard (issues #246–#258). The [v1.1 milestone](https://github.com/saftman/streamkit/milestone/10) tracks dashboard localization, the first German catalog and instructions for community translators.
 
 The [Dashboard UI/UX redesign milestone](https://github.com/saftman/streamkit/milestone/11) covers the design and implementation of desktop and mobile workflows across the dashboard. [Follow the lead design issue](https://github.com/saftman/streamkit/issues/233).
 
