@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="StreamKit">
+  <path id="incoming" fill="#2566d8" d="M57 7H22.5A15.5 15.5 0 0 0 22.5 38H26L33 26H22.5A3.5 3.5 0 0 1 22.5 19H50Z"/>
+  <path id="outgoing" fill="#12915a" d="M7 57H41.5A15.5 15.5 0 0 0 41.5 26H38L31 38H41.5A3.5 3.5 0 0 1 41.5 45H14Z"/>
+</svg>

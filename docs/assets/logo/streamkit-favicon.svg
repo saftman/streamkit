@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="StreamKit">
+  <!-- For 16 px. Darker colours in light browser themes. -->
+  <style>@media (prefers-color-scheme: light) { #incoming { fill: #2566d8 } #outgoing { fill: #12915a } }</style>
+  <path id="incoming" fill="#5b9dff" d="M57 7H22.5A15.5 15.5 0 0 0 22.5 38H24.5L31.5 26H22.5A3.5 3.5 0 0 1 22.5 19H50Z"/>
+  <path id="outgoing" fill="#35d07f" d="M7 57H41.5A15.5 15.5 0 0 0 41.5 26H39.5L32.5 38H41.5A3.5 3.5 0 0 1 41.5 45H14Z"/>
+</svg>
