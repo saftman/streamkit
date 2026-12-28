@@ -119,6 +119,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_dash = sub.add_parser("dashboard", help="serve the local web dashboard")
     p_dash.add_argument("--host", default="127.0.0.1")
+    p_dash.add_argument("--allowed-host", action="append", default=[], metavar="HOST",
+                        help="accept an additional browser-facing host name or IP (repeatable, without port)")
     p_dash.add_argument("--port", type=int, default=8765)
     p_dash.add_argument("--setup-path", default=None, help="path to local setup config JSON file")
     p_dash.add_argument("--registry-path", default=None, help="path to local server registry JSON file")
@@ -707,6 +709,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         from .server import main as serve_dashboard
 
         serve = ["--host", args.host, "--port", str(args.port)]
+        for allowed_host in args.allowed_host:
+            serve.extend(["--allowed-host", allowed_host])
         if args.setup_path:
             serve.extend(["--setup-path", args.setup_path])
         if args.registry_path:

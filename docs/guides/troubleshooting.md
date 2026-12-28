@@ -19,11 +19,21 @@ Use `streamkit setup diagnose` for a report about a saved setup. If your public 
 | Check | What it tests |
 | --- | --- |
 | Configuration validation | Saved setup is valid and MediaMTX YAML can be generated. |
-| Server availability | MediaMTX API on `127.0.0.1` (local deployments only). |
+| Server availability | MediaMTX API on `127.0.0.1`, locally or through an explicitly configured SSH tunnel. |
 | Ingest connectivity | RTMP TCP port, or SRT host resolution. SRT UDP reachability is skipped because it cannot be confirmed with a TCP probe. |
 | OBS connectivity | obs-websocket 5 handshake, authentication and `GetSceneList`. |
 
-Remote deployments (home server, VPS, hybrid) report server availability as skipped because the MediaMTX API listens only on the relay host's loopback interface. Run `streamkit setup verify` on the relay host itself, or use an SSH tunnel to port 9997.
+For remote deployments without a tunnel, run `streamkit setup verify` on the relay host to check its loopback API.
+
+## Monitor a remote relay through SSH
+
+On the machine running StreamKit, forward a free local loopback port to the relay's MediaMTX API. If MediaMTX uses its default API port, run:
+
+```bash
+ssh -N -L 127.0.0.1:19997:127.0.0.1:9997 user@YOUR_RELAY
+```
+
+In StreamKit Setup, enable **Monitor remote MediaMTX through a local loopback tunnel**, enter `19997` as the tunnel port and run verification. Keep the SSH session open while monitoring. The forwarded port is for the MediaMTX API. Continue sending RTMP or SRT to the relay's regular ingest address.
 
 ## Server availability fails
 

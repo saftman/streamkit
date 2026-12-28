@@ -1,5 +1,6 @@
 import base64
 import hashlib
+from http.client import HTTPConnection
 import json
 import subprocess
 import sys
@@ -380,6 +381,67 @@ class TestCli(unittest.TestCase):
 
 
 class TestDashboard(unittest.TestCase):
+    def test_dashboard_host_policy_applies_before_routing(self):
+        from streamkit.server import create_server
+
+        server = create_server("127.0.0.1", 0, allowed_hosts=["dashboard.example"])
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            for hosts, method, path, status in (
+                (["localhost:8765"], "GET", "/", 200),
+                (["Dashboard.Example."], "GET", "/", 200),
+                (["unlisted.invalid"], "GET", "/app.js", 421),
+                (["unlisted.invalid"], "HEAD", "/", 421),
+                (["unlisted.invalid"], "POST", "/api/shutdown", 421),
+                (["localhost", "dashboard.example"], "GET", "/", 400),
+                ([], "GET", "/", 400),
+                (["localhost:65536"], "GET", "/", 400),
+                (["localhost"], "GET", "http://unlisted.invalid/", 400),
+                (["[::1]:8765"], "GET", "/", 200),
+            ):
+                with self.subTest(hosts=hosts, method=method, path=path):
+                    connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+                    try:
+                        connection.putrequest(method, path, skip_host=True)
+                        for host in hosts:
+                            connection.putheader("Host", host)
+                        if method == "POST":
+                            connection.putheader("X-Streamkit-Action", "shutdown")
+                            connection.putheader("Content-Length", "0")
+                        connection.endheaders()
+                        with connection.getresponse() as response:
+                            self.assertEqual(response.status, status)
+                            response.read()
+                    finally:
+                        connection.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+    def test_dashboard_serves_ipv6_loopback(self):
+        from streamkit.server import create_server
+
+        try:
+            server = create_server("::1", 0)
+        except OSError as exc:
+            self.skipTest(f"IPv6 loopback unavailable: {exc}")
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            connection = HTTPConnection("::1", server.server_port, timeout=5)
+            try:
+                connection.request("GET", "/")
+                with connection.getresponse() as response:
+                    self.assertEqual(response.status, 200)
+            finally:
+                connection.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
     def test_web_assets_exist(self):
         web = Path(obs.__file__).resolve().parent / "web"
         for name in ("index.html", "styles.css", "app.js", "favicon.svg", "favicon.ico"):

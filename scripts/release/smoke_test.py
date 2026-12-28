@@ -80,7 +80,8 @@ def check_dashboard(exe: Path, cwd: Path) -> None:
     port = free_port()
     base = f"http://127.0.0.1:{port}"
     proc = subprocess.Popen(
-        [str(exe), "dashboard", "--host", "127.0.0.1", "--port", str(port)],
+        [str(exe), "dashboard", "--host", "127.0.0.1", "--port", str(port),
+         "--allowed-host", "dashboard.example"],
         cwd=str(cwd),
         env=clean_env(),
         stdout=subprocess.PIPE,
@@ -107,6 +108,16 @@ def check_dashboard(exe: Path, cwd: Path) -> None:
             with urllib.request.urlopen(f"{base}/{asset}", timeout=5) as res:
                 check(res.status == 200, f"dashboard asset {asset} returned {res.status}")
                 check(len(res.read()) > 500, f"dashboard asset {asset} is empty")
+        aliased = urllib.request.Request(base + "/", headers={"Host": "dashboard.example"})
+        with urllib.request.urlopen(aliased, timeout=5) as res:
+            check(res.status == 200, f"allowed dashboard host returned {res.status}")
+        foreign = urllib.request.Request(base + "/", headers={"Host": "unlisted.invalid"})
+        try:
+            urllib.request.urlopen(foreign, timeout=5).close()
+            raise AssertionError("dashboard accepted an unlisted host")
+        except urllib.error.HTTPError as exc:
+            check(exc.code == 421, f"unlisted dashboard host returned {exc.code}")
+            exc.close()
         no_header = urllib.request.Request(f"{base}/api/shutdown", data=b"", method="POST")
         try:
             urllib.request.urlopen(no_header, timeout=5)

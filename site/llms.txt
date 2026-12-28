@@ -2,7 +2,7 @@
 
 > StreamKit is an open-source local dashboard and Python toolkit for IRL streaming with OBS Studio and MediaMTX.
 
-The latest public download is v0.3.0-alpha. The first stable release, v1.0.0, is in preparation on main. StreamKit reads MediaMTX relay measurements and discovers OBS scenes through OBS WebSocket. Live OBS scene switching and encoder control are still planned. The app can be tested locally without a streaming account. The public browser demo shows the real dashboard interface with synthetic data. The OBS overlay editor is available on main.
+GitHub Releases lists the available downloads and checksums. StreamKit reads MediaMTX relay measurements and discovers OBS scenes through OBS WebSocket. Live OBS scene switching and encoder control are still planned. The app can be tested locally without a streaming account. The public browser demo shows the dashboard interface with synthetic data.
 
 ## Project links
 
@@ -10,6 +10,8 @@ The latest public download is v0.3.0-alpha. The first stable release, v1.0.0, is
 - [Interactive browser demo with synthetic data](https://saftman.github.io/streamkit/demo/)
 - [Official source and README](https://github.com/saftman/streamkit)
 - [Official downloads](https://github.com/saftman/streamkit/releases)
+- [v1.0.0 features and verification](https://github.com/saftman/streamkit/blob/main/docs/releases/v1.0.0.md)
+- [Dashboard UI/UX redesign](https://github.com/saftman/streamkit/milestone/11)
 - [First stream and relay setup](https://github.com/saftman/streamkit/blob/main/docs/guides/first-stream.md)
 - [Measure a local test stream without a streaming account](https://github.com/saftman/streamkit/blob/main/docs/guides/local-test-stream.md)
 - [OBS configuration and overlays](https://github.com/saftman/streamkit/blob/main/docs/guides/obs-configuration.md)

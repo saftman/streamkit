@@ -4,11 +4,7 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
-### Changed
-
-- Adopt the Handoff logo by @umarcodes across the dashboard, desktop icons, project site, README and social preview (#174, #229).
-
-## [1.0.0] - 2026-12-27
+## [1.0.0] - 2026-12-28
 
 First stable release (git tag `v1.0.0`, package version `1.0.0`). See [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md) for download instructions, verified checks and known limitations.
 
@@ -21,16 +17,21 @@ First stable release (git tag `v1.0.0`, package version `1.0.0`). See [docs/rele
 - Square 1080 × 1080 presets, additional landscape presets and `headroom_percent` validation (#74).
 - `streamkit brb --text-source` for choosing an alternate OBS text source ID (#162).
 - Static GitHub Pages project site and an interactive browser demo that uses the real dashboard interface with synthetic data (#143, #213).
+- Read-only MediaMTX monitoring through an opt-in local SSH tunnel and a CLI for inspecting MediaMTX v3 paths and connections (#217, #223).
+- Read-only dashboard History backed by the local SQLite store (#219).
+- Optional portable OBS setup on Windows, an offline Twitch IRC parser, and JSON Lines batch input for `parse` and `mask` (#221, #225, #227).
 - Offline guides for the CLI reference, accessibility, FAQ, support, troubleshooting, OBS import verification, review and contributor onboarding.
 
 ### Changed
 
+- Adopt the Handoff logo and publish the brand kit and original designs by @umarcodes (#174, #229, #231).
 - Dashboard first-run setup stays usable at phone widths, and the Alerts page uses the shared empty-state design kit (#190, #194).
 - Release workflow validates the exact artifact manifest before writing checksums (#150).
 - Claim reminders and inactive claim release are automated, and contributor/review triage paths are documented (#146, #199).
 
 ### Fixed
 
+- Restrict dashboard HTTP request hosts. Custom proxy hosts can be allowed explicitly with `--allowed-host` (#28).
 - BRB scene collection input rejects blank, duplicate and colliding scene and source names (#157, #165).
 - Setup API validates `deployment` and `source` types before checking allowed values (#204, #207).
 - Server registry API validates payload field types and corrupt stores, returns JSON errors and saves atomically (#205, #209).

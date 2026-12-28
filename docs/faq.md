@@ -16,9 +16,9 @@ No. StreamKit sits beside them. MediaMTX accepts the encoder's RTMP/SRT ingest a
 
 StreamKit parses `rtmp://`, `rtmps://`, `srt://` and `srtla://` URLs, masks stream keys and offers documented encoder profiles for OBS Studio, Moblin, Larix Broadcaster, BELABOX and generic RTMP/SRT encoders. SRTLA needs a separate SRTLA receiver/gateway that outputs plain SRT. See [ingest URL reference](ingest-urls.md) and [encoder guides](guides/smartphone-encoder.md).
 
-## What works in the current release?
+## What works in v1.0.0?
 
-The dashboard includes first-run setup, measured local MediaMTX relay monitoring, an OBS WebSocket 5 probe with scene discovery, local dashboard alerts, synced automation preferences and a consistent mobile layout. Live OBS scene switching, encoder start/stop, OBS audio controls, remote relay monitoring without a local tunnel, recordings and plugins are not connected yet; controls that are not connected say so or are disabled. See [ROADMAP.md](../ROADMAP.md) and the [planned v1.0.0 release notes](releases/v1.0.0.md).
+The dashboard includes first-run setup, measured MediaMTX relay monitoring via loopback or an opt-in SSH tunnel, read-only session history, an OBS WebSocket 5 probe with scene discovery, local alerts and synced automation preferences. Live OBS scene switching, encoder start/stop, OBS audio controls, automatic recording and plugins remain open. See the [roadmap](../ROADMAP.md) and [v1.0.0 release notes](releases/v1.0.0.md).
 
 ## How are stream keys, passwords and tokens handled?
 
@@ -26,7 +26,7 @@ Setup stores stream keys and OBS passwords in a private local file, `~/.streamki
 
 ## How do I access the dashboard from a phone or another device?
 
-Use the CLI version, not the desktop app. Set `STREAMKIT_DASHBOARD_TOKEN` (at least 16 characters) and bind to a non-loopback host, for example `STREAMKIT_DASHBOARD_TOKEN=replace-with-a-long-random-token streamkit dashboard --host 0.0.0.0 --port 8765 --tls-cert cert.pem --tls-key key.pem`. Without TLS the token travels unencrypted, so use TLS or a trusted TLS tunnel. Host-header validation and browser security headers are still open in issue #28; do not expose the dashboard to untrusted networks.
+Use the CLI dashboard with `STREAMKIT_DASHBOARD_TOKEN` (at least 16 characters) and a non-loopback bind. Use TLS or a trusted TLS tunnel. When connecting through an external DNS name, pass it with `--allowed-host dashboard.example` or configure the proxy to send the upstream host name. Additional browser security headers are tracked in #28.
 
 ## Can an OBS Browser Source show connection warnings on a token-protected dashboard?
 
@@ -38,7 +38,7 @@ Start the local dashboard with `python -m streamkit dashboard` (or the desktop a
 
 ## Which Python versions and platforms are supported?
 
-Source installs need Python 3.9 or newer and the runtime uses only the standard library. The public `v0.3.0-alpha` release has standalone desktop and CLI builds for Windows x64, Linux x64 and macOS arm64. CI tests Python 3.9–3.13 on Ubuntu and runs Windows tests for 3.11 and 3.13. See the [README](../README.md#supported-platforms) for the current download matrix.
+Source installs need Python 3.9 or newer and the runtime uses only the standard library. [GitHub Releases](https://github.com/saftman/streamkit/releases) lists desktop and CLI builds for Windows x64, Linux x64 and macOS arm64. CI tests Python 3.9–3.13 on Ubuntu and runs Windows tests for 3.11 and 3.13. See the [README](../README.md#supported-platforms) for the download matrix.
 
 ## How do I contribute or get help?
 

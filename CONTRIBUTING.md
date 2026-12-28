@@ -7,6 +7,8 @@ This guide explains how to set up the project, how the code is organised and wha
 New to the codebase? Start with the [contributor quickstart](docs/quickstart.md), the [architecture overview](docs/architecture.md) and the [FAQ](docs/faq.md).
 For a new CLI subcommand, follow the [contributor recipe](docs/adding-a-command.md).
 
+Joining through Winter of Code Social? Start with the [StreamKit participant guide](docs/winter-of-code-social.md), including the AI assistance and review policy.
+
 ## Good places to start
 
 Choose [a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) or [a larger task](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22help+wanted%22). These lists hide assigned work and pending offers. Check recent comments and open PRs before committing time.

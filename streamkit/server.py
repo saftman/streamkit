@@ -5,16 +5,19 @@ from __future__ import annotations
 import argparse
 import functools
 import hmac
+from ipaddress import IPv6Address, ip_address
 import json
 import os
 import queue
+import re
+import socket
 import ssl
 import sys
 import threading
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, List, Optional, Tuple
+from typing import Any, Iterable, List, Optional, Tuple
 from urllib.parse import parse_qs, urlsplit
 
 from .alerts import AlertStore, AlertStoreError
@@ -38,6 +41,33 @@ from .setup import (
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+_AUTHORITY = re.compile(r"(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9_.-]+)(?::([0-9]{1,5}))?")
+
+
+def _host_name(value: str) -> str:
+    """Normalize a host name or IP without resolving DNS."""
+    try:
+        address = ip_address(value)
+    except ValueError:
+        name = value.lower().removesuffix(".")
+        if not re.fullmatch(r"[a-z0-9_-]+(?:\.[a-z0-9_-]+)*", name):
+            raise ValueError("expected a host name or IP address without a port") from None
+        return name
+    if isinstance(address, IPv6Address) and address.ipv4_mapped is not None:
+        return str(address.ipv4_mapped)
+    return str(address)
+
+
+def _request_host(authority: str) -> str:
+    match = _AUTHORITY.fullmatch(authority.strip(" \t"))
+    if match is None:
+        raise ValueError("invalid request authority")
+    host, port = match.groups()
+    if port is not None and not 1 <= int(port) <= 65535:
+        raise ValueError("invalid request port")
+    if host.startswith("["):
+        host = str(IPv6Address(host[1:-1]))
+    return _host_name(host)
 
 
 class DashboardHTTPServer(ThreadingHTTPServer):
@@ -51,6 +81,7 @@ class DashboardHTTPServer(ThreadingHTTPServer):
         self.state_service: Optional[DashboardState] = None
         self.auth_token: Optional[str] = None
         self.overlay_token: Optional[str] = None
+        self.allowed_hosts: frozenset[str] = frozenset()
 
     def server_close(self) -> None:
         state = getattr(self, "state_service", None)
@@ -62,10 +93,38 @@ class DashboardHTTPServer(ThreadingHTTPServer):
         super().server_close()
 
 
+class DashboardIPv6HTTPServer(DashboardHTTPServer):
+    address_family = socket.AF_INET6
+
+
 class DashboardHandler(SimpleHTTPRequestHandler):
     """Serve the static dashboard and local-only API endpoints."""
 
     server_registry: ServerRegistry
+
+    def parse_request(self) -> bool:
+        if not super().parse_request():
+            return False
+        hosts = self.headers.get_all("Host", [])
+        try:
+            if len(hosts) != 1:
+                raise ValueError("expected one Host header")
+            host = _request_host(hosts[0])
+            target = urlsplit(self.path)
+            if target.scheme or target.netloc:
+                if target.scheme not in {"http", "https"} or _request_host(target.netloc) != host:
+                    raise ValueError("request target and Host disagree")
+        except ValueError:
+            self.send_error(400, "Invalid dashboard request authority")
+            return False
+
+        local_ip = _host_name(self.connection.getsockname()[0])
+        if host in self.server.allowed_hosts or host == local_ip:
+            return True
+        if local_ip in _LOOPBACK_HOSTS and host in _LOOPBACK_HOSTS:
+            return True
+        self.send_error(421, "Unexpected dashboard host")
+        return False
 
     def _send_json(self, status: int, payload: Any) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -87,7 +146,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             raise ValueError(f"invalid JSON body: {exc}") from exc
 
     def end_headers(self) -> None:  # noqa: N802 (stdlib naming)
-        path = urlsplit(self.path).path
+        path = getattr(self, "path", "").partition("?")[0]
         if path == "/" or path.endswith((".html", ".js", ".css", ".svg", ".ico")):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
@@ -648,8 +707,11 @@ def create_server(
     obs_stale_after: float = 30.0,
     auth_token: Optional[str] = None,
     overlay_token: Optional[str] = None,
+    allowed_hosts: Iterable[str] = (),
 ) -> DashboardHTTPServer:
     """Create the dashboard HTTP server bound to host/port (port 0 = ephemeral)."""
+    configured_hosts = {_host_name(value) for value in (host, *allowed_hosts)}
+    configured_hosts.difference_update({"0.0.0.0", "::"})
     registry = ServerRegistry(registry_path)
     alert_store = AlertStore(alert_path)
     setup_store = SetupStore(setup_path)
@@ -666,7 +728,9 @@ def create_server(
             obs_stale_after=obs_stale_after,
         )
     handler = functools.partial(DashboardHandler, directory=str(WEB_DIR))
-    server = DashboardHTTPServer((host, port), handler)
+    server_class = DashboardIPv6HTTPServer if ":" in host else DashboardHTTPServer
+    server = server_class((host, port), handler)
+    server.allowed_hosts = frozenset(configured_hosts)
     server.server_registry = registry  # type: ignore[attr-defined]
     server.alert_store = alert_store  # type: ignore[attr-defined]
     server.analytics_path = analytics_path  # type: ignore[attr-defined]
@@ -689,6 +753,8 @@ def _default_analytics_path():
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="streamkit dashboard", description="Serve the local streamkit dashboard")
     parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--allowed-host", action="append", default=[], metavar="HOST",
+                        help="Accept an additional browser-facing host name or IP (repeatable, without port)")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--registry-path", default=None, help="Path to local server registry JSON file")
     parser.add_argument("--alert-path", default=None, help="Path to local alert store JSON file")
@@ -732,12 +798,13 @@ def main(argv: Optional[List[str]] = None) -> int:
             args.port,
             registry_path=args.registry_path,
             alert_path=args.alert_path,
-        analytics_path=args.analytics_path or _default_analytics_path(),
+            analytics_path=args.analytics_path or _default_analytics_path(),
             setup_path=args.setup_path,
             state_path=args.state_path,
             auto_monitor=True,
             auth_token=auth_token,
             overlay_token=overlay_token,
+            allowed_hosts=args.allowed_host,
         )
         tls_enabled = False
         if args.tls_cert and args.tls_key:
@@ -758,6 +825,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             file=sys.stderr,
             flush=True,
         )
+    if ":" in host:
+        host = f"[{host}]"
     print(f"streamkit dashboard: {scheme}://{host}:{port}/", flush=True)
     try:
         server.serve_forever()

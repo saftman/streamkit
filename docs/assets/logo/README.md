@@ -17,6 +17,29 @@ The SVGs are the editable source. Shapes are named `incoming`, `outgoing` and `w
 
 The dashboard, project site and Linux desktop archive ship the `on-dark` icon as `streamkit-logo.svg`. The dashboard favicon uses the adaptive SVG with an ICO fallback, and the Windows desktop launcher embeds the same ICO. The 16 px ICO entry uses the wider-gap favicon; larger sizes use the full-size mark. The macOS build uses the 512 px `on-dark` PNG. The Pages social preview and release banner use the approved `on-dark` lockup.
 
+## Downloads by background
+
+| Variant | Standalone icon | Horizontal lockup |
+| --- | --- | --- |
+| Dark background | [SVG](streamkit-icon-on-dark.svg) · [256 px PNG](png/streamkit-icon-on-dark-256.png) · [512 px PNG](png/streamkit-icon-on-dark-512.png) | [SVG](streamkit-lockup-on-dark.svg) · [512 px PNG](png/streamkit-lockup-on-dark-512.png) |
+| Light background | [SVG](streamkit-icon-on-light.svg) · [256 px PNG](png/streamkit-icon-on-light-256.png) · [512 px PNG](png/streamkit-icon-on-light-512.png) | [SVG](streamkit-lockup-on-light.svg) · [512 px PNG](png/streamkit-lockup-on-light-512.png) |
+| Single color on dark | [SVG](streamkit-icon-mono-white.svg) · [256 px PNG](png/streamkit-icon-mono-white-256.png) · [512 px PNG](png/streamkit-icon-mono-white-512.png) | [SVG](streamkit-lockup-mono-white.svg) · [512 px PNG](png/streamkit-lockup-mono-white-512.png) |
+| Single color on light | [SVG](streamkit-icon-mono-black.svg) · [256 px PNG](png/streamkit-icon-mono-black-256.png) · [512 px PNG](png/streamkit-icon-mono-black-512.png) | [SVG](streamkit-lockup-mono-black.svg) · [512 px PNG](png/streamkit-lockup-mono-black-512.png) |
+
+[Adaptive 16 px favicon SVG](streamkit-favicon.svg) · [Current social card PNG](../social-preview.png) · [Current release banner PNG](../streamkit-banner.png)
+
+## Design previews by Umar
+
+![Final Handoff design sheet with dark, light and single-color variants](handoff-final.png)
+
+![Handoff dashboard mockup with sample data and both browser themes](handoff-dashboard-mockup.png)
+
+![Handoff GitHub mockup showing the shared link and README in both themes](handoff-github-preview.png)
+
+[Initial concepts](handoff-concepts.png) · [Favicon refinement and size comparison](handoff-refinement.png) · [Original social preview PNG](original-social-preview.png) · [Original social preview SVG](original-social-preview.svg)
+
+The design thread records the choice of Handoff, the wider gap reserved for 16 px and the approved exports. The dashboard and GitHub images above are design mockups. [Final design handoff](https://github.com/saftman/streamkit/issues/145#issuecomment-8128949700) · [Original social preview contribution](https://github.com/saftman/streamkit/pull/117)
+
 ## Colours
 
 | Part | On dark | On light |
@@ -36,6 +59,6 @@ One-colour versions use `#e8eef5` or `#10151c` for everything.
 
 ## Attribution
 
-Logo designed for StreamKit by [@umarcodes](https://github.com/umarcodes), under the repository's MIT licence.
+Logo and design previews by [@umarcodes](https://github.com/umarcodes), StreamKit's volunteer Lead Designer, under the repository's MIT licence.
 
 The wordmark is outlined from [Sora](https://github.com/sora-xor/sora-font) Bold, copyright 2019 The Sora Project Authors, licensed under the [SIL Open Font License 1.1](https://openfontlicense.org). The font itself is not included. There is no other third-party artwork.

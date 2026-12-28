@@ -2,8 +2,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo/png/streamkit-icon-on-dark-256.png">
-    <img src="docs/assets/logo/png/streamkit-icon-on-light-256.png" width="96" height="96" alt="StreamKit logo">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo/png/streamkit-lockup-on-dark-512.png">
+    <img src="docs/assets/logo/png/streamkit-lockup-on-light-512.png" width="280" alt="StreamKit Handoff logo and wordmark">
   </picture>
 </p>
 
@@ -19,13 +19,13 @@
 
 [Try the interactive browser demo](https://saftman.github.io/streamkit/demo/) — the real dashboard interface with synthetic data, no install needed.
 
-[Download v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha) &middot; [First stream](docs/guides/first-stream.md) &middot; [Local demo](docs/guides/local-test-stream.md) &middot; [Contributor quickstart](docs/quickstart.md) &middot; [Find a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) &middot; [Discussions](https://github.com/saftman/streamkit/discussions)
+[Download StreamKit](https://github.com/saftman/streamkit/releases) &middot; [First stream](docs/guides/first-stream.md) &middot; [Local demo](docs/guides/local-test-stream.md) &middot; [Contributor quickstart](docs/quickstart.md) &middot; [Find a first issue](https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22) &middot; [Discussions](https://github.com/saftman/streamkit/discussions)
 
 ![StreamKit dashboard showing local stream health, relay bitrate and OBS connection](docs/screenshots/dashboard-desktop.png)
 
 *Preview with synthetic test services. [More screens and mobile view](#screenshots).*
 
-[StreamKit logo and attribution](docs/assets/logo/README.md)
+[Brand kit, design previews and attribution](docs/assets/logo/README.md)
 
 **Known limits** &middot; The dashboard can probe OBS and show measurements from a configured relay. Live scene switching and encoder control remain unavailable. Read the [known limitations](#known-limitations) before using it on air.
 
@@ -44,7 +44,7 @@ Your encoder publishes RTMP, SRT or SRTLA to a MediaMTX relay that StreamKit hel
 
 ## Download
 
-The latest public download is [v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha). The next stable version is in preparation on `main`. No Python installation is needed for the standalone builds. The release has separate **desktop versions** (no CLI needed) and **CLI versions** (terminal and scripts).
+Download StreamKit for your platform from [GitHub Releases](https://github.com/saftman/streamkit/releases). The standalone builds include Python. Choose the **desktop** archive to launch the dashboard by double-clicking or a **portable** archive for terminal commands and scripts.
 
 ### Desktop version — no CLI needed
 
@@ -52,9 +52,9 @@ Start the dashboard by double-clicking the app. It starts a local server and ope
 
 | Platform | Asset | How to start |
 | --- | --- | --- |
-| Windows x64 | `streamkit-v0.3.0-alpha-windows-x64-desktop.zip` | Extract and double-click `StreamKit.exe`. |
-| Linux x64 | `streamkit-v0.3.0-alpha-linux-x64-desktop.tar.gz` | Extract and double-click `StreamKit` or `StreamKit.desktop` (choose **Allow launching** if asked). |
-| macOS arm64 | `streamkit-v0.3.0-alpha-macos-arm64-desktop.zip` | Extract and open `StreamKit.app`. |
+| Windows x64 | `*-windows-x64-desktop.zip` | Extract and double-click `StreamKit.exe`. |
+| Linux x64 | `*-linux-x64-desktop.tar.gz` | Extract and double-click `StreamKit` or `StreamKit.desktop` (choose **Allow launching** if asked). |
+| macOS arm64 | `*-macos-arm64-desktop.zip` | Extract and open `StreamKit.app`. |
 
 See [StreamKit Desktop](docs/desktop.md) for details. Desktop builds are unsigned: Windows SmartScreen may warn you, and macOS may block the app until you allow it in **System Settings → Privacy & Security**. Verify the file against `SHA256SUMS.txt` before running it.
 
@@ -62,7 +62,7 @@ See [StreamKit Desktop](docs/desktop.md) for details. Desktop builds are unsigne
 
 The CLI versions stay available as separate downloads. Windows:
 
-1. Download `streamkit-v0.3.0-alpha-windows-x64-portable.zip` (recommended) or the standalone `streamkit-v0.3.0-alpha-windows-x64.exe` from the [public alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha).
+1. Download the Windows x64 `-portable.zip` or standalone `.exe` from [GitHub Releases](https://github.com/saftman/streamkit/releases).
 2. Extract the ZIP (or put the `.exe` in any folder).
 3. Run it from a terminal:
 
@@ -71,10 +71,9 @@ The CLI versions stay available as separate downloads. Windows:
    .\streamkit.exe dashboard
    ```
 
-Linux (on macOS, use `streamkit-v0.3.0-alpha-macos-arm64-portable.tar.gz`):
+On Linux or macOS, extract the `-portable.tar.gz` for your platform and run these commands inside the extracted folder.
 
 ```bash
-tar -xzf streamkit-v0.3.0-alpha-linux-x64-portable.tar.gz
 ./streamkit --version
 ./streamkit dashboard
 ```
@@ -83,7 +82,7 @@ macOS CLI binaries are not notarized by Apple. Allow the app in **System Setting
 
 ### From source (Python 3.9+)
 
-Use a virtual environment and install this checkout. These instructions follow `main`, which includes changes made after the public alpha.
+Use a virtual environment and install this checkout. Use the Git tag on the release page if you want to build a specific release.
 
 ```bash
 git clone https://github.com/saftman/streamkit.git
@@ -103,7 +102,7 @@ Use `python -m pip install -e .` for development. The runtime uses only the Pyth
 
 The PyPI package named `streamkit` belongs to a separate project. Use the source checkout or GitHub Releases for this toolkit.
 
-To install the public alpha without Git, download its wheel and checksum from [GitHub Releases](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha). Verify the wheel against `SHA256SUMS.txt`, then run `python -m pip install ./streamkit-0.3.0a0-py3-none-any.whl` in your virtual environment.
+To install without Git, download the `.whl` and `SHA256SUMS.txt` from the same release. Verify the wheel and follow the exact install command in the release notes.
 
 ## Screenshots
 
@@ -218,7 +217,7 @@ streamkit mediamtx --url http://127.0.0.1:9997 srt --json
 
 `streamkit setup` runs the interactive wizard. `streamkit setup --answers answers.json` runs it non-interactively. `streamkit setup show --reveal` prints real ingest URLs; keep that output private. `streamkit setup` and the dashboard Setup page share `~/.streamkit/setup.json` (override with `--config` or `streamkit dashboard --setup-path`).
 
-Dashboard options: `streamkit dashboard --host 127.0.0.1 --port 8765` serves the local dashboard with background MediaMTX monitoring. Use `--registry-path`, `--alert-path`, `--setup-path` and `--state-path` to choose local data files. To expose the dashboard to another device, set `STREAMKIT_DASHBOARD_TOKEN` (at least 16 characters) and bind a non-loopback host, for example `STREAMKIT_DASHBOARD_TOKEN=replace-with-a-long-random-token streamkit dashboard --host 0.0.0.0 --tls-cert cert.pem --tls-key key.pem`. Without TLS the token travels unencrypted; use TLS or a trusted TLS tunnel for remote access. For an OBS Browser Source on an authenticated dashboard, also set a different `STREAMKIT_OVERLAY_TOKEN`; see [OBS configuration](docs/guides/obs-configuration.md#add-automatic-bitrate-warnings). MediaMTX monitoring reads only the local loopback API; for a VPS relay controlled from a home dashboard, relay measurements are shown as unavailable rather than estimated.
+Run `streamkit dashboard --host 127.0.0.1 --port 8765` for local use. Use `--registry-path`, `--alert-path`, `--setup-path` and `--state-path` to choose local data files. Access from another device requires `STREAMKIT_DASHBOARD_TOKEN` (at least 16 characters) and a non-loopback bind. Use HTTPS with `--tls-cert` and `--tls-key`, or a trusted TLS tunnel. When a reverse proxy or custom DNS name sends a different `Host` header, pass that name with `--allowed-host dashboard.example` (repeatable, without a port). The dashboard accepts the bind host and the connection's local IP by default. See [OBS configuration](docs/guides/obs-configuration.md#add-automatic-bitrate-warnings) for a separate, read-only overlay token and [troubleshooting](docs/guides/troubleshooting.md#monitor-a-remote-relay-through-ssh) for read-only relay monitoring over a local SSH tunnel.
 
 ## Guides
 
@@ -353,7 +352,7 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 
 ## Known limitations
 
-- **The dashboard shows confirmed state, but some controls are still not connected.** Stream start/stop is controlled by your encoder and relay; there is no remote encoder start/stop command. OBS Control runs a real WebSocket probe and discovers scenes, and the result syncs to all clients, but live OBS scene switching is not connected yet: scene buttons are disabled and BRB/Live automation overrides only persist and synchronize state. Recordings and plugins report unavailable/planned status with no fake controls. Bitrate and quality are measured only when the dashboard can reach the local MediaMTX API; remote relay deployments show monitoring as unavailable. Recordings, encoder resource telemetry, interruption history beyond what a connected browser observes, and plugin management remain open work.
+- **The dashboard shows confirmed state, and some controls are still not connected.** OBS Control probes and lists real scenes. Live switching and encoder start/stop are still planned. Relay measurements require a local MediaMTX API or an opt-in loopback SSH tunnel. The History page reads stored sessions. Automatic session recording, recordings and plugin management are still planned.
 - **Setup depends on MediaMTX and OBS.** The wizard generates and verifies configuration, starts no relay process and installs nothing. Server availability is checked only for local deployments because the MediaMTX API listens on loopback on the relay host; remote deployments show that check as skipped. OBS connectivity was tested against a local obs-websocket 5 test server, not a live OBS instance in the onboarding work. Physical encoders, phones and a real VPS were not tested.
 - **Secrets in setup and the dashboard.** Stream keys and the OBS password are stored in the private setup file (`~/.streamkit/setup.json` by default, mode 0600 where supported). They are masked in regular state snapshots, safe exports and diagnostic reports. The Stream Sources page reveals full endpoints only after an explicit POST to `/api/setup/reveal` (requires `X-Streamkit-Action: setup:write`) and keeps the revealed values in memory for the session. `mediamtx.yml` still contains stream key path names and must stay private. Dashboard automation and target preferences are saved to the local state file (`~/.streamkit/dashboard-state.json` by default, or `--state-path`).
 - **No QR setup generation and no Docker package yet.** Moblin (`moblin://` deep links) and Larix Broadcaster (Larix Grove) have app-side QR/deep-link import, but StreamKit does not generate QR codes. No official Docker image or Compose file is shipped; see [docs/guides/docker.md](docs/guides/docker.md).
@@ -369,8 +368,8 @@ python scripts/release/smoke_test.py dist/streamkit.exe
 - **Reliability tests use simulated events and synthetic streams.** Automated tests feed controlled timestamps and generated FFmpeg streams. Physical encoders, phones, bonded cellular networks and production traffic were not tested; the printed recovery times from the optional integration test are a single observed local run, not a benchmark.
 - **Encoder profiles are documented compatibility, not certification.** Protocols were checked against official project documentation on 2026-12-25. Physical hardware and mobile apps were not tested here; verify your exact encoder model and version with the generated ingest URLs before relying on it.
 - **Forward stream keys live in the generated YAML.** `streamkit relay` prints a redacted summary, but the MediaMTX config file itself can contain forward credentials. Keep it private and do not commit it.
-- **No PyPI package, no auto-update, unsigned binaries.** The dashboard supports optional token authentication and HTTPS as described above, but still has no Host-header validation or browser security headers. Keep it on `127.0.0.1` (the default) unless you enable a token and TLS (or a TLS tunnel).
-- Full list and workarounds for `main`: [planned v1.0.0 release notes](docs/releases/v1.0.0.md#known-limitations).
+- **No PyPI package, no auto-update, unsigned binaries.** The dashboard validates the request host and supports token authentication and HTTPS. Additional browser security headers are tracked in [#28](https://github.com/saftman/streamkit/issues/28). Keep the dashboard on the default loopback address for local use.
+- [v1.0.0 release notes and workarounds](docs/releases/v1.0.0.md#known-limitations)
 
 ## Roadmap
 
@@ -387,11 +386,17 @@ The [release checks](https://github.com/saftman/streamkit/milestone/9) record ve
 
 [Contributing guide](CONTRIBUTING.md) &middot; [Contributors](CONTRIBUTORS.md) &middot; [Code of conduct](CODE_OF_CONDUCT.md) &middot; [Private reporting](SECURITY.md) &middot; [Changelog](CHANGELOG.md)
 
+StreamKit was accepted into Winter of Code Social 2026. See the [participant guide](docs/winter-of-code-social.md) for available issues and the contribution process.
+
 ## Support StreamKit
 
 If StreamKit saves you time, star the repository or share [the first-stream guide](docs/guides/first-stream.md) with another streamer. A short report about where you got stuck helps us improve the next build.
 
 ## Contributors
+
+### Core contributor team
+
+- [Umar Taufiq (@umarcodes)](https://github.com/umarcodes) is StreamKit's volunteer Lead Designer. He designed the Handoff identity and the original GitHub social preview. [See the artwork and design notes](docs/assets/logo/README.md).
 
 Thank you to everyone who contributed to StreamKit. This table is generated automatically from merged pull requests and their linked closing issues. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the full list and credit rules.
 

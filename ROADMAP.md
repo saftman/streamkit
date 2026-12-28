@@ -2,7 +2,7 @@
 
 StreamKit is an offline streaming toolkit for IRL streamers, OBS users and content creators. This roadmap shows what works today and what is next. It is a direction, not a promise of dates.
 
-The latest public download is [v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha). The first stable release, `v1.0.0`, is in preparation on `main`. See the [draft release notes](docs/releases/v1.0.0.md) and [Changelog](CHANGELOG.md) for what has landed since the alpha.
+[GitHub Releases](https://github.com/saftman/streamkit/releases) lists the available downloads. See the [v1.0.0 release notes](docs/releases/v1.0.0.md) and [changelog](CHANGELOG.md) for what has landed since the alpha.
 
 ## Stable release follow-ups
 
@@ -12,9 +12,11 @@ Track the [release checks](https://github.com/saftman/streamkit/milestone/9) sep
 - [x] Upgrade a disposable profile from the public v0.3.0-alpha release, verify redaction in exported diagnostics, and restore an untouched backup. [Windows verification](https://github.com/saftman/streamkit/issues/133#issuecomment-8120944112).
 - [x] Review first-run setup at desktop width and simulated 390 px and 360 px phone widths. Verify keyboard navigation, validation, and recovery with OBS and MediaMTX stopped. [#127](https://github.com/saftman/streamkit/issues/127), [#186](https://github.com/saftman/streamkit/pull/186).
 - [x] Verify read-only scene discovery with real OBS and measured bitrate with a local relay. The live overlay was exercised with OBS Studio 32.2.2, MediaMTX 1.23.0 and FFmpeg on Windows over loopback. [OBS verification](https://github.com/saftman/streamkit/issues/130), [overlay verification](https://github.com/saftman/streamkit/pull/168).
-- [ ] Finish the desktop download verification guide in [#129](https://github.com/saftman/streamkit/issues/129), review dashboard host restrictions [#28](https://github.com/saftman/streamkit/issues/28), code signing [#30](https://github.com/saftman/streamkit/issues/30), CI results, open regressions and rollback steps. v1.0.0 documents these as known limitations.
+- [ ] Verify and publish the exact stable build in [#240](https://github.com/saftman/streamkit/issues/240). The desktop verification guide [#129](https://github.com/saftman/streamkit/issues/129), additional browser security headers [#28](https://github.com/saftman/streamkit/issues/28) and code signing [#30](https://github.com/saftman/streamkit/issues/30) are tracked follow-ups.
 
 The [v1.1 milestone](https://github.com/saftman/streamkit/milestone/10) tracks dashboard localization, the first German catalog and instructions for community translators.
+
+The [Dashboard UI/UX redesign milestone](https://github.com/saftman/streamkit/milestone/11) covers the design and implementation of desktop and mobile workflows across the dashboard. [Follow the lead design issue](https://github.com/saftman/streamkit/issues/233).
 
 ## Available today
 
@@ -50,8 +52,8 @@ The toolkit is growing into modular areas. Issues labelled `help wanted` and `go
 | Module | Status | Next steps | Issues |
 | --- | --- | --- | --- |
 | OBS Control | Planned | obs-websocket 5 client: connect, start/stop stream and recording, switch scenes, audio mixer controls, automatic reconnect | [#8](https://github.com/saftman/streamkit/issues/8) |
-| Stream Monitoring | Partial | Remote relay monitoring and heartbeat silence detection | [#34](https://github.com/saftman/streamkit/issues/34) |
-| Ingest | Partial | SRT edge cases and batch parsing | [#78](https://github.com/saftman/streamkit/issues/78), [#76](https://github.com/saftman/streamkit/issues/76) |
+| Stream Monitoring | Partial | Remote telemetry works through a local SSH tunnel. Heartbeat silence detection is still open | [#34](https://github.com/saftman/streamkit/issues/34) |
+| Ingest | Partial | JSON Lines batch parsing and masking are available. SRT edge-case coverage is still open | [#78](https://github.com/saftman/streamkit/issues/78) |
 | Design system | Partial | Document tokens and audit contrast and focus | [#45](https://github.com/saftman/streamkit/issues/45), [#49](https://github.com/saftman/streamkit/issues/49) |
 | Tool Library and onboarding | Partial | Catalog search and first-run review | [#47](https://github.com/saftman/streamkit/issues/47), [#127](https://github.com/saftman/streamkit/issues/127) |
 | Creator Tools | Partial | Read-only local session history is available on `main`. Session recording, JSON export and clearing are still open | [#51](https://github.com/saftman/streamkit/issues/51) |
@@ -61,7 +63,7 @@ The toolkit is growing into modular areas. Issues labelled `help wanted` and `go
 | Settings and Diagnostics | Partial | Extend the existing setup diagnostics with pre-setup installation checks and improve troubleshooting | [#53](https://github.com/saftman/streamkit/issues/53), [#54](https://github.com/saftman/streamkit/issues/54) |
 | Translations | Planned | Dashboard localization with English and German first | [#50](https://github.com/saftman/streamkit/issues/50) |
 | OBS overlays | Available | Preview and export standalone browser overlays for BRB, offline and low bitrate | [Guide](docs/guides/obs-configuration.md#add-a-browser-overlay) |
-| Security and packaging | Planned | Host header validation and security headers, Windows code signing | [#28](https://github.com/saftman/streamkit/issues/28), [#30](https://github.com/saftman/streamkit/issues/30) |
+| Security and packaging | Partial | Request host validation is available. Additional browser headers and Windows signing are still open | [#28](https://github.com/saftman/streamkit/issues/28), [#30](https://github.com/saftman/streamkit/issues/30) |
 
 ## Release principles
 
