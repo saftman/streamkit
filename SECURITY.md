@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-StreamKit is a volunteer-maintained project. Security fixes are made on the current `main` branch and in the latest published release (`v1.0.0`, package version `1.0.0`). Older releases are not supported. There is no guaranteed response time or security service-level agreement.
+StreamKit is a volunteer-maintained project. Security fixes are made on the current `main` branch and in the latest published release. See [Releases](https://github.com/saftman/streamkit/releases) for publicly available builds. Older releases are not supported. There is no guaranteed response time or security service-level agreement.
 
 ## Reporting a vulnerability
 

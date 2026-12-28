@@ -2,7 +2,7 @@
 
 > StreamKit is an open-source local dashboard and Python toolkit for IRL streaming with OBS Studio and MediaMTX.
 
-The current stable release is v1.0.0. StreamKit reads MediaMTX relay measurements and discovers OBS scenes through OBS WebSocket. Live OBS scene switching and encoder control are still planned. The app can be tested locally without a streaming account. The public browser demo shows the real dashboard interface with synthetic data. The OBS overlay editor is included in the release.
+The latest public download is v0.3.0-alpha. The first stable release, v1.0.0, is in preparation on main. StreamKit reads MediaMTX relay measurements and discovers OBS scenes through OBS WebSocket. Live OBS scene switching and encoder control are still planned. The app can be tested locally without a streaming account. The public browser demo shows the real dashboard interface with synthetic data. The OBS overlay editor is available on main.
 
 ## Project links
 

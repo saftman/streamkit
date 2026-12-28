@@ -14,7 +14,7 @@ Run `streamkit diagnose` to check the installation before running setup. It repo
 
 Use `streamkit diagnose --json` for JSON on stdout. Schema version 1 includes `status`, `streamkit_version`, `python_version`, `os` and a list of `checks`. Each check gives a `kind`, package-relative `name` and `status`. Exit code 0 means the installation checks passed. Code 2 means a check failed and includes an instruction on stderr to reinstall from an official download or source checkout. Share the report with a support request if you're comfortable sharing the reported OS details.
 
-Use `streamkit setup diagnose` for a report about a saved setup. Standalone v1.0.0 binaries include both `setup` and `diagnose`.
+Use `streamkit setup diagnose` for a report about a saved setup. If your public alpha build lacks the top-level `streamkit diagnose` command, use a checkout of `main`.
 
 | Check | What it tests |
 | --- | --- |

@@ -2,7 +2,7 @@
 
 StreamKit is an offline streaming toolkit for IRL streamers, OBS users and content creators. This roadmap shows what works today and what is next. It is a direction, not a promise of dates.
 
-The current stable release is [v1.0.0](https://github.com/saftman/streamkit/releases/tag/v1.0.0). Changes after it are listed in [Unreleased](CHANGELOG.md#unreleased) once merged to main.
+The latest public download is [v0.3.0-alpha](https://github.com/saftman/streamkit/releases/tag/v0.3.0-alpha). The first stable release, `v1.0.0`, is in preparation on `main`. See the [draft release notes](docs/releases/v1.0.0.md) and [Changelog](CHANGELOG.md) for what has landed since the alpha.
 
 ## Stable release follow-ups
 
@@ -54,7 +54,7 @@ The toolkit is growing into modular areas. Issues labelled `help wanted` and `go
 | Ingest | Partial | SRT edge cases and batch parsing | [#78](https://github.com/saftman/streamkit/issues/78), [#76](https://github.com/saftman/streamkit/issues/76) |
 | Design system | Partial | Document tokens and audit contrast and focus | [#45](https://github.com/saftman/streamkit/issues/45), [#49](https://github.com/saftman/streamkit/issues/49) |
 | Tool Library and onboarding | Partial | Catalog search and first-run review | [#47](https://github.com/saftman/streamkit/issues/47), [#127](https://github.com/saftman/streamkit/issues/127) |
-| Creator Tools | Planned | Local session history and JSON export; stream markers, Twitch integration and session reports later | [#51](https://github.com/saftman/streamkit/issues/51) |
+| Creator Tools | Partial | Read-only local session history is available on `main`. Session recording, JSON export and clearing are still open | [#51](https://github.com/saftman/streamkit/issues/51) |
 | Automation and IRL Streaming | Planned | Event-based actions, scheduled triggers, webhooks, low-bitrate scene switching and stream recovery | See [issues](https://github.com/saftman/streamkit/issues) |
 | Audio Tools | Planned | OBS audio mixer and monitoring helpers after the OBS client exists | Depends on [#8](https://github.com/saftman/streamkit/issues/8) |
 | Plugins and extensions | Planned | Local plugin manifest, discovery loader, example plugin and documented API | [#52](https://github.com/saftman/streamkit/issues/52) |
