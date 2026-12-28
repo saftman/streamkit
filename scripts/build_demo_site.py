@@ -23,7 +23,8 @@ def build(output: Path) -> None:
         shutil.copy2(site / name, output / name)
     shutil.copy2(ROOT / "docs" / "assets" / "social-preview.png", output / "preview.png")
     shutil.copy2(ROOT / "docs" / "screenshots" / "dashboard-desktop.png", output / "dashboard.png")
-    shutil.copy2(web / "favicon.svg", output / "favicon.svg")
+    for name in ("favicon.svg", "streamkit-logo.svg"):
+        shutil.copy2(web / name, output / name)
 
     # The demo reuses the real dashboard frontend from streamkit/web/.
     demo_out = output / "demo"

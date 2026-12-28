@@ -1,7 +1,10 @@
 # StreamKit
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/saftman/streamkit/main/assets/streamkit-256.png" width="96" height="96" alt="StreamKit logo">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo/png/streamkit-icon-on-dark-256.png">
+    <img src="docs/assets/logo/png/streamkit-icon-on-light-256.png" width="96" height="96" alt="StreamKit logo">
+  </picture>
 </p>
 
 [![Latest release](https://img.shields.io/github/v/release/saftman/streamkit?label=release)](https://github.com/saftman/streamkit/releases)
@@ -21,6 +24,8 @@
 ![StreamKit dashboard showing local stream health, relay bitrate and OBS connection](docs/screenshots/dashboard-desktop.png)
 
 *Preview with synthetic test services. [More screens and mobile view](#screenshots).*
+
+[StreamKit logo and attribution](docs/assets/logo/README.md)
 
 **Known limits** &middot; The dashboard can probe OBS and show measurements from a configured relay. Live scene switching and encoder control remain unavailable. Read the [known limitations](#known-limitations) before using it on air.
 

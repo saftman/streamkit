@@ -51,7 +51,7 @@ def _docs(tag: str) -> List[Tuple[Path, str]]:
 
 
 def _icon_bytes() -> bytes:
-    icon = ROOT / "streamkit" / "web" / "favicon.svg"
+    icon = ROOT / "streamkit" / "web" / "streamkit-logo.svg"
     if not icon.is_file():
         raise FileNotFoundError(f"desktop icon not found: {icon}")
     return icon.read_bytes()

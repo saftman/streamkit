@@ -4,6 +4,10 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+
+- Adopt the Handoff logo by @umarcodes across the dashboard, desktop icons, project site, README and social preview (#174, #229).
+
 ## [1.0.0] - 2026-12-27
 
 First stable release (git tag `v1.0.0`, package version `1.0.0`). See [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md) for download instructions, verified checks and known limitations.

@@ -15,6 +15,8 @@ The end of each name says which background it is for. `on-dark` and `on-light` a
 
 The SVGs are the editable source. Shapes are named `incoming`, `outgoing` and `wordmark`. The lettering is outlined, so no font is needed, and nothing loads from another file or website.
 
+The dashboard, project site and Linux desktop archive ship the `on-dark` icon as `streamkit-logo.svg`. The dashboard favicon uses the adaptive SVG with an ICO fallback, and the Windows desktop launcher embeds the same ICO. The 16 px ICO entry uses the wider-gap favicon; larger sizes use the full-size mark. The macOS build uses the 512 px `on-dark` PNG. The Pages social preview and release banner use the approved `on-dark` lockup.
+
 ## Colours
 
 | Part | On dark | On light |
