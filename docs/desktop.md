@@ -17,7 +17,8 @@ The desktop builds are not code-signed. Verify the SHA256 checksum before you al
 ## How it behaves
 
 - Starts the same local dashboard server and background MediaMTX monitoring as `streamkit dashboard`.
-- Opens the browser automatically after the local server is ready.
+- Skips any port that another application already owns (ports are checked exclusively on Windows) and tries the next free port.
+- Opens the browser automatically only after `GET /api/health` confirms that the page belongs to this StreamKit process (`service` and `instance_id`). A different application's page is never opened.
 - Writes data to `~/.streamkit/` (the same location as the CLI).
 - Writes startup errors to `~/.streamkit/desktop.log`. On Windows a message box also shows startup errors.
 - Stops when the app is closed (Windows window close or `Ctrl+C` in a terminal) or when the dashboard sends shutdown.

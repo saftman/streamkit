@@ -10,6 +10,7 @@ import json
 import os
 import queue
 import re
+import secrets
 import socket
 import ssl
 import sys
@@ -74,7 +75,9 @@ class DashboardHTTPServer(ThreadingHTTPServer):
     """Threading HTTP server that closes dashboard state and SSE clients cleanly."""
 
     daemon_threads = True
-    allow_reuse_address = True
+    # On Windows SO_REUSEADDR lets a second process bind an owned port and
+    # hijack traffic (for example another app on 8765). Bind exclusively there.
+    allow_reuse_address = os.name != "nt"
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -82,6 +85,7 @@ class DashboardHTTPServer(ThreadingHTTPServer):
         self.auth_token: Optional[str] = None
         self.overlay_token: Optional[str] = None
         self.allowed_hosts: frozenset[str] = frozenset()
+        self.instance_id: str = ""
 
     def server_close(self) -> None:
         state = getattr(self, "state_service", None)
@@ -316,7 +320,23 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             self._handle_events()
             return
         if path == "/api/health":
-            self._send_json(200, get_health())
+            payload = get_health()
+            payload["service"] = "streamkit"
+            payload["instance_id"] = getattr(self.server, "instance_id", "")
+            self._send_json(200, payload)
+            return
+        if path == "/api/connect":
+            query = parse_qs(urlsplit(self.path).query)
+            scenario = query.get("scenario", ["auto"])[-1]
+            try:
+                config = self._load_setup()
+                from .connect import build_connect_report
+
+                self._send_json(200, build_connect_report(config, scenario=scenario))
+            except SetupStoreError as exc:
+                self._send_json(500, {"error": str(exc)})
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
             return
         if path == "/api/servers":
             try:
@@ -738,6 +758,8 @@ def create_server(
     server.state_service = state_service  # type: ignore[attr-defined]
     server.auth_token = auth_token  # type: ignore[attr-defined]
     server.overlay_token = overlay_token  # type: ignore[attr-defined]
+    if not server.instance_id:
+        server.instance_id = secrets.token_hex(16)
     if auto_monitor:
         state_service.start_monitor(interval=monitor_interval)
     return server

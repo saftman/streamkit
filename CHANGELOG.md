@@ -4,6 +4,16 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- StreamKit Connect (`streamkit.connect`, `streamkit connect`, `GET /api/connect`): detects local IPv4/IPv6 addresses, optional public IP and CGNAT/DS-Lite limits, installed tools and local port availability; evaluates local, LAN, direct, VPN and self-hosted relay modes with honest status and next steps; generates masked SRT/RTMP encoder URLs and rejects loopback hosts for remote modes. Public IP lookup is opt-in; no router, firewall or VPN settings are changed.
+- Managed MediaMTX (`streamkit.mediamtx_manager`, `streamkit manage install|configure|start|stop|status`): downloads the official release, verifies the pinned SHA-256 checksum or the release `checksums.sha256`, extracts only the executable, writes the relay YAML from saved setup and starts/stops the process with a private PID file. Foreign PIDs are never stopped.
+- Guide `docs/guides/streamkit-connect.md` and the prepared issue backlog for the StreamKit Remote Streaming milestone in `docs/planning/streamkit-remote-streaming.md`.
+
+### Fixed
+
+- Desktop launcher no longer binds or opens a dashboard port owned by another application (for example OSSForge on 8765): ports are checked exclusively (SO_EXCLUSIVEADDRUSE on Windows), `allow_reuse_address` is disabled on Windows, and the browser opens only after `GET /api/health` returns the matching `service` and per-process `instance_id`. `/api/health` now includes `service` and `instance_id`.
+
 ## [1.0.0] - 2026-12-28
 
 First stable release (git tag `v1.0.0`, package version `1.0.0`). See [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md) for download instructions, verified checks and known limitations.

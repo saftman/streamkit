@@ -129,6 +129,8 @@ The dashboard renders real local backend state and measured monitoring data. Con
 
 ## Features
 
+- **StreamKit Connect** (`streamkit connect` and `GET /api/connect`): checks local IPv4/IPv6 addresses, installed tools and local port availability, then explains which connection mode can work: local PC, local network, direct internet connection, WireGuard VPN or an optional self-hosted relay. Remote encoder URLs never use localhost, stream keys stay masked unless `--reveal` is passed, and the public IP lookup is opt-in. See [StreamKit Connect](docs/guides/streamkit-connect.md).
+- **Managed MediaMTX** (`streamkit manage`): downloads the official MediaMTX release, verifies its SHA-256 checksum before extraction, writes the relay config from saved setup and starts, checks or stops the process with a private PID file. A foreign process is never stopped.
 - **First-run setup wizard** (`streamkit setup` and dashboard **Setup** page): six guided steps for deployment (local, home server, VPS, hybrid), source (smartphone, hardware encoder, OBS, custom SRT/RTMP), ingest settings with copyable masked endpoints, OBS WebSocket connection test and scene discovery, automation scenes/thresholds/recovery delay, and verification. Saves progress, shows clear errors and troubleshooting, validates configuration, stores secrets privately and masks them in the UI. Includes safe configuration export, redacted diagnostic reports and generated MediaMTX config download. See the [setup guides](docs/guides/first-stream.md).
 - **OBS WebSocket 5 probe** (`streamkit.obs_probe`): real handshake, optional SHA-256 authentication and `GetSceneList` request with clear error codes for connection refused, timeout, authentication required/failed, TLS and protocol errors. Passwords are never returned in responses.
 - **Web dashboard** (`streamkit dashboard`): a premium dark control interface with an original design system and original stroke icons. Pages: Overview, Live Control, Ingest Servers, OBS Control, Scene Automation, Network Monitoring, Stream Sources, Alerts, Recordings, Plugins, Deployment, Diagnostics, Settings and First-run setup. Displays real backend state: MediaMTX path readiness and byte-counter bitrate when the local relay API is reachable, OBS probe status and discovered scenes, alerts, server resources and synced activity. Unavailable or unconnected features (remote stream start/stop, live OBS scene switching, recordings, plugins) are shown honestly with no invented values. Includes a dedicated mobile control dock (health, bitrate, scene, BRB/Live/Auto, controls sheet, alerts, reconnect), confirmed quick controls (BRB, Live, return to automatic, automation enable/disable, stream target) and keyboard shortcuts (`B`, `L`, `A`, `G`, `R`, `?`, `Esc`).
@@ -183,6 +185,12 @@ streamkit presets 1080 30 --square
 streamkit brb --text "Be right back" --image C:/overlays/brb.png --out brb.json
 # Generate a standalone OBS Browser Source
 streamkit overlay brb --text "Back in five" --out brb.html
+streamkit connect --scenario remote
+streamkit manage install
+streamkit manage configure --out mediamtx.yml
+streamkit manage start --config mediamtx.yml
+streamkit manage status
+streamkit manage stop
 printf '0 ok\n6 fail\n11 fail\n' | streamkit watchdog --drop-after 5
 streamkit encoders --ingest srt
 streamkit encoders moblin
@@ -231,6 +239,7 @@ Run `streamkit dashboard --host 127.0.0.1 --port 8765` for local use. Use `--reg
 - [OBS configuration](docs/guides/obs-configuration.md)
 - [Smartphone encoder setup](docs/guides/smartphone-encoder.md)
 - [Troubleshooting connection problems](docs/guides/troubleshooting.md)
+- [StreamKit Connect](docs/guides/streamkit-connect.md)
 - [Ingest URL reference](docs/ingest-urls.md)
 - [Bitrate preset reference](docs/presets.md)
 - [Watchdog heartbeat reference](docs/watchdog.md)

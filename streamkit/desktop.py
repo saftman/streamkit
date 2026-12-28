@@ -16,23 +16,55 @@ import traceback
 import webbrowser
 from typing import List, Optional
 
+from .netcheck import PORT_ATTEMPTS, candidate_ports, port_is_free, probe_http_json
 from .server import WEB_DIR, create_server
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
-PORT_ATTEMPTS = 11
+BROWSER_IDENTITY_TIMEOUT = 6.0
 
 
-def candidate_ports(preferred: int = DEFAULT_PORT, attempts: int = PORT_ATTEMPTS) -> List[int]:
-    """Return ports to try in order, ending with an ephemeral port (0)."""
-    start = int(preferred)
-    if start == 0:
-        return [0]
-    if start < 0 or start > 65535:
-        return [0]
-    ports = list(range(start, min(65536, start + max(1, attempts))))
-    ports.append(0)
-    return ports
+def wait_for_own_dashboard(
+    url: str,
+    instance_id: str,
+    *,
+    timeout: float = BROWSER_IDENTITY_TIMEOUT,
+    probe=probe_http_json,
+    sleep=time.sleep,
+    clock=time.monotonic,
+) -> bool:
+    """Wait until ``url`` answers as this StreamKit process.
+
+    A different application on the same port never matches the service name
+    and per-process instance ID, so its page is never opened.
+    """
+    if not instance_id:
+        return False
+    health_url = url.rstrip("/") + "/api/health"
+    deadline = clock() + max(0.0, timeout)
+    while True:
+        payload = probe(health_url, timeout=min(1.0, max(0.1, timeout)))
+        if (
+            isinstance(payload, dict)
+            and payload.get("service") == "streamkit"
+            and payload.get("instance_id") == instance_id
+        ):
+            return True
+        if clock() >= deadline:
+            return False
+        sleep(0.1)
+
+
+def _open_when_ready(url: str, instance_id: str) -> None:
+    if wait_for_own_dashboard(url, instance_id):
+        open_browser(url)
+    else:
+        message = (
+            f"dashboard identity could not be confirmed at {url}; the browser was not opened. "
+            "Open the printed StreamKit dashboard URL manually."
+        )
+        _log(message)
+        _announce(message)
 
 
 def _append_log(message: str) -> None:
@@ -106,22 +138,29 @@ def main(argv: Optional[List[str]] = None) -> int:
     server = None
     last_error: Optional[BaseException] = None
     for port in candidate_ports(args.port):
+        if port != 0 and not port_is_free(HOST, port):
+            last_error = OSError(f"port {port} is already in use by another application")
+            _log(f"skipping port {port}: already in use by another application")
+            continue
         try:
             server = create_server(HOST, port, auto_monitor=True)
             break
         except (OSError, OverflowError, ValueError) as exc:
             last_error = exc
+            _log(f"cannot bind port {port}: {exc}")
     if server is None:
         _show_error(f"cannot start the local dashboard: {last_error}")
         return 2
     host, port = server.server_address[:2]
     url = f"http://{host}:{port}/"
+    instance_id = getattr(server, "instance_id", "") or ""
     _announce(f"StreamKit dashboard: {url}")
     _announce("Keep StreamKit open while you use the dashboard. Close this window or press Ctrl+C to stop.")
     if not args.no_browser and os.environ.get("STREAMKIT_NO_BROWSER") != "1":
-        timer = threading.Timer(0.35, open_browser, args=(url,))
-        timer.daemon = True
-        timer.start()
+        opener = threading.Thread(
+            target=_open_when_ready, args=(url, instance_id), name="streamkit-browser", daemon=True
+        )
+        opener.start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

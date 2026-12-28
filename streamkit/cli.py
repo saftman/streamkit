@@ -6,6 +6,7 @@ import argparse
 import getpass
 import json
 import math
+import os
 import queue
 import sys
 import threading
@@ -21,6 +22,15 @@ from .mediamtx import (
     DEFAULT_TIMEOUT_S,
     MediaMTXClient,
     format_mediamtx_summary,
+)
+from .mediamtx_manager import (
+    MEDIAMTX_VERSION,
+    MediaMTXManagerError,
+    configure_mediamtx,
+    install_mediamtx,
+    mediamtx_status,
+    start_mediamtx,
+    stop_mediamtx,
 )
 from .obs import brb_scene_collection
 from .portable_obs import (
@@ -154,6 +164,52 @@ def build_parser() -> argparse.ArgumentParser:
     p_diagnose = sub.add_parser("diagnose", help="check the local installation without reading setup")
     p_diagnose.add_argument("--json", action="store_true", help="write a machine-readable report")
 
+    p_connect = sub.add_parser("connect", help="detect usable local, LAN, remote, VPN and relay connection modes")
+    p_connect.add_argument("--config", default=None, help="path to the setup config JSON file")
+    p_connect.add_argument("--json", action="store_true", help="write a machine-readable report")
+    p_connect.add_argument(
+        "--probe-public-ip",
+        action="store_true",
+        help="opt-in: look up the public IP through an IP echo service",
+    )
+    p_connect.add_argument("--public-host", default=None, help="public IP or dynamic DNS name that reaches this computer")
+    p_connect.add_argument("--vpn-host", default=None, help="address the phone reaches after connecting WireGuard")
+    p_connect.add_argument("--relay-host", default=None, help="optional self-hosted relay host name or IP")
+    p_connect.add_argument(
+        "--scenario",
+        choices=("auto", "local", "lan", "remote"),
+        default="auto",
+        help="choose which connection path to recommend",
+    )
+    p_connect.add_argument(
+        "--reveal",
+        action="store_true",
+        help="include the real stream key in encoder URLs (keep the output private)",
+    )
+
+    p_manage = sub.add_parser("manage", help="install, configure and manage a local MediaMTX relay")
+    manage_sub = p_manage.add_subparsers(dest="manage_command", required=True)
+    p_m_install = manage_sub.add_parser("install", help="download, verify and extract MediaMTX")
+    p_m_install.add_argument("--dir", default=None, help="install directory (default: ~/.streamkit/mediamtx)")
+    p_m_install.add_argument("--version", default=MEDIAMTX_VERSION)
+    p_m_install.add_argument("--force", action="store_true", help="replace an existing installation")
+    p_m_configure = manage_sub.add_parser("configure", help="write the MediaMTX relay config from saved setup")
+    p_m_configure.add_argument("--config", default=None, help="path to the setup config JSON file")
+    p_m_configure.add_argument("--out", required=True, help="path for the generated MediaMTX YAML")
+    p_m_configure.add_argument("--force", action="store_true", help="overwrite --out if it exists")
+    p_m_start = manage_sub.add_parser("start", help="start MediaMTX in the background")
+    p_m_start.add_argument("--binary", default=None, help="path to the mediamtx binary (default: managed install folder)")
+    p_m_start.add_argument("--config", required=True, help="path to the generated MediaMTX YAML")
+    p_m_start.add_argument("--pid-file", default=None, help="PID file (default: ~/.streamkit/mediamtx/mediamtx.pid)")
+    p_m_start.add_argument("--log-file", default=None, help="log file (default: ~/.streamkit/mediamtx/mediamtx.log)")
+    p_m_start.add_argument("--api-port", type=int, default=9997)
+    p_m_start.add_argument("--timeout", type=float, default=8.0, help="seconds to wait for the local API")
+    p_m_stop = manage_sub.add_parser("stop", help="stop the managed MediaMTX process")
+    p_m_stop.add_argument("--pid-file", default=None)
+    p_m_status = manage_sub.add_parser("status", help="show whether managed MediaMTX is running")
+    p_m_status.add_argument("--pid-file", default=None)
+    p_m_status.add_argument("--api-port", type=int, default=9997)
+
     p_overlay = sub.add_parser("overlay", help="generate an offline OBS Browser Source overlay")
     p_overlay.add_argument("kind", choices=OVERLAYS)
     p_overlay.add_argument("--text", help="custom headline")
@@ -275,6 +331,87 @@ def build_parser() -> argparse.ArgumentParser:
     p_portable_obs.add_argument("--retries", type=int, default=2, help="download retry attempts")
     p_portable_obs.add_argument("--launch", action="store_true", help="intentionally launch portable OBS after setup")
     return parser
+
+
+def _print_connect_report(report: Dict[str, Any]) -> None:
+    print("StreamKit Connect")
+    detected = report["detected"]
+    addresses = detected["local_addresses"]
+    print("Local IPv4: " + (", ".join(addresses["ipv4"]) or "none detected"))
+    print("Local IPv6: " + (", ".join(addresses["ipv6"]) or "none detected"))
+    public = detected["public_ip"]
+    if public["status"] == "ok":
+        print(f"Public IP: {public['address']} (via {public['source']})")
+    else:
+        print("Public IP: " + str(public.get("reason") or public["status"]))
+    nat = detected["nat"]
+    if nat.get("suspected_cgnat") is True:
+        print("NAT: CGNAT suspected (100.64.0.0/10)")
+    elif nat.get("suspected_cgnat") is False:
+        print("NAT: no carrier-grade NAT range detected")
+    deps = detected["dependencies"]
+    print("Dependencies: " + ", ".join(f"{name}={info['status']}" for name, info in deps.items()))
+    recommended = report["recommended"]
+    print(f"Recommended mode: {recommended}")
+    for mode in report["modes"]:
+        print(f"  [{mode['status']}] {mode['label']}: {mode['reason']}")
+    chosen = next(m for m in report["modes"] if m["mode"] == recommended)
+    encoder = chosen.get("encoder")
+    if encoder:
+        print(f"Encoder host ({recommended}): {encoder['host']}")
+        print(f"  SRT:  {encoder['srt_url']}")
+        print(f"  RTMP: {encoder['rtmp_url']}")
+        if not report.get("secrets_included"):
+            print("  Stream key is masked. Add --reveal to print the real encoder URL.")
+    print("Next steps:")
+    for step in report["next_steps"]:
+        print(f"  - {step}")
+
+
+def _manage_paths(args: argparse.Namespace) -> Tuple[Path, Path]:
+    data_dir = Path.home() / ".streamkit" / "mediamtx"
+    pid_file = Path(args.pid_file).expanduser() if getattr(args, "pid_file", None) else data_dir / "mediamtx.pid"
+    log_file = Path(args.log_file).expanduser() if getattr(args, "log_file", None) else data_dir / "mediamtx.log"
+    return pid_file, log_file
+
+
+def _run_manage_command(args: argparse.Namespace) -> int:
+    command = args.manage_command
+    if command == "install":
+        target = Path(args.dir).expanduser() if args.dir else Path.home() / ".streamkit" / "mediamtx"
+        result = install_mediamtx(target, version=args.version, force=args.force)
+        print(json.dumps(result, indent=2))
+        return 0
+    if command == "configure":
+        store = _setup_store(args.config)
+        config = _load_setup_or_fail(store)
+        target = configure_mediamtx(config, args.out, force=args.force)
+        print(json.dumps({"config_path": str(target)}, indent=2))
+        return 0
+    pid_file, log_file = _manage_paths(args)
+    if command == "start":
+        binary = (
+            Path(args.binary).expanduser()
+            if args.binary
+            else Path.home() / ".streamkit" / "mediamtx" / ("mediamtx.exe" if os.name == "nt" else "mediamtx")
+        )
+        result = start_mediamtx(
+            binary,
+            args.config,
+            pid_file=pid_file,
+            log_file=log_file,
+            api_port=args.api_port,
+            startup_timeout=args.timeout,
+        )
+        print(json.dumps(result, indent=2))
+        return 0
+    if command == "stop":
+        print(json.dumps(stop_mediamtx(pid_file), indent=2))
+        return 0
+    if command == "status":
+        print(json.dumps(mediamtx_status(pid_file, api_port=args.api_port), indent=2))
+        return 0
+    raise ValueError(f"unknown manage command: {command!r}")
 
 
 # -- setup CLI helpers ------------------------------------------------------
@@ -795,6 +932,28 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         if args.command == "setup":
             return _run_setup_command(args)
+        elif args.command == "connect":
+            from .connect import build_connect_report
+
+            store = _setup_store(args.config)
+            config = store.load()
+            if args.config and config is None:
+                raise ValueError(f"no setup config found at {store.path}")
+            report = build_connect_report(
+                config,
+                probe_public_ip=args.probe_public_ip,
+                public_host=args.public_host,
+                vpn_host=args.vpn_host,
+                relay_host=args.relay_host,
+                scenario=args.scenario,
+                reveal=args.reveal,
+            )
+            if args.json:
+                print(json.dumps(report, indent=2))
+            else:
+                _print_connect_report(report)
+        elif args.command == "manage":
+            return _run_manage_command(args)
         if args.command == "diagnose":
             from .diagnostics import build_installation_report
 
@@ -913,7 +1072,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(json.dumps({"target": args.target, "items": [item.to_dict() for item in items]}, indent=2))
             else:
                 print(format_mediamtx_summary(args.target, items))
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, MediaMTXManagerError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     return 0
