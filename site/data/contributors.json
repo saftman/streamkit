@@ -19,7 +19,7 @@
   },
   "totals": {
     "contributors": 13,
-    "merged_prs": 155,
+    "merged_prs": 156,
     "issues_patched": 59,
     "stars": 3,
     "forks": 16
@@ -33,14 +33,20 @@
       "login": "saftman",
       "avatar_url": "https://avatars.githubusercontent.com/u/80041584?v=4",
       "profile_url": "https://github.com/saftman",
-      "contributions": 67,
-      "merged_prs": 62,
+      "contributions": 68,
+      "merged_prs": 63,
       "issues_patched": 34,
       "role": "Founder & maintainer",
       "is_bot": false,
       "is_founder": true,
       "is_lead_designer": false,
       "recent_prs": [
+        {
+          "number": 285,
+          "title": "Redesign the public StreamKit website",
+          "url": "https://github.com/saftman/streamkit/pull/285",
+          "merged_at": "2026-12-29T23:25:26Z"
+        },
         {
           "number": 281,
           "title": "Resolve backlog issues: OBS scene switch, CLI tools, config, plugins, docs and backend hardening",
@@ -52,12 +58,6 @@
           "title": "Plan SRTLA backups when home upload is limited",
           "url": "https://github.com/saftman/streamkit/pull/278",
           "merged_at": "2026-12-29T20:03:14Z"
-        },
-        {
-          "number": 274,
-          "title": "Add an optional native OBS plugin for local StreamKit phone input",
-          "url": "https://github.com/saftman/streamkit/pull/274",
-          "merged_at": "2026-12-29T19:50:44Z"
         }
       ]
     },
@@ -352,6 +352,26 @@
       ]
     },
     {
+      "login": "parigupta4213-dotcom",
+      "avatar_url": "https://avatars.githubusercontent.com/u/333356535?v=4",
+      "profile_url": "https://github.com/parigupta4213-dotcom",
+      "contributions": 1,
+      "merged_prs": 1,
+      "issues_patched": 0,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 280,
+          "title": "docs: add parse_ingest API documentation",
+          "url": "https://github.com/saftman/streamkit/pull/280",
+          "merged_at": "2026-12-29T22:28:01Z"
+        }
+      ]
+    },
+    {
       "login": "shi1720",
       "avatar_url": "https://avatars.githubusercontent.com/u/162955781?v=4",
       "profile_url": "https://github.com/shi1720",
@@ -368,26 +388,6 @@
           "title": "ci: verify installed CLI version against wheel metadata",
           "url": "https://github.com/saftman/streamkit/pull/154",
           "merged_at": "2026-12-27T06:20:50Z"
-        }
-      ]
-    },
-    {
-      "login": "parigupta4213-dotcom",
-      "avatar_url": "https://avatars.githubusercontent.com/u/333356535?v=4",
-      "profile_url": "https://github.com/parigupta4213-dotcom",
-      "contributions": 0,
-      "merged_prs": 1,
-      "issues_patched": 0,
-      "role": "Contributor",
-      "is_bot": false,
-      "is_founder": false,
-      "is_lead_designer": false,
-      "recent_prs": [
-        {
-          "number": 280,
-          "title": "docs: add parse_ingest API documentation",
-          "url": "https://github.com/saftman/streamkit/pull/280",
-          "merged_at": "2026-12-29T22:28:01Z"
         }
       ]
     }
