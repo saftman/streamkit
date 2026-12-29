@@ -148,6 +148,35 @@
     });
   }
 
+  function sessionHistory(params) {
+    const rawLimit = params.getAll("limit").filter(Boolean).pop() || "50";
+    if (!/^[+-]?\d+$/.test(rawLimit.trim())) {
+      return jsonResponse({ error: "limit must be an integer" }, 400);
+    }
+    const limit = Number(rawLimit);
+    if (limit < 1 || limit > 200) {
+      return jsonResponse({ error: "limit must be between 1 and 200" }, 400);
+    }
+
+    // Like the local endpoint, summarize only the newest records returned.
+    const sessions = data.history.slice(0, limit);
+    const values = (key) => sessions.map((session) => session[key]).filter(Number.isFinite);
+    const sum = (items) => items.length ? items.reduce((total, value) => total + value, 0) : null;
+    const average = (items) => items.length ? sum(items) / items.length : null;
+    const durations = values("duration_seconds");
+    return jsonResponse({
+      sessions,
+      summary: {
+        session_count: sessions.length,
+        total_duration_seconds: sum(durations),
+        average_duration_seconds: average(durations),
+        average_bitrate_kbps: average(values("avg_bitrate_kbps")),
+        total_disconnect_count: sum(values("disconnect_count")),
+        total_disconnected_seconds: sum(values("disconnected_seconds")),
+      },
+    });
+  }
+
   function broadcast() {
     const payload = snapshot();
     subscribers.forEach((subscriber) => subscriber.send("state", payload, revision));
@@ -274,6 +303,7 @@
     if (method === "GET" && path === "/api/events") return sseResponse(init && init.signal);
     if (method === "GET" && path === "/api/health") return jsonResponse(snapshot().health);
     if (method === "GET" && path === "/api/alerts") return jsonResponse(clone(state.alerts));
+    if (method === "GET" && path === "/api/history") return sessionHistory(url.searchParams);
     if (method === "GET" && path === "/api/servers") return jsonResponse({ servers: clone(state.servers) });
     if (method === "GET" && path === "/api/setup") return jsonResponse(clone(setupPayload));
     if (method === "GET" && path === "/api/setup/diagnostic") {

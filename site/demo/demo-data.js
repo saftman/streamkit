@@ -1,6 +1,38 @@
 /* Synthetic data for the public StreamKit demo. Do not use as real configuration. */
 window.STREAMKIT_DEMO_DATA = {
   "base_time": 1798385106.8435333,
+  "history": [
+    {
+      "id": 2,
+      "started_at": "2026-01-13T16:30:00+00:00",
+      "ended_at": "2026-01-13T17:15:00+00:00",
+      "duration_seconds": 2700,
+      "title": "Demo: mobile relay walk",
+      "notes": "Synthetic session with two short dropouts.",
+      "avg_bitrate_kbps": 3700,
+      "min_bitrate_kbps": 2400,
+      "max_bitrate_kbps": 4600,
+      "disconnect_count": 2,
+      "disconnected_seconds": 9.5,
+      "recovery_seconds": 5,
+      "created_at": "2026-01-13T16:30:00+00:00"
+    },
+    {
+      "id": 1,
+      "started_at": "2026-01-12T18:00:00+00:00",
+      "ended_at": "2026-01-12T19:00:00+00:00",
+      "duration_seconds": 3600,
+      "title": "Demo: studio ingest check",
+      "notes": "Synthetic session with steady bitrate.",
+      "avg_bitrate_kbps": 4200,
+      "min_bitrate_kbps": 3900,
+      "max_bitrate_kbps": 4500,
+      "disconnect_count": 0,
+      "disconnected_seconds": 0,
+      "recovery_seconds": null,
+      "created_at": "2026-01-12T18:00:00+00:00"
+    }
+  ],
   "state": {
     "version": 1,
     "revision": 3,
