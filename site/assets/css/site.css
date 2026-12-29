@@ -371,6 +371,37 @@ td a:hover { text-decoration: underline; }
 .callout p { color: inherit; margin: 0; }
 .callout.green { border-color: rgba(61, 220, 151, .22); background: rgba(61, 220, 151, .065); color: #beeed8; }
 .callout.green .icon { color: var(--green); }
+.verifier { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px; align-items: start; margin-bottom: 30px; padding: 28px; border-radius: 22px; border: 1px solid var(--line-strong); background: linear-gradient(135deg, rgba(17, 26, 42, .9), rgba(8, 13, 21, .88)); }
+.verifier-copy h3 { margin: 12px 0 10px; font-size: clamp(1.35rem, 2.2vw, 1.75rem); }
+.verifier-copy p { font-size: .92rem; }
+.verifier-help { margin-top: 18px; }
+.verifier-help summary { cursor: pointer; color: #9fc6ff; font-size: .86rem; font-weight: 600; }
+.verifier-help .code-card { margin-top: 12px; }
+.verifier-help pre { font-size: .76rem; }
+.verifier-panel { display: grid; gap: 12px; }
+.verify-drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 190px; padding: 26px 20px; border-radius: 18px; border: 1px dashed rgba(106, 169, 255, .42); background: rgba(62, 123, 250, .06); text-align: center; cursor: pointer; transition: border-color .2s, background .2s; }
+.verify-drop:hover, .verify-drop.is-dragging { border-color: var(--cyan); background: rgba(62, 123, 250, .12); }
+.verify-drop:focus-within { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.verify-drop strong { color: #f1f5fb; font-size: 1rem; }
+.verify-drop span:last-child { color: var(--dim); font-size: .78rem; }
+.verify-icon { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 13px; border: 1px solid rgba(106, 169, 255, .28); background: rgba(62, 123, 250, .12); color: #9fc6ff; }
+.verify-icon .icon { width: 21px; height: 21px; }
+.verify-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.verify-result { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); font-size: .88rem; overflow-wrap: anywhere; }
+.verify-result[hidden] { display: none; }
+.verify-result strong { display: block; margin-bottom: 4px; color: #f1f5fb; }
+.verify-result p { margin: 0; color: var(--muted); }
+.verify-result dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; margin: 12px 0 0; font-size: .78rem; }
+.verify-result dt { color: var(--dim); }
+.verify-result dd { margin: 0; }
+.verify-result code { color: #dbe7f7; font: 500 .76rem/1.55 var(--mono); word-break: break-all; }
+.verify-result.is-working { border-color: rgba(106, 169, 255, .32); background: rgba(106, 169, 255, .07); }
+.verify-result.is-match { border-color: rgba(61, 220, 151, .34); background: rgba(61, 220, 151, .08); }
+.verify-result.is-match strong { color: #8cf0c2; }
+.verify-result.is-mismatch { border-color: rgba(255, 111, 125, .38); background: rgba(255, 111, 125, .09); }
+.verify-result.is-mismatch strong { color: #ffb3bb; }
+.verify-result.is-unknown, .verify-result.is-error { border-color: rgba(244, 190, 94, .32); background: rgba(244, 190, 94, .07); }
+.verify-result.is-unknown strong, .verify-result.is-error strong { color: #ffd68c; }
 .timeline { position: relative; display: grid; gap: 0; padding-left: 30px; }
 .timeline::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 1px; background: linear-gradient(180deg, var(--blue), var(--line) 70%); }
 .timeline-item { position: relative; padding: 0 0 36px 18px; }
@@ -431,6 +462,7 @@ td a:hover { text-decoration: underline; }
   .story-step h3 { font-size: 1.1rem; }
   .community-panel { grid-template-columns: 1fr; }
   .grid-3, .platform-grid, .download-grid, .roadmap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .verifier { grid-template-columns: 1fr; gap: 22px; padding: 22px; }
   .grid-4, .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat:nth-child(3) { border-left: 0; padding-left: 0; }
   .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
