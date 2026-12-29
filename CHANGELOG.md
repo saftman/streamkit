@@ -6,9 +6,16 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ### Added
 
-- StreamKit Connect (`streamkit.connect`, `streamkit connect`, `GET /api/connect`): detects local IPv4/IPv6 addresses, optional public IP and CGNAT/DS-Lite limits, installed tools and local port availability; evaluates local, LAN, direct, VPN and self-hosted relay modes with honest status and next steps; generates masked SRT/RTMP encoder URLs and rejects loopback hosts for remote modes. Public IP lookup is opt-in; no router, firewall or VPN settings are changed.
+- The browser demo includes session history. Packaging tests exercise installed distributions, and the relay integration matrix now covers FFmpeg over RTMP and SRT.
+- The watchdog detects stalled heartbeats.
+
+- StreamKit Connect (`streamkit.connect`, `streamkit connect`, `GET /api/connect`): detects local IPv4/IPv6 addresses, optional public IP and CGNAT hints, installed tools and local port availability; evaluates local, LAN, direct, VPN and self-hosted relay modes with honest status and next steps; generates masked SRT/RTMP encoder URLs and rejects loopback hosts for remote modes. Public IP lookup is opt-in; no router, firewall or VPN settings are changed.
 - Managed MediaMTX (`streamkit.mediamtx_manager`, `streamkit manage install|configure|start|stop|status`): downloads the official release, verifies the pinned SHA-256 checksum or the release `checksums.sha256`, extracts only the executable, writes the relay YAML from saved setup and starts/stops the process with a private PID file. Foreign PIDs are never stopped.
-- Guide `docs/guides/streamkit-connect.md` and the prepared issue backlog for the StreamKit Remote Streaming milestone in `docs/planning/streamkit-remote-streaming.md`.
+- Guide `docs/guides/streamkit-connect.md` and the issue backlog for the StreamKit Remote Streaming milestone in `docs/planning/streamkit-remote-streaming.md`.
+
+### Changed
+
+- OBS connection warnings appear as bottom-centered text on a transparent background.
 
 ### Fixed
 

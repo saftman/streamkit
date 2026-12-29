@@ -16,7 +16,7 @@ import traceback
 import webbrowser
 from typing import List, Optional
 
-from .netcheck import PORT_ATTEMPTS, candidate_ports, port_is_free, probe_http_json
+from .netcheck import candidate_ports, port_is_free, probe_http_json
 from .server import WEB_DIR, create_server
 
 HOST = "127.0.0.1"
@@ -61,7 +61,7 @@ def _open_when_ready(url: str, instance_id: str) -> None:
     else:
         message = (
             f"dashboard identity could not be confirmed at {url}; the browser was not opened. "
-            "Open the printed StreamKit dashboard URL manually."
+            "Restart StreamKit with a different --port and check the desktop log."
         )
         _log(message)
         _announce(message)

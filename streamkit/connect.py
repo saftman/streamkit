@@ -11,6 +11,7 @@ caller explicitly enables the public IP lookup.
 from __future__ import annotations
 
 import ipaddress
+import re
 import shutil
 import time
 from dataclasses import replace
@@ -107,14 +108,7 @@ def classify_nat(
             "The public address is not in the carrier-grade NAT range. If your router reports a different "
             "WAN address, your provider may still use NAT."
         )
-    ipv6 = list(local_addresses.get("ipv6", []))
-    if address.version == 4 and not ipv6:
-        ds_lite_possible = None
-        reasons.append("DS-Lite cannot be confirmed without router WAN information and an IPv6 check.")
-    elif address.version == 4 and ipv6:
-        ds_lite_possible = False
-    else:
-        ds_lite_possible = None
+    reasons.append("DS-Lite cannot be determined from local addresses and a public IP echo alone.")
     return {"suspected_cgnat": suspected_cgnat, "ds_lite_possible": ds_lite_possible, "reasons": reasons}
 
 
@@ -135,13 +129,14 @@ def check_ports(config: SetupConfig, *, host: str = "0.0.0.0") -> List[Dict[str,
     ]
     results: List[Dict[str, Any]] = []
     for name, kind, port in entries:
-        free = port_is_free(host, port, kind=kind)
+        bind_host = "127.0.0.1" if name in ("api", "metrics") else host
+        free = port_is_free(bind_host, port, kind=kind)
         results.append(
             {
                 "name": name,
                 "protocol": kind,
                 "port": port,
-                "host": host,
+                "host": bind_host,
                 "free": free,
                 "status": "free" if free else "in_use",
             }
@@ -209,7 +204,7 @@ def _recommend(scenario: str, modes: Mapping[str, Mapping[str, Any]], nat: Mappi
     if scenario == "auto":
         # Prefer a path that needs no router changes or outside server.
         if modes["lan"]["status"] == "available" and not modes["direct"].get("public_host"):
-            return "lan" if modes["direct"]["status"] == "needs_setup" else "direct"
+            return "lan"
     if nat.get("suspected_cgnat"):
         if modes["vpn"]["status"] == "needs_setup" and modes["vpn"].get("encoder"):
             return "vpn"
@@ -219,6 +214,31 @@ def _recommend(scenario: str, modes: Mapping[str, Mapping[str, Any]], nat: Mappi
     if modes["vpn"].get("encoder") and modes["vpn"]["status"] != "unavailable":
         return "vpn"
     return "relay"
+
+
+def _remote_host(value: Optional[str], name: str) -> Optional[str]:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} must be a non-empty host name or IP address")
+    host = value.strip()
+    if is_loopback_host(host):
+        raise ValueError(f"{name} must not be localhost or a loopback address for remote access")
+    if host.startswith("[") and host.endswith("]") and ":" in host:
+        host = host[1:-1]
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        labels = host.rstrip(".").split(".")
+        if (len(host) > 254 or re.fullmatch(r"[0-9.]+", host)
+                or any(not re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", label)
+                       for label in labels)):
+            raise ValueError(f"{name} must be a hostname or IP address without scheme, path or port") from None
+        return host
+    addr = getattr(addr, "ipv4_mapped", None) or addr
+    if addr.is_unspecified or addr.is_multicast or addr.is_link_local or "%" in host:
+        raise ValueError(f"{name} must be a usable remote unicast address")
+    return str(addr)
 
 
 def build_connect_report(
@@ -243,21 +263,9 @@ def build_connect_report(
         raise ValueError("config must be a SetupConfig or None")
     configured = config is not None
     effective = config or SetupConfig()
-    for value, name in ((public_host, "public_host"), (vpn_host, "vpn_host"), (relay_host, "relay_host")):
-        if value is not None:
-            if not isinstance(value, str) or not value.strip():
-                raise ValueError(f"{name} must be a non-empty host name or IP address")
-            if is_loopback_host(value):
-                raise ValueError(f"{name} must not be localhost or a loopback address for remote access")
-            if "://" in value or "/" in value:
-                raise ValueError(f"{name} must be a host name or IP address without a scheme or path")
-            value = value.strip()
-            if name == "public_host":
-                public_host = value
-            elif name == "vpn_host":
-                vpn_host = value
-            else:
-                relay_host = value
+    public_host = _remote_host(public_host, "public_host")
+    vpn_host = _remote_host(vpn_host, "vpn_host")
+    relay_host = _remote_host(relay_host, "relay_host")
 
     addresses = dict(local_addresses) if local_addresses is not None else detect_local_addresses()
     if probe_public_ip:
@@ -303,6 +311,11 @@ def build_connect_report(
     # Local network / Wi-Fi.
     if not configured:
         modes["lan"] = _mode("lan", "needs_setup", "No saved setup yet. Run 'streamkit setup' first.", None)
+    elif is_loopback_host(effective.listen_host):
+        modes["lan"] = _mode(
+            "lan", "needs_setup",
+            "The relay listens on loopback only. Configure the LAN interface before using a phone.",
+        )
     elif not lan_host:
         modes["lan"] = _mode(
             "lan",
@@ -419,7 +432,13 @@ def build_connect_report(
             None,
         )
 
-    recommended = "local" if not configured else _recommend(scenario, modes, nat)
+    if configured and is_loopback_host(effective.listen_host):
+        for key in ("direct", "vpn"):
+            modes[key] = _mode(key, "needs_setup", "The relay is bound to loopback only. Check the relay interface.")
+    if scenario == "auto" and not modes["lan"]["encoder"] and not any((public_host, vpn_host, relay_host)):
+        recommended = "local"
+    else:
+        recommended = _recommend(scenario, modes, nat) if configured or scenario == "remote" else "local"
     next_steps = _next_steps(recommended, modes[recommended], nat, public, configured)
     report: Dict[str, Any] = {
         "schema_version": 1,
@@ -459,10 +478,12 @@ def _next_steps(
 ) -> List[str]:
     steps: List[str] = []
     if not configured:
-        steps.append("Run 'streamkit setup' (or the dashboard Setup page) and save the ingest settings.")
+        return ["Run 'streamkit setup' (or the dashboard Setup page) and save the ingest settings."]
     if recommended == "local":
         steps.append("Use the local encoder URL only in OBS or an encoder on this computer.")
         steps.append("For a phone, choose the LAN, direct, VPN or relay mode.")
+    elif recommended == "lan" and not mode.get("host"):
+        steps.append(mode["reason"])
     elif recommended == "lan":
         steps.append(f"Connect the phone to the same Wi-Fi and enter the LAN encoder URL using {mode.get('host')}.")
         steps.append("Allow the ingest ports for private networks in the Windows firewall.")
@@ -480,5 +501,6 @@ def _next_steps(
         steps.append("Use the relay encoder URL on the phone and keep the StreamKit dashboard local.")
     if nat.get("suspected_cgnat"):
         steps.append("CGNAT detected: direct port forwarding is usually not possible. Prefer IPv6, a VPN on a reachable endpoint or a relay.")
-    steps.append("Run the remote connectivity test from a different network (mobile data) before going live.")
+    if recommended in ("direct", "vpn", "relay"):
+        steps.append("Before going live, test with a phone on a separate network.")
     return steps

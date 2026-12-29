@@ -6,6 +6,7 @@ socket checks unless a caller explicitly asks for a public-IP lookup.
 
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import json
 import os
@@ -23,7 +24,8 @@ def _exclusive_socket(family: int, socktype: int) -> socket.socket:
         try:
             sock.setsockopt(socket.SOL_SOCKET, _EXCLUSIVE_ADDR, 1)
         except OSError:
-            pass
+            sock.close()
+            raise
     return sock
 
 
@@ -45,30 +47,17 @@ def port_is_free(host: str, port: int, *, kind: str = "tcp") -> bool:
     if kind not in ("tcp", "udp"):
         raise ValueError("kind must be 'tcp' or 'udp'")
     socktype = socket.SOCK_STREAM if kind == "tcp" else socket.SOCK_DGRAM
-    families = [socket.AF_INET6] if ":" in host else [socket.AF_INET]
-    if not host or host in ("localhost",):
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    if not host or host == "localhost":
         host = "127.0.0.1"
-    last_error: Optional[OSError] = None
-    for family in families:
-        try:
-            sock = _exclusive_socket(family, socktype)
-        except OSError as exc:
-            last_error = exc
-            continue
-        try:
+    try:
+        with _exclusive_socket(family, socktype) as sock:
             sock.bind((host, port))
             if kind == "tcp":
-                try:
-                    sock.listen(1)
-                except OSError:
-                    pass
+                sock.listen(1)
             return True
-        except OSError as exc:
-            last_error = exc
-            return False
-        finally:
-            sock.close()
-    return last_error is None
+    except OSError:
+        return False
 
 
 PORT_ATTEMPTS = 11
@@ -90,15 +79,23 @@ def candidate_ports(preferred: int = 8765, attempts: int = PORT_ATTEMPTS) -> Lis
 
 
 def probe_http_json(url: str, *, timeout: float = 1.0) -> Optional[Dict[str, Any]]:
-    """Return a JSON object from ``url`` or None. Never raises."""
+    """Read loopback health directly, without proxies or redirects."""
+    from urllib.parse import urlsplit
+
     try:
-        req = urllib_request.Request(url, headers={"User-Agent": "StreamKit-Netcheck/1.0", "Accept": "application/json"})
-        with urllib_request.urlopen(req, timeout=timeout) as response:
-            if getattr(response, "status", 200) != 200:
-                return None
-            raw = response.read(65536)
-        payload = json.loads(raw.decode("utf-8"))
-    except (URLError, OSError, ValueError, UnicodeDecodeError):
+        target = urlsplit(url)
+        if target.scheme != "http" or target.hostname not in ("127.0.0.1", "::1", "localhost"):
+            return None
+        client = http.client.HTTPConnection(target.hostname, target.port, timeout=timeout)
+        try:
+            client.request("GET", target.path, headers={"Accept": "application/json"})
+            with client.getresponse() as response:
+                if response.status != 200:
+                    return None
+                payload = json.loads(response.read(65536))
+        finally:
+            client.close()
+    except (http.client.HTTPException, OSError, ValueError):
         return None
     return payload if isinstance(payload, dict) else None
 
@@ -107,13 +104,18 @@ def is_loopback_host(host: str) -> bool:
     """Return True when ``host`` only points to this computer."""
     if not isinstance(host, str) or not host.strip():
         raise ValueError("host must be a non-empty string")
-    cleaned = host.strip().strip("[]").lower()
-    if cleaned in ("localhost", "localhost.localdomain"):
+    cleaned = host.strip().strip("[]").lower().rstrip(".")
+    if cleaned in ("localhost", "localhost.localdomain") or cleaned.endswith(".localhost"):
         return True
     try:
-        return ipaddress.ip_address(cleaned.split("%")[0]).is_loopback
+        address = ipaddress.ip_address(cleaned.split("%")[0])
     except ValueError:
-        return False
+        try:
+            # The OS also accepts abbreviated IPv4 forms such as 127.1.
+            address = ipaddress.ip_address(socket.inet_aton(cleaned))
+        except OSError:
+            return False
+    return (getattr(address, "ipv4_mapped", None) or address).is_loopback
 
 
 def detect_local_addresses() -> Dict[str, List[str]]:
@@ -175,6 +177,8 @@ def _default_ip_fetcher(url: str, timeout: float) -> str:
 
 def _is_echo_address(address: ipaddress._BaseAddress) -> bool:
     """Accept global addresses and the CGNAT shared range for detection."""
+    if address.is_multicast or address.is_unspecified:
+        return False
     if address.is_global:
         return True
     return address.version == 4 and address in ipaddress.ip_network("100.64.0.0/10")

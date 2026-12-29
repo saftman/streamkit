@@ -208,7 +208,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_m_stop.add_argument("--pid-file", default=None)
     p_m_status = manage_sub.add_parser("status", help="show whether managed MediaMTX is running")
     p_m_status.add_argument("--pid-file", default=None)
-    p_m_status.add_argument("--api-port", type=int, default=9997)
+    p_m_status.add_argument("--api-port", type=int, help="override the recorded API port")
 
     p_overlay = sub.add_parser("overlay", help="generate an offline OBS Browser Source overlay")
     p_overlay.add_argument("kind", choices=OVERLAYS)
@@ -952,6 +952,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(json.dumps(report, indent=2))
             else:
                 _print_connect_report(report)
+            return 0
         elif args.command == "manage":
             return _run_manage_command(args)
         if args.command == "diagnose":

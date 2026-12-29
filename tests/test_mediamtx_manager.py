@@ -190,7 +190,8 @@ class ConfigureAndProcessTests(unittest.TestCase):
         self.assertFalse(result["running"])
         self.assertIsNone(result["pid"])
 
-    def test_start_and_stop_managed_process(self):
+    @mock.patch.object(manager, "_matches_binary", return_value=True)
+    def test_start_and_stop_managed_process(self, _match):
         port = free_port()
         config = self.root / "mediamtx.yml"
         config.write_text("logLevel: info\n", encoding="utf-8")
@@ -224,19 +225,23 @@ class ConfigureAndProcessTests(unittest.TestCase):
         self.assertTrue(pid_file.is_file())
         info = json.loads(pid_file.read_text(encoding="utf-8"))
         self.assertEqual(info["pid"], result["pid"])
-        # A second start must refuse to launch a duplicate process.
-        with mock.patch.object(manager, "_pid_is_mediamtx", return_value=True):
+        try:
+            status = manager.mediamtx_status(pid_file)
+            self.assertTrue(status["running"])
+            self.assertTrue(status["api_reachable"])
+            self.assertIn(f":{port}/", status["api_url"])
+            pid_file.write_text(json.dumps({**info, "process_token": "old"}), encoding="utf-8")
+            self.assertFalse(manager.stop_mediamtx(pid_file)["stopped"])
+            self.assertFalse(manager.mediamtx_status(pid_file)["running"])
+            self.assertTrue(pid_file.exists())
+            pid_file.write_text(json.dumps(info), encoding="utf-8")
             with self.assertRaises(manager.MediaMTXManagerError):
                 manager.start_mediamtx(
-                    binary,
-                    config,
-                    pid_file=pid_file,
-                    log_file=log_file,
-                    api_port=port,
-                    startup_timeout=2.0,
-                    command=[sys.executable, "-c", script],
+                    binary, config, pid_file=pid_file, log_file=log_file, api_port=port,
+                    startup_timeout=2.0, command=[sys.executable, "-c", script],
                 )
-        with mock.patch.object(manager, "_pid_is_mediamtx", return_value=True):
+        finally:
+            pid_file.write_text(json.dumps(info), encoding="utf-8")
             stopped = manager.stop_mediamtx(pid_file, timeout=5.0)
         self.assertTrue(stopped["stopped"])
         self.assertFalse(pid_file.exists())
@@ -256,10 +261,11 @@ class ConfigureAndProcessTests(unittest.TestCase):
                 log_file=log_file,
                 api_port=port,
                 startup_timeout=5.0,
-                command=[sys.executable, "-c", "import sys; print('boom-test'); sys.exit(3)"],
+                command=[sys.executable, "-c", "import sys; print('address already in use: secret-key'); sys.exit(3)"],
             )
         self.assertIn("did not become ready", str(ctx.exception))
-        self.assertIn("boom-test", str(ctx.exception))
+        self.assertIn("address already in use", str(ctx.exception))
+        self.assertNotIn("secret-key", str(ctx.exception))
         self.assertFalse(pid_file.exists())
 
     def test_start_requires_binary_and_config(self):
@@ -280,10 +286,29 @@ class ConfigureAndProcessTests(unittest.TestCase):
                 log_file=self.root / "p.log",
             )
 
+    def test_protect_files_and_refuse_busy_or_remote_api(self):
+        config = self.root / "relay.yml"
+        config.write_text("example", encoding="utf-8")
+        pid = self.root / "bad.pid"
+        pid.write_text("unrelated", encoding="utf-8")
+        self.assertFalse(manager.stop_mediamtx(pid)["stopped"])
+        self.assertEqual(pid.read_text(encoding="utf-8"), "unrelated")
+        with self.assertRaises(ValueError):
+            manager.mediamtx_status(pid, host="example.org")
+        with self.assertRaises(ValueError):
+            manager.install_mediamtx(self.root, version="../../1.0")
+        with mock.patch.object(manager, "port_is_free", return_value=False), mock.patch.object(manager.subprocess, "Popen") as spawn:
+            with self.assertRaisesRegex(manager.MediaMTXManagerError, "busy"):
+                manager.start_mediamtx(sys.executable, config, pid_file=self.root / "new.pid",
+                                      log_file=self.root / "relay.log")
+            spawn.assert_not_called()
+        with mock.patch.object(manager, "probe_http_json", return_value={"service": "other"}):
+            self.assertFalse(manager._api_ready("http://127.0.0.1:9997/v3/paths/list", 1))
+
     def test_stop_refuses_foreign_pid(self):
         pid_file = self.root / "foreign.pid"
         pid_file.write_text(json.dumps({"pid": os.getpid(), "binary": "x"}), encoding="utf-8")
-        with mock.patch.object(manager, "_pid_is_mediamtx", return_value=False):
+        with mock.patch.object(manager, "_matches_binary", return_value=False):
             result = manager.stop_mediamtx(pid_file)
         self.assertFalse(result["stopped"])
         self.assertIn("not stopping", result["reason"])

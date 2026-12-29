@@ -1,6 +1,8 @@
 # StreamKit Connect
 
-StreamKit Connect finds out which way a phone or encoder can reach your streaming PC: local PC, local network, direct internet connection, WireGuard VPN or an optional self-hosted relay. It checks real local addresses, ports and installed tools. It does not guess connectivity and it never changes router, firewall or VPN settings.
+These commands require a source build newer than v1.0.0.
+
+StreamKit Connect suggests how a phone or encoder can reach your streaming PC: local PC, local network, direct internet connection, WireGuard VPN or an optional self-hosted relay. It checks real local addresses, ports and installed tools. Local checks cannot prove internet reachability. StreamKit never changes router, firewall or VPN settings.
 
 ## Check the available modes
 
@@ -13,7 +15,7 @@ streamkit connect --scenario remote --probe-public-ip
 Useful options:
 
 - `--scenario auto|local|lan|remote` chooses which path is recommended. `remote` assumes the phone uses mobile data.
-- `--probe-public-ip` is an explicit opt-in. StreamKit then contacts a public IP echo service (`api.ipify.org`, then `ifconfig.me`). Nothing else is sent. Without this flag the public IP stays `not_checked`.
+- `--probe-public-ip` is an explicit opt-in. StreamKit then contacts a public IP echo service (`api.ipify.org`, then `ifconfig.me`). The lookup does not send stream keys or setup data. Without this flag the public IP stays `not_checked`.
 - `--public-host IP_OR_NAME` is the public IP or dynamic DNS name that reaches your router.
 - `--vpn-host ADDRESS` is the address the phone reaches after the WireGuard app connects.
 - `--relay-host NAME` is an optional self-hosted relay that you already operate.
@@ -57,9 +59,10 @@ streamkit manage stop
 
 - `manage install` downloads from `github.com/bluenviron/mediamtx/releases` for Windows x64, Linux x64/arm64/armv7/armv6 or macOS x64/arm64. The archive is rejected if its SHA-256 does not match `checksums.sha256`. Pinned v1.23.0 hashes are built in.
 - `manage configure` writes the relay YAML generated from your saved setup. Passwords and stream keys stay in that local file.
-- `manage start` starts MediaMTX detached, writes a private PID file and waits until the loopback API answers. `manage status` and `manage stop` only handle the MediaMTX process recorded in that PID file; a foreign process is never stopped.
+- `manage start` starts MediaMTX detached, writes a private PID file and waits until the loopback API answers. `manage status` and `manage stop` only handle the MediaMTX process recorded in that PID file; StreamKit compares the executable path and process start time before stopping it. If the relay crashed, verify that it has exited before moving the stale PID file.
+- For a custom API port, pass `--api-port PORT` to `manage start`. Status reads the saved port automatically.
 - Default data folder: `~/.streamkit/mediamtx` on every platform.
 
 ## Tested and not tested
 
-Unit tests cover local port checks, public-IP response validation, CGNAT classification, mode evaluation, loopback rejection for remote URLs, `/api/connect`, checksum verification with local archives, archive traversal rejection and start/stop against a local fake API process. Real router port forwarding, real UPnP/NAT-PMP/PCP, dynamic DNS, WireGuard pairing, physical phones on mobile data and external relay hosts were not tested here.
+Unit tests cover local port checks, public-IP response validation, CGNAT classification, mode evaluation, loopback rejection for remote URLs, `/api/connect`, checksum verification with local archives, archive traversal rejection and start/stop against a local fake API process. On Windows, the CLI also started, queried and stopped MediaMTX 1.23.0 from a checksum-verified archive on loopback with a custom API port. Real router port forwarding, real UPnP/NAT-PMP/PCP, dynamic DNS, WireGuard pairing, physical phones on mobile data and external relay hosts were not tested here.

@@ -4,7 +4,6 @@ import contextlib
 import http.client
 import io
 import json
-import os
 import tempfile
 import threading
 import unittest
@@ -126,6 +125,7 @@ class PublicIpAndNatTests(unittest.TestCase):
         self.assertTrue(cgnat["suspected_cgnat"])
         normal = connect.classify_nat("8.8.8.8", ADDRESSES)
         self.assertFalse(normal["suspected_cgnat"])
+        self.assertIsNone(normal["ds_lite_possible"])
         unknown = connect.classify_nat(None, ADDRESSES)
         self.assertIsNone(unknown["suspected_cgnat"])
         self.assertIn("not checked", unknown["reasons"][0].lower())
@@ -182,6 +182,12 @@ class ConnectReportTests(unittest.TestCase):
         self.assertEqual(report["recommended"], "direct")
         self.assertTrue(any("port" in step.lower() for step in report["next_steps"]))
 
+    def test_loopback_listener_does_not_offer_phone_urls(self):
+        report = self.report(config=make_config(listen_host="127.0.0.1"), scenario="lan")
+        for mode in ("lan", "direct", "vpn"):
+            self.assertIsNone(self.mode(report, mode)["encoder"])
+        self.assertNotIn("using None", str(report["next_steps"]))
+
     def test_direct_unavailable_with_cgnat(self):
         report = self.report(
             probe_public_ip=True,
@@ -210,7 +216,8 @@ class ConnectReportTests(unittest.TestCase):
         self.assertNotIn("127.0.0.1", direct["encoder"]["srt_url"])
 
     def test_loopback_remote_hosts_are_rejected(self):
-        for value in ("127.0.0.1", "localhost", "::1", "https://example.org"):
+        for value in ("127.0.0.1", "localhost", "::1", "https://example.org", "localhost:1935", "127.1", "0.0.0.0", "::",
+                      "[::ffff:127.0.0.1]", "localhost.", "stream.example:443", "user@example.org"):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     self.report(public_host=value)
@@ -317,7 +324,12 @@ class ConnectCliAndApiTests(unittest.TestCase):
                 finally:
                     conn.close()
 
-            status, report = get("/api/connect")
+            with mock.patch("streamkit.connect.detect_public_ip") as lookup:
+                status, report = get("/api/connect?probe_public_ip=true&reveal=true")
+                lookup.assert_not_called()
+            for tool in report["detected"]["dependencies"].values():
+                self.assertNotIn("path", tool)
+            self.assertFalse(report["secrets_included"])
             self.assertEqual(status, 200)
             self.assertEqual(report["schema_version"], 1)
             self.assertEqual(len(report["modes"]), 5)

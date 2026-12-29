@@ -79,6 +79,11 @@ class DashboardHTTPServer(ThreadingHTTPServer):
     # hijack traffic (for example another app on 8765). Bind exclusively there.
     allow_reuse_address = os.name != "nt"
 
+    def server_bind(self) -> None:
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.state_service: Optional[DashboardState] = None
@@ -332,7 +337,10 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 config = self._load_setup()
                 from .connect import build_connect_report
 
-                self._send_json(200, build_connect_report(config, scenario=scenario))
+                report = build_connect_report(config, scenario=scenario)
+                for tool in report["detected"]["dependencies"].values():
+                    tool.pop("path", None)
+                self._send_json(200, report)
             except SetupStoreError as exc:
                 self._send_json(500, {"error": str(exc)})
             except ValueError as exc:

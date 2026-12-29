@@ -11,11 +11,16 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import os
+import re
+import signal
 import ssl
 import stat
 import subprocess
+import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -24,7 +29,7 @@ import tarfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
-from .netcheck import probe_http_json
+from .netcheck import port_is_free, probe_http_json
 from .setup import SetupConfig, write_setup_relay
 
 MEDIAMTX_VERSION = "1.23.0"
@@ -79,8 +84,8 @@ def _platform_key(system: Optional[str] = None, machine: Optional[str] = None) -
 
 def asset_name(version: str = MEDIAMTX_VERSION, *, system: Optional[str] = None, machine: Optional[str] = None) -> str:
     suffix = _platform_key(system, machine)
-    if not isinstance(version, str) or not version.strip():
-        raise ValueError("version must be a non-empty string")
+    if not isinstance(version, str) or not re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+", version.strip()):
+        raise ValueError("version must be a release number such as 1.23.0")
     return f"mediamtx_v{version.strip().lstrip('v')}_{suffix}"
 
 
@@ -252,10 +257,8 @@ def install_mediamtx(
     The asset hash is compared with the pinned official checksum (or the
     release's checksums.sha256 for another version) before extraction.
     """
-    clean_version = version.strip().lstrip("v") if isinstance(version, str) else ""
-    if not clean_version:
-        raise ValueError("version must be a non-empty string")
-    asset = asset_name(clean_version, system=system, machine=machine)
+    asset = asset_name(version, system=system, machine=machine)
+    clean_version = version.strip().lstrip("v")
     binary_name = "mediamtx.exe" if asset.endswith(".zip") else "mediamtx"
     target_dir = Path(directory).expanduser()
     binary_path = target_dir / binary_name
@@ -303,126 +306,146 @@ def install_mediamtx(
     }
 
 
+def _windows_process(pid: int, *, stop_token: Optional[str] = None) -> Optional[str]:
+    """Check the creation time and image on the very handle used for termination."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    access = 0x1000 | (0x0001 if stop_token else 0)  # QUERY_LIMITED_INFORMATION, TERMINATE
+    handle = wintypes.HANDLE(kernel.OpenProcess(access, False, wintypes.DWORD(pid)))
+    if not handle:
+        return None
+    try:
+        times = [wintypes.FILETIME() for _ in range(4)]
+        size = wintypes.DWORD(32768)
+        image = ctypes.create_unicode_buffer(size.value)
+        if not kernel.GetProcessTimes(handle, *(ctypes.byref(t) for t in times)):
+            return None
+        if not kernel.QueryFullProcessImageNameW(handle, 0, image, ctypes.byref(size)):
+            return None
+        if times[1].dwHighDateTime or times[1].dwLowDateTime:
+            return None
+        token = f"{times[0].dwHighDateTime}:{times[0].dwLowDateTime}:{os.path.normcase(image.value)}"
+        if stop_token is not None and token == stop_token:
+            if not kernel.TerminateProcess(handle, 1):
+                raise ctypes.WinError(ctypes.get_last_error())
+        return token
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def _process_token(pid: int) -> Optional[str]:
+    """Pair the executable path with the OS start time to detect PID reuse."""
+    if type(pid) is not int or not 1 < pid <= 0x7FFFFFFF or pid == os.getpid():
+        return None
+    try:
+        if os.name == "nt":
+            return _windows_process(pid)
+        if sys.platform.startswith("linux"):
+            proc = Path("/proc") / str(pid)
+            fields = (proc / "stat").read_bytes().rsplit(b") ", 1)[1].split()
+            # Fields start at state (#3). Field #22 is the process start tick.
+            if fields[0] == b"Z":
+                return None
+            return f"{fields[19].decode()}:{os.readlink(proc / 'exe')}"
+        result = subprocess.run(
+            ["/bin/ps", "-ww", "-p", str(pid), "-o", "lstart=", "-o", "comm="],
+            capture_output=True, text=True, timeout=2, env={"LC_ALL": "C", "TZ": "UTC"},
+        )
+        return result.stdout.strip() or None
+    except (OSError, UnicodeError, IndexError, subprocess.SubprocessError):
+        return None
+
+
+def _read_record(path: Path) -> Dict[str, Any]:
+    try:
+        if path.is_symlink() or path.stat().st_size > 65536:
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and type(data.get("pid")) is int and isinstance(data.get("process_token"), str):
+            return data
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def _matches_binary(token: str, binary: str) -> bool:
+    if not isinstance(binary, str) or not Path(binary).is_absolute():
+        return False
+    if Path(binary).name.lower() not in ("mediamtx", "mediamtx.exe"):
+        return False
+    separator = ":" if os.name == "nt" or sys.platform.startswith("linux") else " "
+    return token.endswith(separator + os.path.normcase(binary))
+
+
+def _managed(data: Dict[str, Any]) -> bool:
+    token = data.get("process_token")
+    return bool(token and _matches_binary(token, data.get("binary", "")) and token == _process_token(data["pid"]))
+
+
 def stop_mediamtx(pid_file: Union[str, os.PathLike], *, timeout: float = 5.0) -> Dict[str, Any]:
-    """Stop a MediaMTX process that was started by ``start_mediamtx``."""
+    """Only stop a recorded instance. Leave unrecognized files untouched."""
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("timeout must be positive and finite")
     path = Path(pid_file).expanduser()
     if not path.is_file():
         return {"stopped": False, "reason": "not running"}
+    data = _read_record(path)
+    if not _managed(data):
+        return {"stopped": False, "reason": "cannot verify managed process; not stopping"}
+    pid = data["pid"]
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        pid = int(data["pid"])
-    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
-        path.unlink(missing_ok=True)
-        return {"stopped": False, "reason": "invalid pid file removed"}
-    if pid <= 0:
-        path.unlink(missing_ok=True)
-        return {"stopped": False, "reason": "invalid pid"}
-    if not _pid_alive(pid):
-        path.unlink(missing_ok=True)
-        return {"stopped": False, "reason": "not running"}
-    if not _pid_is_mediamtx(pid, data.get("binary")):
-        return {"stopped": False, "reason": "pid does not belong to MediaMTX; not stopping"}
-    if os.name == "nt":
-        result = subprocess.run(
-            ["taskkill", "/PID", str(pid), "/T", "/F"],
-            capture_output=True,
-            text=True,
-            timeout=max(1.0, timeout),
-            check=False,
-        )
-        if result.returncode != 0 and _pid_alive(pid):
-            raise MediaMTXManagerError(f"cannot stop MediaMTX pid {pid}: {result.stderr.strip() or 'taskkill failed'}")
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline and _pid_alive(pid):
-            time.sleep(0.1)
-    else:
-        import signal
-
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except OSError as exc:
-            raise MediaMTXManagerError(f"cannot stop MediaMTX pid {pid}: {exc}") from exc
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline and _pid_alive(pid):
-            time.sleep(0.1)
-        if _pid_alive(pid):
+        if os.name == "nt":
+            _windows_process(pid, stop_token=data["process_token"])
+        elif hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"):
+            fd = os.pidfd_open(pid)
             try:
-                os.kill(pid, signal.SIGKILL)
-            except OSError:
-                pass
-    path.unlink(missing_ok=True)
+                if _managed(data):
+                    signal.pidfd_send_signal(fd, signal.SIGTERM)
+            finally:
+                os.close(fd)
+        elif _managed(data):
+            os.kill(pid, signal.SIGTERM)
+    except OSError as exc:
+        raise MediaMTXManagerError(f"cannot stop MediaMTX pid {pid}: {exc}") from exc
+    deadline = time.monotonic() + timeout
+    while _managed(data):
+        if time.monotonic() >= deadline:
+            raise MediaMTXManagerError(f"MediaMTX pid {pid} did not exit within {timeout}s")
+        time.sleep(0.1)
+    if _read_record(path) == data:
+        path.unlink(missing_ok=True)
     return {"stopped": True, "pid": pid}
 
 
-def _pid_alive(pid: int) -> bool:
-    if os.name == "nt":
-        import ctypes
+def _api_url(host: str, port: int) -> str:
+    if host not in ("localhost", "127.0.0.1", "::1"):
+        raise ValueError("API host must be loopback")
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError("api_port must be between 1 and 65535")
+    address = "[::1]" if host == "::1" else "127.0.0.1"
+    return f"http://{address}:{port}/v3/paths/list"
 
-        process_query_limited_information = 0x1000
-        handle = ctypes.windll.kernel32.OpenProcess(process_query_limited_information, False, int(pid))
-        if not handle:
-            return False
-        try:
-            exit_code = ctypes.c_ulong()
-            if not ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
-                return False
-            return exit_code.value == 259  # STILL_ACTIVE
-        finally:
-            ctypes.windll.kernel32.CloseHandle(handle)
+
+def _api_ready(url: str, timeout: float) -> bool:
+    payload = probe_http_json(url, timeout=timeout)
+    return isinstance(payload, dict) and isinstance(payload.get("items"), list)
+
+
+def _log_hint(path: Path) -> str:
+    # Relay logs can contain credentials. Only surface recognized diagnostics.
     try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
+        with path.open("rb") as handle:
+            handle.seek(max(0, handle.seek(0, os.SEEK_END) - 2048))
+            tail = handle.read(2048).lower()
+        for hint in ("address already in use", "permission denied", "unknown field", "invalid configuration"):
+            if hint.encode() in tail:
+                return f" ({hint})"
     except OSError:
-        return False
-    return True
-
-
-def _pid_is_mediamtx(pid: int, binary: Optional[str] = None) -> bool:
-    name = ""
-    if os.name == "nt":
-        try:
-            result = subprocess.run(
-                ["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError):
-            return False
-        for line in result.stdout.splitlines():
-            cells = [cell.strip().strip('"') for cell in line.split('","')]
-            if cells and cells[0] and cells[0].lower() == "mediamtx.exe":
-                return True
-        return False
-    try:
-        with open(f"/proc/{pid}/comm", "r", encoding="utf-8") as handle:
-            name = handle.read().strip()
-    except OSError:
-        try:
-            result = subprocess.run(
-                ["ps", "-p", str(pid), "-o", "comm="],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-            name = result.stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            return False
-    return Path(name).name.lower().startswith("mediamtx")
-
-
-def _read_tail(path: Path, limit: int = 1500) -> str:
-    try:
-        data = path.read_bytes()
-    except OSError:
-        return ""
-    text = data[-limit:].decode("utf-8", errors="replace").strip()
-    return text
+        pass
+    return ""
 
 
 def start_mediamtx(
@@ -437,27 +460,25 @@ def start_mediamtx(
     command: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Start MediaMTX detached and wait until its local API answers."""
-    binary_path = Path(binary).expanduser()
-    config = Path(config_path).expanduser()
-    pid_path = Path(pid_file).expanduser()
-    log_path = Path(log_file).expanduser()
-    if not isinstance(api_port, int) or isinstance(api_port, bool) or not 1 <= api_port <= 65535:
-        raise ValueError("api_port must be between 1 and 65535")
-    if startup_timeout <= 0:
-        raise ValueError("startup_timeout must be positive")
+    binary_path = Path(binary).expanduser().resolve()
+    config = Path(config_path).expanduser().resolve()
+    pid_path = Path(pid_file).expanduser().absolute()
+    log_path = Path(log_file).expanduser().resolve()
+    if len({binary_path, config, pid_path.resolve(), log_path}) != 4:
+        raise MediaMTXManagerError("binary, config, PID and log paths must be distinct")
+    api_url = _api_url(host, api_port)
+    if not math.isfinite(startup_timeout) or startup_timeout <= 0:
+        raise ValueError("startup_timeout must be positive and finite")
     if command is None and not binary_path.is_file():
         raise MediaMTXManagerError(f"MediaMTX binary not found: {binary_path}")
     if not config.is_file():
         raise MediaMTXManagerError(f"MediaMTX config not found: {config}")
-    if pid_path.is_file():
-        try:
-            existing = json.loads(pid_path.read_text(encoding="utf-8"))
-            existing_pid = int(existing["pid"])
-        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
-            existing_pid = 0
-        if existing_pid > 0 and _pid_alive(existing_pid) and _pid_is_mediamtx(existing_pid, existing.get("binary")):
-            raise MediaMTXManagerError(f"MediaMTX is already running (pid {existing_pid})")
-        pid_path.unlink(missing_ok=True)
+    if pid_path.exists() or pid_path.is_symlink():
+        if _managed(_read_record(pid_path)):
+            raise MediaMTXManagerError("MediaMTX is already running")
+        raise MediaMTXManagerError(f"Unverified PID file. Check for an existing relay before moving {pid_path}")
+    if not port_is_free(host, api_port):
+        raise MediaMTXManagerError(f"Local API port {api_port} is busy")
     pid_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = list(command) if command is not None else [str(binary_path), str(config)]
@@ -468,23 +489,19 @@ def start_mediamtx(
         popen_kwargs["creationflags"] = creationflags
     else:
         popen_kwargs["start_new_session"] = True
-    log_handle = log_path.open("ab")
     try:
-        proc = subprocess.Popen(
-            cmd,
-            cwd=str(config.parent),
-            stdin=subprocess.DEVNULL,
-            stdout=log_handle,
-            stderr=subprocess.STDOUT,
-            close_fds=True,
-            **popen_kwargs,
-        )
+        with os.fdopen(os.open(log_path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600), "ab") as log_handle:
+            proc = subprocess.Popen(
+                cmd,
+                cwd=str(config.parent),
+                stdin=subprocess.DEVNULL,
+                stdout=log_handle,
+                stderr=subprocess.STDOUT,
+                close_fds=True,
+                **popen_kwargs,
+            )
     except OSError as exc:
-        log_handle.close()
         raise MediaMTXManagerError(f"cannot start MediaMTX: {exc}") from exc
-    finally:
-        if not log_handle.closed:
-            log_handle.close()
     info = {
         "pid": proc.pid,
         "binary": str(binary_path),
@@ -493,67 +510,58 @@ def start_mediamtx(
         "started_at": time.time(),
         "log_file": str(log_path),
     }
-    pid_tmp = pid_path.with_suffix(pid_path.suffix + ".tmp")
-    pid_tmp.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
-    os.replace(pid_tmp, pid_path)
-    api_url = f"http://{host}:{api_port}/v3/paths/list"
-    deadline = time.monotonic() + startup_timeout
-    ready = False
-    while time.monotonic() < deadline:
-        if proc.poll() is not None:
-            break
-        payload = probe_http_json(api_url, timeout=0.5)
-        if isinstance(payload, dict):
-            ready = True
-            break
-        time.sleep(0.15)
-    if not ready:
-        try:
-            if proc.poll() is None:
-                proc.terminate()
+    try:
+        deadline = time.monotonic() + startup_timeout
+        while time.monotonic() < deadline and proc.poll() is None:
+            if _api_ready(api_url, 0.5) and proc.poll() is None:
+                token = _process_token(proc.pid)
+                if not token or not _matches_binary(token, str(binary_path)):
+                    raise MediaMTXManagerError("Cannot verify the relay process identity")
+                info["process_token"] = token
+                # Exclusive creation prevents concurrent starts from taking ownership.
+                fd = os.open(pid_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
                 try:
-                    proc.wait(timeout=3)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-        finally:
-            pid_path.unlink(missing_ok=True)
-        exit_code = proc.poll()
-        tail = _read_tail(log_path)
-        detail = f"process exited with code {exit_code}" if exit_code is not None else "local API did not answer"
-        raise MediaMTXManagerError(
-            f"MediaMTX did not become ready: {detail}. Log: {log_path}"
-            + (f" Last lines: {tail}" if tail else "")
-        )
-    info["ready"] = True
-    info["api_url"] = api_url
-    return info
+                    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                        json.dump(info, handle, indent=2)
+                except BaseException:
+                    pid_path.unlink(missing_ok=True)
+                    raise
+                # Reap the detached child if the parent is a long-lived dashboard.
+                threading.Thread(target=proc.wait, daemon=True).start()
+                return {**info, "ready": True, "api_url": api_url}
+            time.sleep(0.15)
+        code = proc.poll()
+        detail = f"process exited with code {code}" if code is not None else "local API did not answer"
+        raise MediaMTXManagerError(f"MediaMTX did not become ready: {detail}{_log_hint(log_path)}. Log: {log_path}")
+    except BaseException:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=3)
+        raise
 
 
 def mediamtx_status(
     pid_file: Union[str, os.PathLike],
     *,
-    api_port: int = 9997,
+    api_port: Optional[int] = None,
     host: str = "127.0.0.1",
     timeout: float = 1.0,
 ) -> Dict[str, Any]:
-    """Report whether a managed MediaMTX process and its local API are running."""
+    """Report only the recorded process and its own loopback API."""
     path = Path(pid_file).expanduser()
-    pid: Optional[int] = None
-    running = False
-    if path.is_file():
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            pid = int(data["pid"])
-        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
-            pid = None
-        if pid and pid > 0 and _pid_alive(pid):
-            running = _pid_is_mediamtx(pid, None)
-    api_url = f"http://{host}:{api_port}/v3/paths/list"
-    reachable = isinstance(probe_http_json(api_url, timeout=timeout), dict) if running else False
+    data = _read_record(path)
+    running = _managed(data)
+    if api_port is None:
+        api_port = data.get("api_port", 9997) if running else 9997
+    api_url = _api_url(host, api_port)
     return {
         "running": running,
-        "pid": pid if running else None,
-        "api_reachable": reachable,
+        "pid": data["pid"] if running else None,
+        "api_reachable": running and _api_ready(api_url, timeout),
         "api_url": api_url,
         "pid_file": str(path),
     }
