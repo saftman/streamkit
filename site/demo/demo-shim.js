@@ -276,9 +276,16 @@
   }
 
   function renderOverlayHtml(options) {
-    const kinds = { brb: "Be right back", offline: "Stream offline", lowbitrate: "Signal is unstable" };
+    const kinds = { brb: "Be right back", offline: "Stream offline", lowbitrate: "Low Bitrate" };
     const kind = Object.prototype.hasOwnProperty.call(kinds, options.kind) ? options.kind : "brb";
     const title = String(options.text || "").trim() || kinds[kind];
+    if (kind === "lowbitrate") {
+      const background = options.background === "dark" ? "#10131c" : "transparent";
+      return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Low Bitrate | StreamKit Overlay</title>
+<style>body{margin:0;background:${background}}h1{position:absolute;bottom:7.5%;left:5%;width:90%;margin:0;text-align:center;overflow-wrap:anywhere;color:white;font:bold max(10px,4vmin)/1.15 Arial,Helvetica,sans-serif;-webkit-text-stroke:.095em black;paint-order:stroke fill;text-shadow:0 .055em .08em black}</style>
+</head><body><h1>${escapeHtml(title)}</h1></body></html>`;
+    }
     const transparent = options.background === "transparent";
     const bodyBackground = transparent
       ? "transparent"

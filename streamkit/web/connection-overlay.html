@@ -10,56 +10,32 @@
   <style>
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    body {
-      margin: 0;
-      background: transparent;
-      color: white;
-      font: bold min(5.5vw, 22px)/1 Arial, Helvetica, sans-serif;
-    }
+    body { margin: 0; background: transparent; overflow: hidden; }
     #connection-card {
-      display: inline-flex;
-      align-items: center;
-      gap: .45em;
-      padding: .48em .62em;
-      max-width: 100%;
-      background: rgb(8 10 12 / 86%);
-      border-radius: .18em;
-      vertical-align: top;
-      white-space: nowrap;
-    }
-    .signal { width: 1.22em; height: 1.22em; flex: none; fill: currentColor; }
-    [data-state="low"] .signal { color: #ffcd26; }
-    [data-state="offline"] .signal { color: #ff574b; }
-    [data-state="stable"] .signal { color: #59e49b; }
-    [data-state="low"] .bar:nth-child(n+2) { opacity: .28; }
-    [data-state="offline"] .bar { opacity: .34; }
-    #connection-card:not([data-state="offline"]) .slash { display: none; }
-    h1 { margin: 0; font-size: 1em; text-transform: uppercase; }
-    .value { margin: 0; font-variant-numeric: tabular-nums; }
-    .value small { font-size: .76em; font-weight: normal; }
-    [data-state="low"]:not(.compact) .value { padding-left: .5em; border-left: 1px solid #ffffff73; }
-    .compact[data-state="low"] h1, [data-state="stable"] h1 {
       position: absolute;
-      clip-path: inset(50%);
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
+      bottom: 7.5%;
+      left: 5%;
+      width: 90%;
+      text-align: center;
+      color: white;
+      font: bold max(10px, 4vmin)/1.15 Arial, Helvetica, sans-serif;
+      -webkit-text-stroke: .095em black;
+      paint-order: stroke fill;
+      text-shadow: 0 .055em .08em black;
     }
-    .compact[data-state="low"] .value { color: #ffcd26; }
-    #preview-note { margin: 1.3em 0; text-align: center; color: #e6ebf5; font: 14px/1.3 Arial, sans-serif; }
+    h1 { display: inline; margin: 0; font: inherit; }
+    #connection-bitrate { font-variant-numeric: tabular-nums; }
+    /* Accommodate existing narrow Browser Sources as well as full canvases. */
+    @media (min-aspect-ratio: 3/1) {
+      #connection-card { font-size: min(5.5vw, 32vh); }
+    }
+    #preview-note { margin: 20px; text-align: center; color: white; font: 14px/1.3 Arial, sans-serif; }
   </style>
 </head>
 <body>
   <main id="connection-card" hidden>
-    <svg class="signal" viewBox="0 0 28 28" aria-hidden="true">
-      <rect class="bar" x="1" y="18" width="5" height="8" rx=".7"/>
-      <rect class="bar" x="8" y="13" width="5" height="13" rx=".7"/>
-      <rect class="bar" x="15" y="8" width="5" height="18" rx=".7"/>
-      <rect class="bar" x="22" y="2" width="5" height="24" rx=".7"/>
-      <path class="slash" d="M2 2 26 26" stroke="currentColor" stroke-width="3.5"/>
-    </svg>
     <h1 id="connection-title"></h1>
-    <p class="value" id="connection-bitrate"><span id="connection-number"></span> <small>kbps</small></p>
+    <span id="connection-bitrate"></span>
   </main>
   <p id="preview-note" hidden>Hidden on stream while the connection is stable.</p>
 </body>

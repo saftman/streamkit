@@ -304,12 +304,16 @@ class TestCli(unittest.TestCase):
                 self.assertEqual(json.loads(masked.stdout), expected)
 
     def test_overlay_renders_three_offline_presets(self):
-        presets = {"brb": "Be right back", "offline": "Stream offline", "lowbitrate": "Signal is unstable"}
+        presets = {"brb": "Be right back", "offline": "Stream offline", "lowbitrate": "Low Bitrate"}
         for kind, headline in presets.items():
             with self.subTest(kind=kind):
                 result = self.run_cli("overlay", kind)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"<h1>{headline}</h1>", result.stdout)
+                if kind == "lowbitrate":
+                    self.assertIn("background: transparent", result.stdout)
+                    self.assertIn("bottom: 7.5%", result.stdout)
+                    self.assertNotIn("<main>", result.stdout)
                 for external in ("http://", "https://", "<script", "url("):
                     self.assertNotIn(external, result.stdout)
 

@@ -157,7 +157,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_overlay = sub.add_parser("overlay", help="generate an offline OBS Browser Source overlay")
     p_overlay.add_argument("kind", choices=OVERLAYS)
     p_overlay.add_argument("--text", help="custom headline")
-    p_overlay.add_argument("--background", choices=BACKGROUNDS, default="dark")
+    p_overlay.add_argument("--background", choices=BACKGROUNDS, help="defaults to transparent for lowbitrate, dark otherwise")
     p_overlay.add_argument("--out", type=Path, help="write HTML to a file instead of stdout")
 
     p_presets = sub.add_parser(

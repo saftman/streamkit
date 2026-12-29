@@ -1830,7 +1830,7 @@ function renderSettingsContent() {
   }
 
   /* ---------- OBS overlay editor ---------- */
-  const overlayDefaults = { brb: "Be right back", offline: "Stream offline", lowbitrate: "Signal is unstable" };
+  const overlayDefaults = { brb: "Be right back", offline: "Stream offline", lowbitrate: "Low Bitrate" };
   let overlayTimer;
   let overlayRevision = 0;
   let currentOverlay;
@@ -1841,7 +1841,6 @@ function renderSettingsContent() {
     const overlayToken = tokenInput ? tokenInput.value.trim() : "";
     const url = new URL("/connection-overlay.html", window.location.origin);
     url.searchParams.set("mode", mode);
-    if ($("#connection-overlay-style").value === "compact") url.searchParams.set("style", "compact");
     if (overlayToken) url.hash = "token=" + encodeURIComponent(overlayToken);
     $("#connection-overlay-url").value = url.href;
     const previewUrl = new URL("/connection-overlay.html", window.location.origin);
@@ -1860,9 +1859,12 @@ function renderSettingsContent() {
     }
   }
 
-  function queueOverlayPreview() {
+  function queueOverlayPreview(event) {
     const form = $("#overlay-form");
     const { kind, text, background, canvas } = form.elements;
+    if (event && event.target === kind) {
+      background.value = kind.value === "lowbitrate" ? "transparent" : "dark";
+    }
     const revision = ++overlayRevision;
     const portrait = canvas.value === "portrait";
     const preview = $("#overlay-preview");
@@ -2753,7 +2755,6 @@ function renderSettingsContent() {
       if (event.target && event.target.id === "deploy-add-form") addServer(event);
     });
 
-    $("#connection-overlay-style").addEventListener("change", updateConnectionOverlay);
     $("#connection-overlay-mode").addEventListener("change", updateConnectionOverlay);
     $("#connection-overlay-preview-state").addEventListener("change", updateConnectionOverlay);
     $("#connection-overlay-copy").addEventListener("click", copyConnectionOverlay);

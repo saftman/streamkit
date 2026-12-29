@@ -663,7 +663,6 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .overlay-preview { display: grid; place-items: center; min-width: 0; padding: 14px; border-radius: 12px;
   background: repeating-conic-gradient(#1b2230 0% 25%, #222b3a 0% 50%) 0 0 / 24px 24px; }
 .overlay-preview iframe { border: 0; border-radius: 8px; width: 100%; aspect-ratio: 16 / 9; }
-.connection-overlay-preview iframe { width: min(100%, 400px); aspect-ratio: 4 / 1; }
 .overlay-preview iframe.is-portrait { width: min(100%, 248px); aspect-ratio: 9 / 16; }
 .overlay-instructions { margin-top: 16px; }
 .overlay-instructions li + li { margin-top: 6px; }

@@ -30,15 +30,13 @@ Open **Library → Overlays** and choose **Warnings only** or **Warnings and liv
 
 1. Copy the Browser Source URL.
 2. On the machine running StreamKit, add a **Browser** source above your video in OBS. Leave **Local file** unchecked and paste the URL.
-3. Set the size to **400 × 100** and position the source on the canvas. You can reuse the same source in landscape and portrait scenes.
+3. Match the source to the OBS canvas, for example **1920 ? 1080** for landscape or **1080 ? 1920** for portrait. Choose **Transform ? Fit to screen**. If you previously used a 400 ? 100 source, resize it and reset its placement so the text is centered on the full frame.
 
-The overlay uses the configured bitrate threshold and real MediaMTX ingest measurements. It shows **Low bitrate** after about four seconds of sustained low readings and **No signal** when the relay confirms no input. Warnings only becomes transparent when the connection recovers. With missing or stale telemetry the overlay clears itself. A separate Browser Source in a BRB scene can show the full-screen fallback below.
+**Warnings only** shows white text at the bottom center over transparent video. **Low Bitrate** appears after roughly four seconds below your configured threshold. **No Signal** appears when the relay confirms a disconnect. The text disappears on recovery or when measurements go stale. Choose **Warnings and live bitrate** to include the measured rate.
 
-Under **Warning layout**, use **Signal, warning and bitrate** for the full warning or **Signal and bitrate only** for a smaller indicator. Copy the URL again after changing the layout. Both show **No signal** on a confirmed disconnect. In **Warnings and live bitrate** mode, a healthy feed shows green bars and the measured rate.
+![Low Bitrate text centered near the bottom of an example street scene](../assets/connection-overlay-text.jpg)
 
-![Full and compact low bitrate warnings at 635 kbps, followed by the disconnected state](../assets/connection-overlay-layouts.png)
-
-These Chromium captures use the same local RTMP test signal at 400 × 100. The backgrounds illustrate placement over light and dark footage. The [earlier OBS check](https://github.com/saftman/streamkit/pull/168) used the previous layout.
+Chromium preview with an RTMP test signal. The example photo is [Shibuya crossing by Syced](https://commons.wikimedia.org/wiki/File:Shibuya_crossing_%2812214%29.jpg) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). The photo is only used in this guide. The [earlier OBS check](https://github.com/saftman/streamkit/pull/168) used the previous layout.
 
 For a local dashboard without a token, keep StreamKit and MediaMTX running on the OBS machine and use the copied URL.
 
@@ -60,7 +58,7 @@ On the main branch, open **Library → Overlays** in StreamKit. Choose **Be righ
 
 1. In the OBS scene where the overlay should appear, add a **Browser** source.
 2. Select **Local file** and choose the downloaded file.
-3. Use **1920 × 1080** for landscape or **1080 × 1920** for portrait. Place the Browser source above the video source. The transparent preset shows the video around the message card.
+3. Use **1920 × 1080** for landscape or **1080 × 1920** for portrait. Place the Browser source above the video source. The Low bitrate preset places text at the bottom center with a transparent background by default. Choose a dark background only for a full-screen interruption.
 
 The file uses local fonts and needs no server, credentials or network. The selected scene and source visibility determine when it appears.
 

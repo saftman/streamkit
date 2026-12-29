@@ -418,7 +418,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 options = self._read_json_body()
                 if not isinstance(options, dict) or set(options) - {"kind", "text", "background"}:
                     raise ValueError("Provide overlay type, optional text and background.")
-                html = render_overlay(options.get("kind"), options.get("text"), options.get("background", "dark"))
+                html = render_overlay(options.get("kind"), options.get("text"), options.get("background"))
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc)})
                 return

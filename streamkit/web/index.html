@@ -297,12 +297,9 @@
           <div class="card">
             <div class="card-body overlay-form">
               <h3>Live connection overlay</h3>
-              <p class="setup-hint">Shows low bitrate and no signal using the same measurements as the dashboard.</p>
+              <p class="setup-hint">Shows a text warning at the bottom center of your video. The background stays transparent.</p>
               <label class="setup-field">Show on stream
                 <select id="connection-overlay-mode"><option value="warnings">Warnings only</option><option value="always">Warnings and live bitrate</option></select>
-              </label>
-              <label class="setup-field">Warning layout
-                <select id="connection-overlay-style"><option value="standard">Signal, warning and bitrate</option><option value="compact">Signal and bitrate only</option></select>
               </label>
               <label class="setup-field">Preview
                 <select id="connection-overlay-preview-state"><option value="low">Low bitrate</option><option value="offline">No signal</option><option value="good">Healthy signal</option></select>
@@ -314,7 +311,7 @@
                 <input id="connection-overlay-url" type="url" readonly>
               </label>
               <button type="button" class="btn btn-primary" id="connection-overlay-copy">Copy URL</button>
-              <p class="setup-hint">In OBS, add a Browser source above your video. Leave Local file off, paste the URL and set the source size to 400 × 100. Keep StreamKit and MediaMTX running on this machine. For a dashboard that requires a token, start StreamKit with STREAMKIT_OVERLAY_TOKEN and enter the same token above. Use HTTPS or a trusted TLS tunnel for remote access. Standalone overlays below work without a server.</p>
+              <p class="setup-hint">In OBS, add a Browser source above your video. Leave Local file off, paste the URL and match your canvas size (1920 × 1080 for full HD or 1080 × 1920 for portrait). Fit the source to the canvas. Keep StreamKit and MediaMTX running on this machine. For a dashboard that requires a token, start StreamKit with STREAMKIT_OVERLAY_TOKEN and enter the same token above. Use HTTPS or a trusted TLS tunnel for remote access. Standalone overlays below work without a server.</p>
               <p class="setup-hint" id="connection-overlay-status" role="status"></p>
             </div>
           </div>
@@ -333,7 +330,7 @@
                 <input name="text" type="text" maxlength="100" placeholder="Be right back">
               </label>
               <label class="setup-field">Background
-                <select name="background"><option value="dark">Dark fullscreen</option><option value="transparent">Transparent around the card</option></select>
+                <select name="background"><option value="dark">Dark fullscreen</option><option value="transparent">Transparent</option></select>
               </label>
               <label class="setup-field">Canvas
                 <select name="canvas"><option value="landscape">Landscape (1920 × 1080)</option><option value="portrait">Portrait (1080 × 1920)</option></select>

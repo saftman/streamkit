@@ -72,6 +72,15 @@ class PortableObsTests(unittest.TestCase):
             collection = json.loads(scene_file.read_text(encoding="utf-8"))
             scene_names = [s["name"] for s in collection["scene_order"]]
             self.assertEqual(scene_names, ["Live", "Low bitrate", "BRB"])
+            sources = {source["name"]: source["settings"] for source in collection["sources"]}
+            browser = sources["StreamKit Connection Overlay"]
+            self.assertEqual((browser["width"], browser["height"]), (1920, 1080))
+            self.assertEqual(sources["Live"]["items"][0]["pos"], {"x": 0.0, "y": 0.0})
+            notice, = sources["Low bitrate"]["items"]
+            self.assertEqual(notice["align"], 8)
+            self.assertEqual(notice["pos"], {"x": 960.0, "y": 999.0})
+            self.assertEqual(sources[notice["name"]]["text"], "Low Bitrate")
+            self.assertEqual(sources[notice["name"]]["bk_opacity"], 0)
             serialized = json.dumps(collection)
             self.assertIn("http://127.0.0.1:8765/connection-overlay.html", serialized)
             self.assertTrue(Path(result["files"]["fallback_overlay_html"]).is_file())

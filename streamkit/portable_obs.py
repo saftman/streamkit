@@ -237,8 +237,8 @@ def build_portable_scene_collection(
         "id": "browser_source",
         "settings": {
             "url": overlay_url,
-            "width": 400,
-            "height": 100,
+            "width": 1920,
+            "height": 1080,
             "shutdown": False,
             "restart_when_active": False,
         },
@@ -247,8 +247,12 @@ def build_portable_scene_collection(
         "name": low_text_name,
         "id": text_source_id,
         "settings": {
-            "text": "Low bitrate - reducing quality",
-            "font": {"face": "Arial", "size": 48},
+            "text": "Low Bitrate",
+            "font": {"face": "Arial", "size": 43, "flags": 1},
+            "outline": True,
+            "outline_size": 2,
+            "outline_color": 0,
+            "bk_opacity": 0,
         },
     }
 
@@ -257,7 +261,8 @@ def build_portable_scene_collection(
         "sourceName": overlay_source_name,
         "visible": True,
         "id": 1,
-        "pos": {"x": 24.0, "y": 24.0},
+        "align": 5,  # OBS top left, full canvas
+        "pos": {"x": 0.0, "y": 0.0},
         "scale": {"x": 1.0, "y": 1.0},
         "rot": 0.0,
     }
@@ -267,11 +272,11 @@ def build_portable_scene_collection(
             "sourceName": low_text_name,
             "visible": True,
             "id": 1,
-            "pos": {"x": 24.0, "y": 140.0},
+            "align": 8,  # OBS bottom center
+            "pos": {"x": 960.0, "y": 999.0},
             "scale": {"x": 1.0, "y": 1.0},
             "rot": 0.0,
         },
-        dict(live_overlay_item, id=2),
     ]
 
     for source in collection["sources"]:
