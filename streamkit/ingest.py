@@ -14,6 +14,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 DEFAULT_PORTS = {"rtmp": 1935, "rtmps": 443, "srt": 6000, "srtla": 5000}
 SRT_MODES = ("caller", "listener", "rendezvous")
 SECRET_PARAMS = ("streamid", "passphrase", "key", "token")
+# Exact, case-sensitive parameter names whose repetition is ambiguous.
+KNOWN_SRT_PARAMS = ("mode", "latency", "streamid", "passphrase", "key", "token")
 
 
 @dataclass(frozen=True)
@@ -45,8 +47,8 @@ class Ingest:
 def _parse_port(raw_port: str, scheme: str) -> int:
     if raw_port == "":
         return DEFAULT_PORTS[scheme]
-    if not raw_port.isdigit():
-        raise ValueError(f"port must be a number, got {raw_port!r}")
+    if not (raw_port.isascii() and raw_port.isdigit()):
+        raise ValueError("port must be a number between 1 and 65535")
     port = int(raw_port)
     if not 1 <= port <= 65535:
         raise ValueError(f"port out of range: {port}")
@@ -57,18 +59,27 @@ def parse_ingest(url: str) -> Ingest:
     """Parse an RTMP, RTMPS, SRT or SRTLA ingest URL.
 
     Raises ValueError for unknown schemes, missing hosts, bad ports, invalid
-    SRT modes/latency values or RTMP URLs without an app/stream path.
+    SRT modes/latency values, duplicate known SRT/SRTLA query parameters, or
+    RTMP URLs without an app/stream path. Error messages never echo query
+    values or other user-supplied secrets.
     """
     if not isinstance(url, str) or not url.strip():
         raise ValueError("ingest URL is empty")
-    parts = urlsplit(url.strip())
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        raise ValueError("invalid ingest URL") from None
     scheme = parts.scheme.lower()
     if scheme not in DEFAULT_PORTS:
         raise ValueError(f"unsupported ingest scheme: {parts.scheme or '(none)'}")
     host = parts.hostname
     if not host:
         raise ValueError("ingest URL has no host")
-    port = _parse_port("" if parts.port is None else str(parts.port), scheme)
+    try:
+        parsed_port = parts.port
+    except ValueError:
+        raise ValueError("port must be a number between 1 and 65535") from None
+    port = _parse_port("" if parsed_port is None else str(parsed_port), scheme)
 
     if scheme in ("rtmp", "rtmps"):
         target = parts.path.lstrip("/")
@@ -76,15 +87,25 @@ def parse_ingest(url: str) -> Ingest:
             raise ValueError("rtmp ingest URL needs an app/stream-key path")
         return Ingest(scheme=scheme, host=host, port=port, target=target)
 
-    params = dict(parse_qsl(parts.query, keep_blank_values=True))
+    pairs = parse_qsl(parts.query, keep_blank_values=True)
+    seen_known = set()
+    for key, _value in pairs:
+        if key in KNOWN_SRT_PARAMS:
+            if key in seen_known:
+                raise ValueError(f"duplicate SRT query parameter: {key}")
+            seen_known.add(key)
+    params = dict(pairs)
     mode = params.get("mode", "caller").lower()
     if mode not in SRT_MODES:
-        raise ValueError(f"invalid SRT mode: {mode!r}")
+        raise ValueError("invalid SRT mode (expected caller, listener or rendezvous)")
     latency_ms: Optional[int] = None
     if "latency" in params and params["latency"] != "":
-        if not params["latency"].isdigit():
-            raise ValueError(f"latency must be a whole number of ms, got {params['latency']!r}")
-        latency_ms = int(params["latency"])
+        raw_latency = params["latency"]
+        if raw_latency.startswith("-") and raw_latency[1:].isascii() and raw_latency[1:].isdigit():
+            raise ValueError("latency must not be negative")
+        if not (raw_latency.isascii() and raw_latency.isdigit()):
+            raise ValueError("latency must be a whole number of milliseconds")
+        latency_ms = int(raw_latency)
     return Ingest(
         scheme=scheme,
         host=host,

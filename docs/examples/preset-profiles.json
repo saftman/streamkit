@@ -1,0 +1,14 @@
+{
+  "presets": [
+    {
+      "name": "venue-900p48",
+      "width": 1600,
+      "height": 900,
+      "fps": 48,
+      "bitrate_kbps": 4600,
+      "min_bitrate_kbps": 3600,
+      "max_bitrate_kbps": 5200,
+      "headroom_percent": 15
+    }
+  ]
+}

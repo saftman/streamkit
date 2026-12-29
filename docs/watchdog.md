@@ -123,3 +123,75 @@ status rather than assuming partial output means success.
 
 See [exit codes and output](ingest-urls.md#exit-codes-and-output) for the
 other offline commands.
+
+## JSON Lines heartbeats
+
+Use `--heartbeats FILE` to replay recorded heartbeat logs as JSON Lines, or
+`--heartbeats -` to read them from stdin. This mode always expects JSON
+Lines, not the two-column text format above. Replay uses the recorded
+timestamps and ignores how fast the file is read; `--silence-timeout` is for
+live input only and is rejected with `--heartbeats`.
+
+Each nonblank line is one JSON object:
+
+```json
+{"timestamp": 0, "ok": true, "label": "start", "source": "phone"}
+{"timestamp": 6, "ok": false, "source": "phone"}
+{"timestamp": 11, "ok": false}
+{"timestamp": 12, "ok": true}
+{"timestamp": 15, "ok": true}
+```
+
+`timestamp` is a finite number (not a boolean), and `ok` is a JSON boolean.
+Optional `label` and `source` must be strings and are copied to events and
+downtimes. Unknown fields are rejected. Timestamps must be nondecreasing;
+same timestamps are allowed. Errors include the line number and field name
+without echoing the line contents, and exit 2. Blank lines are skipped.
+
+## JSON output and run summary
+
+Add `--json` to either text-like replay (`--heartbeats FILE`) or stdin text
+input. Instead of action lines, stdout is one JSON object with `events` and
+`summary`:
+
+```sh
+python -m streamkit watchdog --heartbeats heartbeats.jsonl --drop-after 5 --recover-after 3 --json
+```
+
+```json
+{
+  "events": [
+    {"action": "show_brb", "timestamp": 11.0, "line": 3, "label": null, "source": null},
+    {"action": "hide_brb", "timestamp": 15.0, "line": 5, "label": null, "source": null}
+  ],
+  "summary": {
+    "total_samples": 5,
+    "up_count": 3,
+    "down_count": 2,
+    "transitions": 2,
+    "first_timestamp": 0.0,
+    "last_timestamp": 15.0,
+    "downtimes": [
+      {"start": 6.0, "end": 12.0, "duration_s": 6.0, "ongoing": false, "label": null, "source": null}
+    ]
+  }
+}
+```
+
+- `events` lists each emitted `show_brb` or `hide_brb` action with its input
+  timestamp, line number and optional label/source. Silence-triggered actions
+  in live mode have `timestamp: null` and `line: null`; `label` and `source`
+  are `null` for text input.
+- `summary.total_samples`, `up_count` and `down_count` count nonblank samples.
+- `summary.transitions` counts changes between healthy and unhealthy samples
+  in consecutive samples (both directions).
+- `first_timestamp` and `last_timestamp` are `null` for empty input.
+- `downtimes` contains each contiguous unhealthy run. A run starts at the
+  first unhealthy sample; when a healthy sample follows, `end` is that healthy
+  sample's timestamp and `duration_s` is `end - start`. A run still open at end
+  of input has `end: null`, `duration_s: null` and `ongoing: true`. Label and
+  source come from the first sample of the run.
+
+With `--json`, invalid input exits 2 with empty stdout. Without `--json`,
+behavior and output of the existing text commands are unchanged; a late error
+still leaves earlier action lines on stdout.

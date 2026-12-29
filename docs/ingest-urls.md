@@ -29,13 +29,18 @@ RTMP(S) returns `null` for `mode` and `latency_ms`.
 | Query key | Parser behavior |
 | --- | --- |
 | `mode` | `caller` (default), `listener` or `rendezvous`; value is case-insensitive |
-| `latency` | Whole-number milliseconds, including 0; missing/empty gives `null` |
+| `latency` | Non-negative whole-number milliseconds, including 0; missing/empty gives `null` |
 | `streamid` | Decoded text, including an empty value; becomes `target` |
 | `passphrase`, `key`, `token` | Not validated or returned by `parse`; masked by `mask` |
 
-Parameter names for `parse` are case-sensitive. If a recognized key repeats,
-the last value wins. Other query parameters are not validated by `parse`.
-These are shape checks, not SRT connection or passphrase validation.
+Parameter names for `parse` are case-sensitive. Repeating any recognized SRT/SRTLA
+parameter (`mode`, `latency`, `streamid`, `passphrase`, `key`, `token`) is
+rejected as ambiguous. Repeated or single unknown parameters are ignored by
+`parse` and preserved by `mask`. Negative, fractional, non-finite and other
+non-integer latency values are rejected without echoing the value. Other query
+parameters are not validated by `parse`. These are shape checks, not SRT
+connection or passphrase validation. RTMP(S) query strings are not interpreted
+by `parse`; `mask` still masks secret query keys there.
 
 ## Synthetic parse examples
 
@@ -136,6 +141,8 @@ python -m streamkit parse 'rtmp://live.example.com'
 python -m streamkit parse 'srt://relay.example.com:0'
 python -m streamkit parse 'srt://relay.example.com?mode=unknown'
 python -m streamkit parse 'srt://relay.example.com?latency=fast'
+python -m streamkit parse 'srt://relay.example.com?latency=-1'
+python -m streamkit parse 'srt://relay.example.com?streamid=a&streamid=b'
 ```
 
 ```text
@@ -143,8 +150,10 @@ error: unsupported ingest scheme: http
 error: ingest URL has no host
 error: rtmp ingest URL needs an app/stream-key path
 error: port out of range: 0
-error: invalid SRT mode: 'unknown'
-error: latency must be a whole number of ms, got 'fast'
+error: invalid SRT mode (expected caller, listener or rendezvous)
+error: latency must be a whole number of milliseconds
+error: latency must not be negative
+error: duplicate SRT query parameter: streamid
 ```
 
 Other malformed URL errors can come from Python's URL parser. A successful

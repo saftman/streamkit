@@ -94,6 +94,7 @@ The toolkit is growing into modular areas. Issues labelled `help wanted` and `go
 | Tool Library and onboarding | Partial | Catalog search and first-run review | [#47](https://github.com/saftman/streamkit/issues/47), [#127](https://github.com/saftman/streamkit/issues/127) |
 | Creator Tools | Partial | Read-only local session history is available on `main`. Session recording, JSON export and clearing are still open | [#51](https://github.com/saftman/streamkit/issues/51) |
 | Automation and IRL Streaming | Planned | Event-based actions, scheduled triggers, webhooks, low-bitrate scene switching and stream recovery | See [issues](https://github.com/saftman/streamkit/issues) |
+| Recordings organizer | Available | Offline `streamkit recordings organize` dry-run/apply sorting with templates, conflict safety and JSON summary | See [recordings reference](docs/recordings.md) |
 | Audio Tools | Planned | OBS audio mixer and monitoring helpers after the OBS client exists | Depends on [#8](https://github.com/saftman/streamkit/issues/8) |
 | Plugins and extensions | Planned | Local plugin manifest, discovery loader, example plugin and documented API | [#52](https://github.com/saftman/streamkit/issues/52) |
 | Settings and Diagnostics | Partial | Extend the existing setup diagnostics with pre-setup installation checks and improve troubleshooting | [#53](https://github.com/saftman/streamkit/issues/53), [#54](https://github.com/saftman/streamkit/issues/54) |

@@ -42,7 +42,22 @@ from .portable_obs import (
     prepare_portable_obs,
 )
 from .overlays import BACKGROUNDS, OVERLAYS, render_overlay
-from .presets import check_ceiling, recommend_portrait_preset, recommend_preset, recommend_square_preset
+from .presets import (
+    PORTRAIT_PRESETS,
+    PRESETS,
+    SQUARE_PRESETS,
+    check_ceiling,
+    load_profiles,
+    preset_catalog_entry,
+    recommend_portrait_preset,
+    recommend_preset,
+    recommend_square_preset,
+)
+from .recordings import (
+    DEFAULT_TEMPLATE as DEFAULT_RECORDINGS_TEMPLATE,
+    format_recordings_plan,
+    organize_recordings,
+)
 from .relay_config import load_relay_spec, relay_summary, write_mediamtx_config
 from .setup import (
     DEPLOYMENTS,
@@ -60,7 +75,13 @@ from .setup import (
     verify_setup,
     write_setup_relay,
 )
-from .watchdog import StreamWatchdog
+from .watchdog import (
+    HeartbeatSample,
+    StreamWatchdog,
+    WatchEvent,
+    WatchRunSummary,
+    parse_jsonl_heartbeat,
+)
 
 _OK_VALUES = {"ok", "1", "true"}
 _FAIL_VALUES = {"fail", "0", "false"}
@@ -84,19 +105,53 @@ def _parse_heartbeat_line(line: str, lineno: int) -> Tuple[float, bool]:
     raise ValueError(f"line {lineno}: invalid status {parts[1]!r}")
 
 
+def _emit_watchdog_action(
+    action: str,
+    sample: HeartbeatSample | None,
+    events: Optional[List[WatchEvent]],
+    *,
+    flush: bool = False,
+) -> None:
+    if events is not None:
+        events.append(
+            WatchEvent(
+                action=action,
+                timestamp=None if sample is None else sample.timestamp,
+                line=None if sample is None else sample.line,
+                label=None if sample is None else sample.label,
+                source=None if sample is None else sample.source,
+            )
+        )
+    else:
+        print(action, flush=flush)
+
+
 def _update_watchdog(
-    dog: StreamWatchdog, line: str, lineno: int, *, arrival_time: float | None = None
+    dog: StreamWatchdog,
+    line: str,
+    lineno: int,
+    *,
+    arrival_time: float | None = None,
+    events: Optional[List[WatchEvent]] = None,
+    summary: Optional[WatchRunSummary] = None,
 ) -> None:
     stripped = line.strip()
     if not stripped:
         return
     timestamp, ok = _parse_heartbeat_line(stripped, lineno)
+    sample = HeartbeatSample(timestamp=timestamp, ok=ok, line=lineno)
     action = dog.update(timestamp, ok, arrival_time=arrival_time)
+    if summary is not None:
+        summary.add(sample)
     if action is not None:
-        print(action, flush=arrival_time is not None)
+        _emit_watchdog_action(action, sample, events, flush=arrival_time is not None)
 
 
-def _watchdog_with_silence(dog: StreamWatchdog) -> None:
+def _watchdog_with_silence(
+    dog: StreamWatchdog,
+    events: Optional[List[WatchEvent]] = None,
+    summary: Optional[WatchRunSummary] = None,
+) -> None:
     messages = queue.Queue()
     next_line = threading.Event()
     stopped = threading.Event()
@@ -137,14 +192,79 @@ def _watchdog_with_silence(dog: StreamWatchdog) -> None:
                 raise line
             action = dog.check_silence(arrival_time)
             if action is not None:
-                print(action, flush=True)
+                _emit_watchdog_action(action, None, events, flush=True)
             if line:
                 lineno += 1
-                _update_watchdog(dog, line, lineno, arrival_time=arrival_time)
+                _update_watchdog(
+                    dog,
+                    line,
+                    lineno,
+                    arrival_time=arrival_time,
+                    events=events,
+                    summary=summary,
+                )
                 next_line.set()
     finally:
         stopped.set()
         next_line.set()
+
+
+def _watchdog_jsonl_lines(
+    dog: StreamWatchdog,
+    lines,
+    events: Optional[List[WatchEvent]],
+    summary: WatchRunSummary,
+) -> None:
+    previous_timestamp: Optional[float] = None
+    for lineno, raw_line in enumerate(lines, start=1):
+        sample = parse_jsonl_heartbeat(raw_line, lineno)
+        if sample is None:
+            continue
+        if previous_timestamp is not None and sample.timestamp < previous_timestamp:
+            raise ValueError(f"line {lineno}: timestamps must not go backwards")
+        try:
+            action = dog.update(sample.timestamp, sample.ok)
+        except ValueError as exc:
+            raise ValueError(f"line {lineno}: {exc}") from None
+        previous_timestamp = sample.timestamp
+        summary.add(sample)
+        if action is not None:
+            _emit_watchdog_action(action, sample, events)
+
+
+def _run_watchdog_heartbeats_file(
+    dog: StreamWatchdog,
+    path: str,
+    events: Optional[List[WatchEvent]],
+    summary: WatchRunSummary,
+) -> None:
+    if path == "-":
+        _watchdog_jsonl_lines(dog, sys.stdin, events, summary)
+        return
+    heartbeats_path = Path(path)
+    if not heartbeats_path.exists():
+        raise ValueError(f"heartbeat file not found: {heartbeats_path}")
+    if not heartbeats_path.is_file():
+        raise ValueError(f"heartbeats path is not a file: {heartbeats_path}")
+    try:
+        handle = heartbeats_path.open("r", encoding="utf-8")
+    except OSError as exc:
+        raise ValueError(
+            f"cannot read heartbeat file {heartbeats_path}: {exc.strerror or 'read error'}"
+        ) from None
+    with handle:
+        try:
+            _watchdog_jsonl_lines(dog, handle, events, summary)
+        except UnicodeDecodeError:
+            raise ValueError("heartbeat file is not valid UTF-8") from None
+        except OSError as exc:
+            raise ValueError(
+                f"cannot read heartbeat file {heartbeats_path}: {exc.strerror or 'read error'}"
+            ) from None
+
+
+def _print_watchdog_json(events: List[WatchEvent], summary: WatchRunSummary) -> None:
+    print(json.dumps({"events": [event.to_dict() for event in events], "summary": summary.to_dict()}, indent=2))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -222,8 +342,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="recommend bitrate settings for a resolution and fps",
         description="Suggest bitrate targets for a resolution and fps. Presets are general encoder targets, not platform guarantees.",
     )
-    p_presets.add_argument("height", type=int)
-    p_presets.add_argument("fps", type=int)
+    p_presets.add_argument("height", type=int, nargs="?")
+    p_presets.add_argument("fps", type=int, nargs="?")
+    p_presets.add_argument(
+        "--profiles",
+        metavar="FILE",
+        help="list built-in presets and custom presets from a local JSON profiles file",
+    )
     p_presets.add_argument("--max-kbps", type=int, default=None)
     orientation = p_presets.add_mutually_exclusive_group()
     orientation.add_argument("--portrait", action="store_true", help="recommend a vertical (portrait) preset")
@@ -256,7 +381,42 @@ def build_parser() -> argparse.ArgumentParser:
     p_watchdog.add_argument("--drop-after", type=float, default=5.0, help="seconds down before show_brb")
     p_watchdog.add_argument("--recover-after", type=float, default=3.0, help="seconds healthy before hide_brb")
     p_watchdog.add_argument("--silence-timeout", type=float, metavar="SECONDS",
-                            help="show BRB when an open heartbeat stream falls silent after a heartbeat")
+                            help="show BRB when an open heartbeat stream falls silent after a heartbeat (live text input only)")
+    p_watchdog.add_argument(
+        "--heartbeats",
+        metavar="FILE",
+        help="replay JSON Lines heartbeats from FILE (or - for stdin) using recorded timestamps",
+    )
+    p_watchdog.add_argument("--json", action="store_true", help="write events and a run summary as JSON instead of action lines")
+
+    p_recordings = sub.add_parser("recordings", help="organize local recording files")
+    recordings_sub = p_recordings.add_subparsers(dest="recordings_command", required=True)
+    p_rec_org = recordings_sub.add_parser(
+        "organize",
+        help="plan or move recordings into a date-based folder structure",
+    )
+    p_rec_org.add_argument("source", help="source folder containing recordings (not scanned recursively)")
+    p_rec_org.add_argument("--dest", required=True, help="destination root folder")
+    p_rec_org.add_argument(
+        "--template",
+        default=DEFAULT_RECORDINGS_TEMPLATE,
+        help=(
+            "relative destination template with {date}, {year}, {month}, {day}, "
+            "{time}, {stem} and {ext} (default: {date}/{stem}{ext}; {ext} includes the dot)"
+        ),
+    )
+    p_rec_org.add_argument(
+        "--date-pattern",
+        default=None,
+        metavar="REGEX",
+        help="optional regex with named groups year, month and day matched against the filename; falls back to modification time",
+    )
+    p_rec_org.add_argument(
+        "--apply",
+        action="store_true",
+        help="move files; without this flag only a dry-run plan is printed and nothing changes",
+    )
+    p_rec_org.add_argument("--json", action="store_true", help="print a machine-readable plan and summary")
 
     p_relay = sub.add_parser("relay", help="render a MediaMTX SRT/RTMP relay config from a JSON spec")
     p_relay.add_argument("spec", help="path to a JSON relay specification")
@@ -1005,6 +1165,23 @@ def main(argv: Optional[List[str]] = None) -> int:
             else:
                 print(overlay, end="")
         elif args.command == "presets":
+            if args.profiles is not None:
+                if args.height is not None or args.fps is not None:
+                    raise ValueError("use either --profiles FILE or height and fps, not both")
+                if args.portrait or args.square:
+                    raise ValueError("--portrait and --square cannot be combined with --profiles")
+                if args.max_kbps is not None:
+                    raise ValueError("--max-kbps cannot be combined with --profiles")
+                custom = load_profiles(args.profiles)
+                entries = [
+                    preset_catalog_entry(preset, source="built-in")
+                    for preset in (*PRESETS, *PORTRAIT_PRESETS, *SQUARE_PRESETS)
+                ]
+                entries.extend(profile.to_dict() for profile in custom)
+                print(json.dumps({"profiles_path": str(Path(args.profiles)), "presets": entries}, indent=2))
+                return 0
+            if args.height is None or args.fps is None:
+                raise ValueError("height and fps are required (or use --profiles FILE)")
             if args.portrait:
                 preset = recommend_portrait_preset(args.fps)
             elif args.square:
@@ -1036,16 +1213,39 @@ def main(argv: Optional[List[str]] = None) -> int:
             else:
                 print(data)
         elif args.command == "watchdog":
+            if args.heartbeats is not None and args.silence_timeout is not None:
+                raise ValueError(
+                    "--silence-timeout is for live input only and cannot be combined with --heartbeats"
+                )
             dog = StreamWatchdog(
                 drop_after_s=args.drop_after,
                 recover_after_s=args.recover_after,
                 silence_timeout_s=args.silence_timeout,
             )
-            if args.silence_timeout is None:
+            events: Optional[List[WatchEvent]] = [] if args.json else None
+            summary = WatchRunSummary()
+            if args.heartbeats is not None:
+                _run_watchdog_heartbeats_file(dog, args.heartbeats, events, summary)
+            elif args.silence_timeout is None:
                 for lineno, raw_line in enumerate(sys.stdin, start=1):
-                    _update_watchdog(dog, raw_line, lineno)
+                    _update_watchdog(dog, raw_line, lineno, events=events, summary=summary)
             else:
-                _watchdog_with_silence(dog)
+                _watchdog_with_silence(dog, events=events, summary=summary)
+            if args.json:
+                _print_watchdog_json(events or [], summary)
+        elif args.command == "recordings":
+            result = organize_recordings(
+                args.source,
+                args.dest,
+                template=args.template,
+                apply=args.apply,
+                date_pattern=args.date_pattern,
+            )
+            if args.json:
+                print(json.dumps(result, indent=2))
+            else:
+                print(format_recordings_plan(result))
+            return 0 if result["ok"] else 1
         elif args.command == "relay":
             config = load_relay_spec(args.spec)
             target = write_mediamtx_config(config, args.out, force=args.force)

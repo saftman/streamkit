@@ -141,13 +141,15 @@ The dashboard renders real local backend state and measured monitoring data. Con
 - **Authoritative real-time sync** (`streamkit.state`): the local StreamKit server is the single source of truth for dashboard clients. `GET /api/state` returns a full snapshot; `GET /api/events` streams SSE events (`snapshot`, incremental `state`, `heartbeat`) with revision ordering, replay via `Last-Event-ID`/`since`, fresh-snapshot recovery after gaps, duplicate suppression and heartbeat monitoring. `POST /api/state/command` requires the current `expected_revision` and optional `command_id` (idempotency), returns HTTP 409 with the latest state on conflicts and requires `X-Streamkit-Action: state:write`. Automation enable/override and stream-target preferences persist in a private local state file; setup saves, OBS probes, alert acknowledgements and server registry changes also bump the synced revision. The UI shows reconnect/stale states, keeps the last confirmed state during disconnects and never shows a command as successful before server confirmation.
 - **Remote access protection**: non-loopback dashboard binding requires `STREAMKIT_DASHBOARD_TOKEN` (at least 16 characters). API and SSE requests accept `Authorization: Bearer <token>` or `X-Streamkit-Token`; static assets stay readable so the UI can show its sign-in prompt. Optional `--tls-cert` and `--tls-key` serve HTTPS, and the server warns when a non-loopback binding runs without TLS. The dashboard stores a token only in browser session storage.
 - **Read-only OBS overlay access**: on an authenticated dashboard, set a separate `STREAMKIT_OVERLAY_TOKEN` (at least 16 characters, different from the dashboard token) to let an OBS Browser Source show connection warnings. The overlay page reads the token from the URL fragment (`#token=...`) and sends it in `X-Streamkit-Overlay-Token` only to the read-only status endpoint. The overlay token cannot call dashboard-control APIs, and responses contain only connection status and bitrate. Remove `STREAMKIT_OVERLAY_TOKEN` and restart to disable access. Use HTTPS or a trusted TLS tunnel for remote connections.
-- **Ingest URL parsing** for `rtmp://`, `rtmps://`, `srt://` and `srtla://` with default ports (1935, 443, 6000, 5000), SRT `mode`/`latency`/`streamid` support and clear `ValueError` messages.
+- **Ingest URL parsing** for `rtmp://`, `rtmps://`, `srt://` and `srtla://` with default ports (1935, 443, 6000, 5000), SRT `mode`/`latency`/`streamid` support, bracketed IPv6 hosts with zone identifiers, percent-encoded keys, and clear `ValueError` messages. Duplicate recognized SRT/SRTLA query parameters and invalid latency values are rejected without echoing supplied values.
 - **Log-safe masking** of stream keys, URL passwords, SRT `streamid`/`passphrase` values and secret RTMP query parameters (`key`, `token`, etc.), so you can paste URLs into logs, issues or chat without leaking secrets.
 - **Bitrate presets** from 720p30 to 2160p60, including 720p60, 900p30, 1440p30 and 1080p120, with audio included and ingest-ceiling warnings that keep 10% headroom. Presets are general encoder targets, not platform guarantees.
 - **Portrait and square presets** for phone-only and square streams: `streamkit presets 1920 30 --portrait` recommends `1080p30-portrait` (4500 kbps) or `1080p60-portrait` (6500 kbps); `streamkit presets 1080 30 --square` recommends `1080p30-square` (4000 kbps) or `1080p60-square` (6000 kbps).
+- **Custom JSON preset profiles**: `streamkit presets --profiles FILE` lists built-in and user-defined encoder targets with their source. Strict validation rejects missing or unknown fields, out-of-range values, bad bitrate ordering and duplicate names (including built-in names) with clear entry/field errors; see the [schema and example](docs/presets.md#user-defined-json-preset-profiles) and [docs/examples/preset-profiles.json](docs/examples/preset-profiles.json).
 - **obs-websocket 5 helpers**: build Identify payloads (op 1), including the SHA-256 + Base64 authentication string, and obs-websocket URLs.
 - **BRB scene collection generator**: creates an OBS Scene Collection JSON with `Live` and `BRB` scenes (text + optional image source).
-- **Stream-drop watchdog**: read heartbeats with `streamkit watchdog` and emit show/hide BRB actions. Use `--silence-timeout SECONDS` to detect stalled heartbeat producers. [Heartbeat reference](docs/watchdog.md#detect-a-silent-producer)
+- **Recordings organizer** (`streamkit recordings organize`): offline, standard-library sorting of local `.mkv`, `.mp4`, `.flv`, `.mov` and `.ts` recordings into a templated folder layout (`{date}`, `{year}`, `{month}`, `{day}`, `{time}`, `{stem}`, `{ext}`). Dry-run is the default; `--apply` moves files without overwriting, reports conflicts and same-folder skips, aborts on planning errors, handles cross-device copies safely and prints JSON with `--json`. See [Recordings organizer](docs/recordings.md).
+- **Stream-drop watchdog**: read text heartbeats with `streamkit watchdog` and emit show/hide BRB actions, or replay JSON Lines logs with `--heartbeats FILE` (use `-` for stdin). Use `--silence-timeout SECONDS` to detect stalled live heartbeat producers, and `--json` for structured events plus a run summary with counts, transitions and downtime durations. [Heartbeat reference](docs/watchdog.md)
 - **Twitch IRC parser** (`streamkit.twitch_irc`): an offline parser for IRCv3 tags, Twitch tag escapes, PING/numeric lines and normalized PRIVMSG fields (channel, user, display name, badges, message, emote IDs). No sockets or OAuth.
 - **OBS Browser Source overlays** (`streamkit overlay` and dashboard **Overlays** page): preview and export self-contained HTML overlays for BRB, offline and low-bitrate messages. No network connection is needed to preview or export them.
 - **Self-hosted relay config generator** (`streamkit relay`): turns a JSON spec into a reviewed MediaMTX YAML config with RTMP and SRT ingest, multiple publisher paths, per-path SRT publish passphrases, RTMP/SRT/RTSP forward destinations, API and Prometheus metrics on loopback, and RTSP, HLS, WebRTC, MoQ, UI and playback disabled. It refuses to overwrite an existing file unless `--force` is given, sets private file permissions where supported, and prints only a redacted endpoint summary.
@@ -186,6 +188,7 @@ streamkit presets 1080 60 --max-kbps 7500
 streamkit presets 720 60
 streamkit presets 1920 30 --portrait
 streamkit presets 1080 30 --square
+streamkit presets --profiles docs/examples/preset-profiles.json
 streamkit brb --text "Be right back" --image C:/overlays/brb.png --out brb.json
 # Generate a standalone OBS Browser Source
 streamkit overlay brb --text "Back in five" --out brb.html
@@ -197,6 +200,10 @@ streamkit manage start --config mediamtx.yml
 streamkit manage status
 streamkit manage stop
 printf '0 ok\n6 fail\n11 fail\n' | streamkit watchdog --drop-after 5
+streamkit watchdog --heartbeats heartbeats.jsonl --json
+# Plan a recordings sort first; add --apply to move files
+streamkit recordings organize D:/Recordings --dest D:/VODs
+streamkit recordings organize D:/Recordings --dest D:/VODs --apply --json
 streamkit encoders --ingest srt
 streamkit encoders moblin
 streamkit relay relay.json --out mediamtx.yml
@@ -248,6 +255,8 @@ Run `streamkit dashboard --host 127.0.0.1 --port 8765` for local use. Use `--reg
 - [Ingest URL reference](docs/ingest-urls.md)
 - [Bitrate preset reference](docs/presets.md)
 - [Watchdog heartbeat reference](docs/watchdog.md)
+- [Recordings organizer](docs/recordings.md)
+- [Dashboard design system guide](docs/DESIGN_SYSTEM.md)
 
 `streamkit parse` prints raw URL parts, including the stream key. Use `streamkit mask` for a URL or `streamkit parse --mask` for JSON. Inspect hostnames and visible suffixes before sharing.
 
@@ -372,7 +381,7 @@ These notes describe current source builds. See [v1.0.0 release notes and workar
 - **Relay.** The CLI can [install and manage MediaMTX](docs/guides/streamkit-connect.md). Downloading a configuration in the dashboard does not start it. The private phone profile restricts publishing to one address and playback to the local PC. The general relay profile accepts RTMP and SRT, with no RTMPS listener. Keep it off the public internet. Remote monitoring requires an explicit loopback tunnel.
 - **Privacy.** Keep setup.json, relay YAML, QR codes, copied URLs, OBS scenes and logs private. The local dashboard can display addresses. Share only reviewed, redacted reports. [Private setup and backup access](docs/guides/irl-pro.md).
 - **OBS.** The dashboard shows confirmed state, but some controls are still not connected. Live scene discovery and local SRT video playback were tested on Windows. First-run setup can switch the OBS program scene manually only after the explicit opt-in; automatic live scene changes, encoder start/stop and remote OBS tests remain open. The reliability library produces scene requests. The BRB collection uses Windows text sources. Check imported scenes before streaming.
-- **Monitoring.** History reads stored sessions. Automatic capture, recordings management, dashboard plugin management, external alert delivery and a reliability CLI remain open. Windows network throughput, SRT jitter and RTMP packet timing/loss are unavailable. Synthetic relay tests are not production benchmarks.
+- **Monitoring.** History reads stored sessions. Automatic capture, dashboard plugin management, external alert delivery and a reliability CLI remain open; the offline recordings organizer (`streamkit recordings organize`) is available. Windows network throughput, SRT jitter and RTMP packet timing/loss are unavailable. Synthetic relay tests are not production benchmarks.
 - **Distribution.** No official Docker image, PyPI package, auto-update or signed binaries yet. Keep the dashboard on loopback. Further browser hardening is tracked in [#28](https://github.com/saftman/streamkit/issues/28).
 
 ## Roadmap

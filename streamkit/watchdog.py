@@ -2,8 +2,161 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+import json
 import math
-from typing import Optional
+from typing import Any, Dict, List, Optional
+
+
+@dataclass(frozen=True)
+class HeartbeatSample:
+    """One parsed heartbeat record with optional metadata."""
+
+    timestamp: float
+    ok: bool
+    line: int
+    label: Optional[str] = None
+    source: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class WatchEvent:
+    """A watchdog action emitted during a run."""
+
+    action: str
+    timestamp: Optional[float] = None
+    line: Optional[int] = None
+    label: Optional[str] = None
+    source: Optional[str] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "action": self.action,
+            "timestamp": self.timestamp,
+            "line": self.line,
+            "label": self.label,
+            "source": self.source,
+        }
+
+
+def parse_jsonl_heartbeat(line: str, lineno: int) -> Optional[HeartbeatSample]:
+    """Parse one JSON Lines heartbeat record; return None for a blank line.
+
+    Errors identify the line and field without echoing the line contents.
+    """
+    stripped = line.strip()
+    if not stripped:
+        return None
+    try:
+        data = json.loads(stripped)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"line {lineno}: invalid JSON ({exc.msg})") from None
+    if not isinstance(data, dict):
+        raise ValueError(f"line {lineno}: expected a JSON object")
+    allowed = {"timestamp", "ok", "label", "source"}
+    unknown = sorted(set(data) - allowed)
+    if unknown:
+        raise ValueError(f"line {lineno}: unknown field {unknown[0]!r}")
+    for field in ("timestamp", "ok"):
+        if field not in data:
+            raise ValueError(f"line {lineno}: missing required field {field!r}")
+    timestamp = data["timestamp"]
+    if (
+        isinstance(timestamp, bool)
+        or not isinstance(timestamp, (int, float))
+        or not math.isfinite(timestamp)
+    ):
+        raise ValueError(f"line {lineno}: field 'timestamp' must be a finite number")
+    ok = data["ok"]
+    if not isinstance(ok, bool):
+        raise ValueError(f"line {lineno}: field 'ok' must be a boolean")
+    label = data.get("label")
+    if label is not None and not isinstance(label, str):
+        raise ValueError(f"line {lineno}: field 'label' must be a string")
+    source = data.get("source")
+    if source is not None and not isinstance(source, str):
+        raise ValueError(f"line {lineno}: field 'source' must be a string")
+    return HeartbeatSample(
+        timestamp=float(timestamp),
+        ok=ok,
+        line=lineno,
+        label=label,
+        source=source,
+    )
+
+
+class WatchRunSummary:
+    """Streaming summary of heartbeat samples and measured downtimes."""
+
+    def __init__(self) -> None:
+        self.total_samples = 0
+        self.up_count = 0
+        self.down_count = 0
+        self.transitions = 0
+        self.first_timestamp: Optional[float] = None
+        self.last_timestamp: Optional[float] = None
+        self._downtimes: List[Dict[str, Any]] = []
+        self._previous_ok: Optional[bool] = None
+        self._down_start: Optional[float] = None
+        self._down_label: Optional[str] = None
+        self._down_source: Optional[str] = None
+
+    def add(self, sample: HeartbeatSample) -> None:
+        timestamp = sample.timestamp
+        if self.last_timestamp is not None and timestamp < self.last_timestamp:
+            raise ValueError("timestamps must not go backwards")
+        if self.first_timestamp is None:
+            self.first_timestamp = timestamp
+        self.last_timestamp = timestamp
+        if self._previous_ok is not None and sample.ok != self._previous_ok:
+            self.transitions += 1
+        self._previous_ok = sample.ok
+        if sample.ok:
+            self.up_count += 1
+            if self._down_start is not None:
+                self._downtimes.append(
+                    {
+                        "start": self._down_start,
+                        "end": timestamp,
+                        "duration_s": timestamp - self._down_start,
+                        "ongoing": False,
+                        "label": self._down_label,
+                        "source": self._down_source,
+                    }
+                )
+                self._down_start = None
+                self._down_label = None
+                self._down_source = None
+        else:
+            self.down_count += 1
+            if self._down_start is None:
+                self._down_start = timestamp
+                self._down_label = sample.label
+                self._down_source = sample.source
+        self.total_samples += 1
+
+    def to_dict(self) -> Dict[str, Any]:
+        downtimes = list(self._downtimes)
+        if self._down_start is not None:
+            downtimes.append(
+                {
+                    "start": self._down_start,
+                    "end": None,
+                    "duration_s": None,
+                    "ongoing": True,
+                    "label": self._down_label,
+                    "source": self._down_source,
+                }
+            )
+        return {
+            "total_samples": self.total_samples,
+            "up_count": self.up_count,
+            "down_count": self.down_count,
+            "transitions": self.transitions,
+            "first_timestamp": self.first_timestamp,
+            "last_timestamp": self.last_timestamp,
+            "downtimes": downtimes,
+        }
 
 
 class StreamWatchdog:
