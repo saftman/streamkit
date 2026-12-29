@@ -338,6 +338,16 @@ class ConnectCliAndApiTests(unittest.TestCase):
             self.assertEqual(status, 400)
             self.assertIn("error", error)
 
+            with mock.patch("streamkit.connect.detect_public_ip") as lookup:
+                for headers, body, expected in (({}, None, 403), ({"X-Streamkit-Action": "connect:probe"}, "{}", 400)):
+                    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                    try:
+                        conn.request("POST", "/api/connect/public-ip", headers=headers, body=body)
+                        self.assertEqual(conn.getresponse().status, expected)
+                    finally:
+                        conn.close()
+                lookup.assert_not_called()
+
             status, health = get("/api/health")
             self.assertEqual(status, 200)
             self.assertEqual(health["service"], "streamkit")

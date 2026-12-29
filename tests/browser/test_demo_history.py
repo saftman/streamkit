@@ -64,6 +64,20 @@ class DemoHistoryTests(unittest.TestCase):
             page.locator("#hamburger").click()
         page.get_by_role("button", name="History", exact=True).click()
 
+    def test_demo_connect_simulates_public_ip_without_requests(self):
+        page = self.new_page(390)
+        requests = []
+        page.on("request", lambda r: requests.append(r.url) if "/api/" in r.url or "ipify" in r.url or "ifconfig.me" in r.url else None)
+        self.load_demo(page)
+        page.locator("#hamburger").click()
+        page.get_by_role("button", name="Connect", exact=True).click()
+        expect(page.locator(".connect-primary")).to_contain_text("192.168.1.20")
+        page.select_option("#connect-scenario", "remote")
+        page.get_by_role("button", name="Simulate IP check").click()
+        expect(page.locator(".connect-primary")).to_contain_text("203.0.113.8")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.assertEqual(requests, [])
+
     def test_synthetic_sessions_render_on_desktop_and_mobile_without_api_requests(self):
         for width in (1440, 390):
             with self.subTest(width=width):

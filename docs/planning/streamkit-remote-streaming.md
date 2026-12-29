@@ -15,7 +15,7 @@ Track implementation and assignments in the [StreamKit Remote Streaming mileston
 | 9. Mobile companion investigation | [#254](https://github.com/saftman/streamkit/issues/254) | open |
 | 10. One-click mobile setup wizard | [#255](https://github.com/saftman/streamkit/issues/255) | open |
 | 11. Remote streaming guide | [#256](https://github.com/saftman/streamkit/issues/256) | open |
-| 12. StreamKit Connect dashboard page | [#257](https://github.com/saftman/streamkit/issues/257) | open |
+| 12. StreamKit Connect dashboard page | [#257](https://github.com/saftman/streamkit/issues/257) | implemented in source |
 | 13. Release QA on clean Windows | [#258](https://github.com/saftman/streamkit/issues/258) | open |
 
 ## Delivery phases
@@ -51,7 +51,7 @@ Product positioning for all phases: **Your PC. Your Stream. Your Rules.** The fr
 - **Dependencies:** none for local PC hosting.
 - **Status:** verified locally with MediaMTX 1.23.0 on Windows. Clean VM testing remains in #258.
 
-## P1 — planned, not implemented yet
+## P1 — remote access
 
 ### 4. Connect: opt-in UPnP / NAT-PMP / PCP port forwarding with explicit approval
 - **Labels:** enhancement, security, backend

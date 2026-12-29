@@ -674,3 +674,29 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
   .overlay-preview iframe.is-portrait { width: min(100%, 138px); }
   body:has(#page-overlays:not([hidden])) .mobile-dock { display: none; }
 }
+
+/* StreamKit Connect */
+#connect-scenario { width: auto; }
+#connect-message:not(:empty) { padding: 0 0 16px; color: var(--text-soft); }
+#connect-result { display: grid; gap: 16px; }
+.connect-primary { border-color: var(--accent-border); }
+.connect-heading, .connect-probe, .connect-endpoint {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+}
+.connect-heading h3 { font-size: 15px; }
+.connect-endpoint { background: var(--bg); padding: 10px 12px; border-radius: var(--radius-md); }
+.connect-endpoint code { flex: 1 1 260px; overflow-wrap: anywhere; color: var(--text); font-family: var(--font-mono); }
+.connect-endpoint strong { min-width: 46px; color: var(--accent); }
+.connect-modes { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) { .connect-modes { grid-template-columns: minmax(0, 1fr); } }
+.connect-modes .card-body { gap: 8px; }
+.connect-modes p, .connect-primary p { color: var(--text-soft); overflow-wrap: anywhere; }
+.connect-probe { border-top: 1px solid var(--border); margin-top: 20px; padding: 16px 0; }
+.connect-probe div { flex: 1 1 340px; }
+.connect-probe h3 { font-size: 14px; margin-bottom: 4px; }
+#page-connect .note-line { font-size: 12px; color: var(--muted); }
+@media (max-width: 600px) {
+  #page-connect .btn, #connect-scenario { min-height: 44px; }
+  .connect-endpoint code { flex-basis: 100%; }
+  .connect-endpoint .btn { width: 100%; }
+}

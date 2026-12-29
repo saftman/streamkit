@@ -303,6 +303,23 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             return
         self._send_json(200, {"sessions": sessions, "summary": summarize_sessions(sessions)})
 
+    def _connect_report(self, *, probe: bool = False) -> None:
+        query = parse_qs(urlsplit(self.path).query)
+        scenario = query.get("scenario", ["auto"])[-1]
+        try:
+            config = self._load_setup()
+            from .connect import build_connect_report
+
+            report = build_connect_report(config, scenario=scenario, probe_public_ip=probe)
+            for tool in report["detected"]["dependencies"].values():
+                tool.pop("path", None)
+            self._send_json(200, report)
+        except SetupStoreError as exc:
+            self._send_json(500, {"error": "Could not read the saved setup."})
+        except ValueError as exc:
+            self._send_json(400, {"error": str(exc)})
+        return
+
     def do_GET(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
         if path == "/api/overlay/connection":
@@ -331,20 +348,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             self._send_json(200, payload)
             return
         if path == "/api/connect":
-            query = parse_qs(urlsplit(self.path).query)
-            scenario = query.get("scenario", ["auto"])[-1]
-            try:
-                config = self._load_setup()
-                from .connect import build_connect_report
-
-                report = build_connect_report(config, scenario=scenario)
-                for tool in report["detected"]["dependencies"].values():
-                    tool.pop("path", None)
-                self._send_json(200, report)
-            except SetupStoreError as exc:
-                self._send_json(500, {"error": str(exc)})
-            except ValueError as exc:
-                self._send_json(400, {"error": str(exc)})
+            self._connect_report()
             return
         if path == "/api/servers":
             try:
@@ -435,6 +439,14 @@ class DashboardHandler(SimpleHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802 (stdlib naming)
         path = urlsplit(self.path).path
         if path.startswith("/api/") and not self._require_auth():
+            return
+        if path == "/api/connect/public-ip":
+            if not self._require_action_header("connect:probe"):
+                return
+            if self.headers.get("Content-Length", "0") != "0":
+                self._send_json(400, {"error": "The public IP check takes no request body."})
+                return
+            self._connect_report(probe=True)
             return
         if path == "/api/overlay":
             if not self._require_action_header("overlay:render"):

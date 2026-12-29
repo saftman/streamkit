@@ -4,6 +4,14 @@ These commands require a source build newer than v1.0.0.
 
 StreamKit Connect suggests how a phone or encoder can reach your streaming PC: local PC, local network, direct internet connection, WireGuard VPN or an optional self-hosted relay. It checks real local addresses, ports and installed tools. Local checks cannot prove internet reachability. StreamKit never changes router, firewall or VPN settings.
 
+## Use the dashboard
+
+Save your setup and open **System → Connect**. Select **This PC**, **Same Wi-Fi** or **Mobile data**. The first card shows the suggested path and any remaining setup. A local address alone cannot confirm that a phone can reach the relay. The other four cards explain the alternatives.
+
+The on-screen URLs hide the key. **Copy SRT URL** and **Copy RTMP URL** put the full secret on your clipboard for the encoder. Keep it out of screenshots, logs and support tickets. If no suitable address is known, the page explains what to check.
+
+**Check public IP** sends a separate request to the server, which contacts api.ipify.org and falls back to ifconfig.me. Only use it if you want to share the server’s public IP with these services. Selecting another scenario or pressing **Recheck** returns to local checks. The [interactive demo](https://saftman.github.io/streamkit/demo/#connect) uses synthetic addresses and performs no lookup.
+
 ## Check the available modes
 
 ```bash

@@ -24,8 +24,8 @@ Automatic MediaMTX installation, fixing port conflicts, network detection and wo
 
 Remote streaming, VPN integration, QR-code pairing, firewall setup and connection tests.
 
-- **Available today on `main`:** LAN and VPS guides, remote dashboard token and TLS options, read-only relay monitoring through a local SSH tunnel, remote streaming backlog in `docs/planning/streamkit-remote-streaming.md`.
-- **Still open:** optional UPnP/NAT-PMP/PCP helper with explicit approval, dynamic DNS, real remote connectivity test from another network, WireGuard per-device pairing with QR codes and revocation, StreamKit Connect dashboard page, mobile companion evaluation.
+- **Available today on `main`:** [StreamKit Connect dashboard](docs/guides/streamkit-connect.md), LAN and VPS guides, remote dashboard token and TLS options, read-only relay monitoring through a local SSH tunnel, remote streaming backlog in `docs/planning/streamkit-remote-streaming.md`.
+- **Still open:** optional UPnP/NAT-PMP/PCP helper with explicit approval, dynamic DNS, real remote connectivity test from another network, WireGuard per-device pairing with QR codes and revocation, mobile companion evaluation.
 
 ### StreamKit 1.3 - Reliability
 

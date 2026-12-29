@@ -300,12 +300,29 @@
 <body><main class="overlay"><p class="kicker">StreamKit · Synthetic demo overlay</p><h1>${escapeHtml(title)}</h1></main></body></html>`;
   }
 
+  function demoConnect(scenario, probe) {
+    const encoder = (advertise_host) => endpointsFromConfig({ ...setupPayload.config, advertise_host }).primary;
+    const address = "203.0.113.8";
+    const modes = [
+      { mode: "local", label: "Local PC", status: "available", reason: "Use this address only on the streaming PC.", encoder: encoder("127.0.0.1") },
+      { mode: "lan", label: "Local network / Wi-Fi", status: "available", reason: "Connect your phone and PC to the same network. Guest Wi-Fi may isolate devices.", encoder: encoder("192.168.1.20") },
+      { mode: "direct", label: "Direct internet connection", status: "needs_setup", reason: "Check router forwarding and test from a different network.", encoder: probe ? encoder(address) : null },
+      { mode: "vpn", label: "Secure VPN connection", status: "needs_setup", reason: "Connect both devices to a reachable VPN endpoint." },
+      { mode: "relay", label: "Self-hosted relay", status: "needs_setup", reason: "Use a reachable relay when direct connections are blocked." },
+    ];
+    const recommended = scenario === "remote" ? (probe ? "direct" : "relay") : scenario === "local" ? "local" : "lan";
+    const public_ip = probe ? { status: "ok", address } : { status: "not_checked" };
+    return jsonResponse({ synthetic_demo: true, configured: true, modes, recommended, detected: { public_ip } });
+  }
+
   async function route(requestUrl, init) {
     const url = new URL(String(requestUrl), window.location.href);
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = String((init && init.method) || "GET").toUpperCase();
     const body = readBody(init);
 
+    if (method === "GET" && path === "/api/connect") return demoConnect(url.searchParams.get("scenario"), false);
+    if (method === "POST" && path === "/api/connect/public-ip") return demoConnect(url.searchParams.get("scenario"), true);
     if (method === "GET" && path === "/api/state") return jsonResponse(snapshot());
     if (method === "GET" && path === "/api/events") return sseResponse(init && init.signal);
     if (method === "GET" && path === "/api/health") return jsonResponse(snapshot().health);

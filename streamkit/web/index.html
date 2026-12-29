@@ -93,6 +93,7 @@
       <div class="nav-group">
         <span class="nav-label">System</span>
         <button class="nav-link" type="button" data-page="deploy"><svg class="icon"><use href="#i-deploy"/></svg><span>Deployment</span></button>
+        <button class="nav-link" type="button" data-page="connect"><svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg><span>Connect</span></button>
         <button class="nav-link" type="button" data-page="diagnostics"><svg class="icon"><use href="#i-diagnostics"/></svg><span>Diagnostics</span></button>
         <button class="nav-link" type="button" data-page="settings"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
         <button class="nav-link nav-link-setup" type="button" data-page="setup"><svg class="icon"><use href="#i-setup"/></svg><span>First-run setup</span><span class="nav-dot" id="nav-setup-dot"></span></button>
@@ -358,6 +359,28 @@
       <section class="page" id="page-deploy" hidden>
         <div class="page-head"><div><span class="kicker">System</span><h2>Deployment</h2><p class="page-sub">Hybrid topology and registered components. No StreamKit cloud account is required.</p></div><div class="page-actions"><button class="btn btn-secondary" type="button" data-page="setup">Deployment setup</button></div></div>
         <div id="deploy-content"></div>
+      </section>
+
+      <section class="page" id="page-connect" hidden>
+        <div class="page-head">
+          <div><span class="kicker">System</span><h2>StreamKit Connect</h2><p class="page-sub">Choose where you stream from to get the right encoder address.</p></div>
+          <div class="row">
+            <label for="connect-scenario">Stream from</label>
+            <select id="connect-scenario">
+              <option value="auto">Auto detect</option>
+              <option value="local">This PC</option>
+              <option value="lan">Same Wi-Fi</option>
+              <option value="remote">Mobile data</option>
+            </select>
+            <button type="button" class="btn btn-secondary" id="connect-refresh"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Recheck</button>
+          </div>
+        </div>
+        <p id="connect-message" role="status"></p>
+        <div id="connect-result"></div>
+        <div class="connect-probe">
+          <div><h3>Public IP check</h3><p class="note-line" id="connect-privacy">Contacts api.ipify.org, then ifconfig.me if needed. These services see the server’s public IP. No stream key is sent.</p></div>
+          <button type="button" class="btn btn-secondary" id="connect-probe" aria-describedby="connect-privacy">Check public IP</button>
+        </div>
       </section>
 
       <section class="page" id="page-diagnostics" hidden>

@@ -97,6 +97,7 @@
     overlays: { title: "Overlays", kicker: "Library" },
     plugins: { title: "Plugins", kicker: "Library" },
     deploy: { title: "Deployment", kicker: "System" },
+    connect: { title: "Connect", kicker: "System" },
     diagnostics: { title: "Diagnostics", kicker: "System" },
     settings: { title: "Settings", kicker: "System" },
     setup: { title: "First-run setup", kicker: "Get started" },
@@ -1632,6 +1633,96 @@
       </article>`;
   }
 
+  /* ---------- StreamKit Connect ---------- */
+  let connectRevision = 0;
+  let connectEncoder;
+
+  function connectCard(mode, primary) {
+    const tone = { available: "success", needs_setup: "warning", unavailable: "danger" }[mode.status];
+    const urls = primary && mode.encoder ? ["srt", "rtmp"].map((kind) => `
+      <div class="connect-endpoint">
+        <strong>${kind.toUpperCase()}</strong><code>${esc(mode.encoder[kind + "_url"])}</code>
+        <button type="button" class="btn btn-secondary" data-connect-copy="${kind}" aria-describedby="connect-key-note">Copy ${kind.toUpperCase()} URL</button>
+      </div>`).join("") : "";
+    return `<article class="card${primary ? " connect-primary" : ""}"><div class="card-body">
+      ${primary ? '<span class="kicker">Connection for this setup</span>' : ""}
+      <div class="connect-heading"><h3>${esc(mode.label)}</h3>${badge(labelize(mode.status), tone)}</div>
+      <p>${esc(mode.reason)}</p>
+      ${urls ? '<p class="note-line" id="connect-key-note">The key is hidden here. Copying includes the full stream key. Only paste it into your encoder.</p>' : ""}
+      ${urls}
+    </div></article>`;
+  }
+
+  async function loadConnect(probe = false) {
+    const revision = ++connectRevision;
+    const root = $("#connect-result");
+    const scenario = $("#connect-scenario").value;
+    const message = $("#connect-message");
+    connectEncoder = null;
+    root.replaceChildren();
+    message.textContent = probe ? "Checking public IP…" : "Checking local connections…";
+    $("#connect-probe").disabled = true;
+    try {
+      const route = probe ? "/api/connect/public-ip" : "/api/connect";
+      const options = probe ? { method: "POST", action: "connect:probe" } : {};
+      const data = await apiAction(route + "?scenario=" + encodeURIComponent(scenario), options);
+      if (revision !== connectRevision || app.page !== "connect") return;
+      const ip = data.detected.public_ip;
+      message.textContent = ip.status === "ok"
+        ? `Public IP ${ip.address}. This does not confirm that incoming connections work.`
+        : ip.status === "unavailable" ? "Public IP lookup failed. You can still use the local checks."
+        : "Local checks only. Internet reachability is unverified.";
+      if (data.synthetic_demo) {
+        $("#connect-privacy").textContent = "This demo uses sample addresses. No network lookup is performed.";
+        $("#connect-probe").textContent = "Simulate IP check";
+      }
+      if (!data.configured) {
+        root.innerHTML = `<div class="row"><p>Save your ingest settings to get encoder addresses.</p>
+          <button class="btn btn-primary" type="button" data-page="setup">Open setup</button></div>`;
+        return;
+      }
+      // A PC-only fallback is unusable on a phone. Show the Wi-Fi limitation instead.
+      const selected = scenario === "lan" ? "lan" : data.recommended;
+      const best = data.modes.find((mode) => mode.mode === selected);
+      const others = data.modes.filter((mode) => mode !== best);
+      connectEncoder = best.encoder;
+      root.innerHTML = `${connectCard(best, true)}
+        <div class="connect-modes">${others.map((mode) => connectCard(mode, false)).join("")}</div>`;
+    } catch (err) {
+      if (revision === connectRevision) message.textContent = err.message || "Connection check failed. Try Recheck.";
+    } finally {
+      if (revision === connectRevision) $("#connect-probe").disabled = false;
+    }
+  }
+
+  async function copyConnectUrl(event) {
+    const button = event.target.closest("[data-connect-copy]");
+    if (!button || !connectEncoder || button.disabled) return;
+    const encoder = connectEncoder;
+    const kind = button.dataset.connectCopy;
+    button.disabled = true;
+    try {
+      const data = await apiAction("/api/setup/reveal", { method: "POST", action: "setup:write", body: { field: "ingest" } });
+      if (app.page !== "connect" || encoder !== connectEncoder) return;
+      const primary = data.endpoints.primary;
+      const source = new URL(primary[kind + "_url"]);
+      const destination = new URL(encoder[kind + "_url"]);
+      if (source.port !== destination.port || primary.srt_latency_ms !== encoder.srt_latency_ms) {
+        throw new Error("Setup changed. Recheck before copying.");
+      }
+      source.hostname = destination.hostname;
+      if (source.hostname !== destination.hostname || !await copyText(source.href)) {
+        throw new Error("Copy failed. Check clipboard permissions and try again.");
+      }
+      flashButton(button, "Copied!");
+      setText("connect-message", "Copied the full " + kind.toUpperCase() + " URL with your stream key.");
+    } catch (err) {
+      if (err.status !== 401) toast(err.message || "Could not copy the encoder URL.", "danger", 4200);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   /* ---------- Diagnostics ---------- */
   function renderDiagnosticsContent() {
     const state = app.state;
@@ -1823,6 +1914,7 @@ function renderSettingsContent() {
     closeMobileSheet();
     if (page === "setup" && !setupState.loaded) loadSetup();
     if (page === "overlays") queueOverlayPreview();
+    if (page === "connect") loadConnect();
     renderActivePage();
     syncCommandButtons();
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -2775,6 +2867,10 @@ function renderSettingsContent() {
     updateConnectionOverlay();
     $("#overlay-form").addEventListener("input", queueOverlayPreview);
     $("#overlay-form").addEventListener("submit", downloadOverlay);
+    $("#connect-scenario").addEventListener("change", () => loadConnect());
+    $("#connect-refresh").addEventListener("click", () => loadConnect());
+    $("#connect-probe").addEventListener("click", () => loadConnect(true));
+    $("#connect-result").addEventListener("click", copyConnectUrl);
     $("#setup-back").addEventListener("click", () => { if (setupState.step > 0) goToSetupStep(setupState.step - 1); });
     $("#setup-next").addEventListener("click", setupNext);
     $("#setup-tabs").addEventListener("keydown", handleSetupTabKeydown);

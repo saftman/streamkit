@@ -55,6 +55,42 @@ class DashboardSmokeTests(unittest.TestCase):
         self.thread.join(timeout=5)
         self.server.server_close()
 
+    def test_connect_keeps_keys_masked_and_probes_only_on_click(self):
+        from unittest.mock import patch
+        from streamkit.setup import SetupConfig, SetupStore
+
+        base = f"http://127.0.0.1:{self.port}"
+        with sync_playwright() as playwright, patch("streamkit.connect.detect_public_ip") as lookup:
+            lookup.return_value = {"status": "ok", "address": "203.0.113.8", "version": 4}
+            browser = playwright.chromium.launch(executable_path=os.environ.get("STREAMKIT_CHROMIUM_PATH"))
+            try:
+                page = browser.new_page(viewport={"width": 360, "height": 780})
+                page.add_init_script("""Object.defineProperty(navigator, "clipboard",
+                  { value: { writeText: async value => { window.copied = value; } } });""")
+                page.goto(base + "/#connect", wait_until="domcontentloaded")
+                expect(page.locator("#connect-result")).to_contain_text("Save your ingest")
+                SetupStore(Path(self._tmp.name) / "setup.json").save(SetupConfig(stream_key="test-key-123456"))
+                page.select_option("#connect-scenario", "local")
+                expect(page.locator("#connect-result article")).to_have_count(5)
+                page.locator('[data-connect-copy="rtmp"]').click()
+                page.wait_for_function("window.copied === 'rtmp://127.0.0.1:1935/test-key-123456'")
+                expect(page.locator("#connect-result")).not_to_contain_text("test-key-123456")
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                page.select_option("#connect-scenario", "remote")
+                expect(page.locator(".connect-primary")).to_contain_text("Self-hosted relay")
+                expect(page.locator(".connect-endpoint")).to_have_count(0)
+                lookup.assert_not_called()
+                page.locator("#connect-probe").click()
+                expect(page.locator(".connect-primary")).to_contain_text("203.0.113.8")
+                page.locator('[data-connect-copy="srt"]').click()
+                page.wait_for_function("window.copied === 'srt://203.0.113.8:8890?streamid=publish:test-key-123456&latency=120'")
+                expect(page.locator("#connect-result")).not_to_contain_text("test-key-123456")
+                page.locator("#connect-refresh").click()
+                expect(page.locator("#connect-message")).to_contain_text("Local checks only")
+                lookup.assert_called_once()
+            finally:
+                browser.close()
+
     def test_connection_overlay_layout_and_private_preview(self) -> None:
         base = f"http://127.0.0.1:{self.port}"
         with sync_playwright() as playwright:

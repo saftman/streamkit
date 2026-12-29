@@ -6,6 +6,8 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ### Added
 
+- The Connect dashboard shows five connection modes and lets you copy an encoder URL without displaying the stream key. Checking your public IP requires a separate click.
+
 - The browser demo includes session history. Packaging tests exercise installed distributions, and the relay integration matrix now covers FFmpeg over RTMP and SRT.
 - The watchdog detects stalled heartbeats.
 
