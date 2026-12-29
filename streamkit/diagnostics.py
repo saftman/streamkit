@@ -11,7 +11,7 @@ from . import __version__
 
 _CORE_MODULES = ("streamkit.ingest", "streamkit.obs_probe", "streamkit.watchdog", "streamkit.server")
 _DASHBOARD_ASSETS = (
-    "index.html", "app.js", "styles.css", "favicon.svg", "favicon.ico", "streamkit-logo.svg",
+    "index.html", "app.js", "qrcodegen.js", "styles.css", "favicon.svg", "favicon.ico", "streamkit-logo.svg",
     "connection-overlay.html", "connection-overlay.js",
 )
 

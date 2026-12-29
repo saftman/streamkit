@@ -34,6 +34,7 @@ from .setup import (
     SetupStoreError,
     apply_setup_update,
     build_diagnostic_report,
+    generate_stream_key,
     ingest_endpoints,
     public_setup_payload,
     render_relay_yaml,
@@ -582,7 +583,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 if not isinstance(payload, dict):
                     raise ValueError("JSON body must be an object")
                 existing = self._load_setup()
-                base = existing or SetupConfig()
+                base = existing or SetupConfig(stream_key=generate_stream_key())
                 updated = apply_setup_update(base, payload)
                 self.setup_store.save(updated)
                 self.state_service.external_update("setup.saved", "Setup settings saved.")
@@ -656,14 +657,23 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 else:
                     self._send_json(200, {"obs_password": config.obs_password})
                 return
-            if action == "relay":
+            if action in ("relay", "phone-relay"):
                 config = self._load_setup()
                 if config is None:
                     self._send_json(404, {"error": "no saved setup"})
                     return
+                phone_ip = None
+                if action == "phone-relay":
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if not 0 < length <= 512 or config.deployment != "local":
+                        raise ValueError("Use a local relay and supply one phone address.")
+                    body = self._read_json_body()
+                    if not isinstance(body, dict) or set(body) != {"phone_ip"} or not isinstance(body["phone_ip"], str):
+                        raise ValueError("Provide the phone's Wi-Fi or VPN address.")
+                    phone_ip = body["phone_ip"]
                 self._send_json(
                     200,
-                    {"filename": "mediamtx.yml", "yaml": render_relay_yaml(config)},
+                    {"filename": "mediamtx.yml", "yaml": render_relay_yaml(config, phone_ip=phone_ip)},
                 )
                 return
             self._send_json(404, {"error": "unknown setup endpoint"})

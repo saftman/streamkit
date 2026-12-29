@@ -1,20 +1,25 @@
 # Architecture
 
-StreamKit is a local-first toolkit for IRL streaming with OBS Studio and a MediaMTX relay. The runtime is a single Python package with no third-party runtime dependencies, a CLI, a local HTTP server with a browser dashboard, and optional local integrations with OBS WebSocket 5 and MediaMTX. There is no StreamKit account, cloud backend or telemetry.
+StreamKit is a local-first toolkit for IRL streaming with OBS Studio and a MediaMTX relay. The runtime is a single Python package with no third-party Python runtime dependencies, a CLI, a local HTTP server with a browser dashboard, and optional local integrations with OBS WebSocket 5 and MediaMTX. There is no StreamKit account, cloud backend or telemetry.
 
 You can open the editable diagram in [`assets/architecture.svg`](assets/architecture.svg) or the PNG in [`assets/architecture.png`](assets/architecture.png).
 
 ```mermaid
 flowchart LR
-    Encoder[Phone, backpack encoder or OBS] -->|RTMP, SRT or SRTLA via gateway| Relay[MediaMTX relay]
-    Relay --> Target[Twitch, YouTube or custom target]
+    Encoder[IRL Pro] -->|SRT over Wi-Fi or VPN| Relay[MediaMTX on OBS PC]
+    Encoder -. optional SRTLA .-> Gateway[Separate bonding receiver]
+    Gateway -. private SRT read .-> OBS[OBS Studio]
+    Relay -->|SRT loopback read| OBS
+    OBS -->|Program output| Target[Chosen platform]
     Relay -. loopback API and metrics .-> Server[StreamKit local server]
-    OBS[OBS Studio with obs-websocket 5] -. probe .-> Server
+    OBS -. scene discovery .-> Server
     Browser[Dashboard browser] <-->|state snapshot, SSE events, commands| Server
     CLI[streamkit CLI] --> Core[streamkit library modules]
     Server --> Core
     Core <--> Storage[(setup.json, dashboard-state.json, alerts, registry, analytics)]
 ```
+
+See the [IRL Pro guide](guides/irl-pro.md) for private phone inputs, local playback and SRTLA backup boundaries.
 
 ## Runtime layers
 

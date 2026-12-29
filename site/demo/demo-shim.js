@@ -312,7 +312,7 @@
     ];
     const recommended = scenario === "remote" ? (probe ? "direct" : "relay") : scenario === "local" ? "local" : "lan";
     const public_ip = probe ? { status: "ok", address } : { status: "not_checked" };
-    return jsonResponse({ synthetic_demo: true, configured: true, modes, recommended, detected: { public_ip } });
+    return jsonResponse({ synthetic_demo: true, configured: true, phone_hosts: ["192.168.1.20"], modes, recommended, detected: { public_ip } });
   }
 
   async function route(requestUrl, init) {

@@ -700,3 +700,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
   .connect-endpoint code { flex-basis: 100%; }
   .connect-endpoint .btn { width: 100%; }
 }
+
+#phone-qr { width: min(100%, 300px); height: auto; align-self: center; image-rendering: pixelated; }
+#phone-relay .field { display: grid; gap: 6px; min-width: 0; flex-basis: 210px; }
+#phone-relay button { white-space: normal; height: auto; min-height: 36px; }

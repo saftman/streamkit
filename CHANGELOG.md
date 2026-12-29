@@ -6,6 +6,8 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 
 ### Added
 
+- IRL Pro setup for local OBS with a restricted relay profile, offline SRT QR and separate local playback URL. Shareable diagnostics and setup exports redact hosts, paths and scene names.
+
 - The Connect dashboard shows five connection modes and lets you copy an encoder URL without displaying the stream key. Checking your public IP requires a separate click.
 
 - The browser demo includes session history. Packaging tests exercise installed distributions, and the relay integration matrix now covers FFmpeg over RTMP and SRT.

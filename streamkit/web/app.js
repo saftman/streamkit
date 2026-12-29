@@ -1637,6 +1637,116 @@
   let connectRevision = 0;
   let connectEncoder;
 
+  let phoneQrTimer;
+  let phoneRevision = 0;
+
+  function hidePhoneQr() {
+    phoneRevision++;
+    clearTimeout(phoneQrTimer);
+    const canvas = $("#phone-qr");
+    if (canvas) {
+      canvas.width = 0;
+      canvas.hidden = true;
+      $("#phone-show").textContent = "Show private QR";
+    }
+  }
+
+  function showPhoneQr(url) {
+    const qr = qrcodegen.QrCode.encodeText(url, qrcodegen.QrCode.Ecc.MEDIUM);
+    const canvas = $("#phone-qr");
+    const scale = 6;
+    canvas.width = canvas.height = (qr.size + 8) * scale;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "black";
+    for (let y = 0; y < qr.size; y++) {
+      for (let x = 0; x < qr.size; x++) {
+        if (qr.getModule(x, y)) context.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
+      }
+    }
+    canvas.hidden = false;
+    $("#phone-show").textContent = "Hide QR now";
+    phoneQrTimer = window.setTimeout(hidePhoneQr, 45000);
+  }
+
+  function phoneSetup(data, lan) {
+    const root = $("#connect-result");
+    const hosts = data.phone_hosts || [];
+    if (!hosts.length || !lan.encoder) {
+      root.innerHTML = '<p>Choose a local relay on your OBS computer and connect to Wi-Fi or a private VPN. Keep the default relay listener, then recheck.</p><div><button class="btn btn-primary" type="button" data-page="setup">Open setup</button></div>';
+      return;
+    }
+    const enc = lan.encoder;
+    root.innerHTML = `
+      <article class="card connect-primary"><div class="card-body">
+        <h3>1. Prepare your OBS computer</h3>
+        <p>Use the same trusted Wi-Fi or connect both devices to a private VPN. No public IP check or port forwarding is required.</p>
+        <label class="setup-field">PC address reachable from the phone
+          <select id="phone-host">${hosts.map((host) => `<option value="${esc(host)}"${host === enc.host ? " selected" : ""}>${esc(host)}</option>`).join("")}</select>
+        </label>
+        ${data.synthetic_demo ? '<p class="note-line">Demo only. On your PC you can restrict the relay to one phone address.</p>' : `
+        <form id="phone-relay" class="form-row">
+          <label class="field">Phone Wi-Fi or VPN IP<input id="phone-ip" type="text" autocomplete="off" placeholder="Phone address" required maxlength="45"></label>
+          <button type="submit" class="btn btn-secondary">Download private relay config</button>
+        </form>
+        <p class="note-line">Start MediaMTX with the downloaded mediamtx.yml. Only this phone IP can publish, only this PC can read. RTMP is off. Keep the file private and regenerate it if the phone IP changes.</p>`}
+      </div></article>
+      <article class="card"><div class="card-body">
+        <h3>2. Send from IRL Pro</h3>
+        <p>Create an SRT connection in caller mode on UDP ${esc(enc.srt_port)}. Use the full URL or enter the PC address, port and stream ID separately. Leave SRTLA bonding off.</p>
+        <p class="note-line">These actions include your stream key. Scan privately with an offline reader and paste the text in IRL Pro. The QR hides after 45 seconds. The key stays valid.</p>
+        <div class="row"><button id="phone-show" class="btn btn-primary" type="button" data-phone-action="qr">Show private QR</button>
+          <button class="btn btn-secondary" type="button" data-phone-action="srt">Copy SRT URL</button>
+          <button class="btn btn-secondary" type="button" data-phone-action="id">Copy stream ID</button></div>
+        <canvas id="phone-qr" hidden role="img" aria-label="Private SRT publish URL with stream key"></canvas>
+      </div></article>
+      <article class="card"><div class="card-body">
+        <h3>3. Add a Media Source in OBS</h3>
+        <p>Start the phone stream. In OBS, add a Media Source, clear Local File and paste the local read URL into Input. Keep it private. Check picture and audio in the preview.</p>
+        <div class="row"><button class="btn btn-secondary" type="button" data-phone-action="obs">Copy OBS input</button></div>
+        <p>Choose your destination in OBS → Settings → Stream. Only OBS needs your platform credentials. Start Streaming when ready.</p>
+      </div></article>`;
+    $("#phone-host").addEventListener("change", hidePhoneQr);
+    const form = $("#phone-relay");
+    if (form) form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        const file = await setupRequest("/api/setup/phone-relay", { method: "POST", body: { phone_ip: $("#phone-ip").value } });
+        if (form.isConnected && app.page === "connect") {
+          downloadSetupText(file.filename, file.yaml, "text/yaml");
+          setText("connect-message", "Private config downloaded. Start MediaMTX with this file.");
+        }
+      } catch (error) { setText("connect-message", error.message); }
+    });
+    root.querySelectorAll("[data-phone-action]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const action = button.dataset.phoneAction;
+        const closing = action === "qr" && !$("#phone-qr").hidden;
+        hidePhoneQr();
+        if (closing) return;
+        const revision = phoneRevision;
+        button.disabled = true;
+        try {
+          const result = await apiAction("/api/setup/reveal", { method: "POST", action: "setup:write", body: { field: "ingest" } });
+          if (revision !== phoneRevision || !button.isConnected || document.hidden) return;
+          const primary = result.endpoints.primary;
+          if (primary.srt_port !== enc.srt_port || primary.srt_latency_ms !== enc.srt_latency_ms) {
+            throw new Error("Setup changed. Recheck before continuing.");
+          }
+          const key = primary.obs_stream_key;
+          const publish = "srt://" + formatHostPort($("#phone-host").value, enc.srt_port)
+            + "?streamid=publish:" + key + "&latency=" + enc.srt_latency_ms;
+          if (action === "qr") { showPhoneQr(publish); return; }
+          const read = "srt://127.0.0.1:" + enc.srt_port + "?streamid=read:" + key;
+          const value = action === "obs" ? read : action === "id" ? "publish:" + key : publish;
+          flashButton(button, await copyText(value) ? "Copied!" : "Copy failed");
+        } catch (error) { toast(error.message, "danger", 4000); }
+        finally { button.disabled = false; }
+      });
+    });
+  }
+
   function connectCard(mode, primary) {
     const tone = { available: "success", needs_setup: "warning", unavailable: "danger" }[mode.status];
     const urls = primary && mode.encoder ? ["srt", "rtmp"].map((kind) => `
@@ -1654,9 +1764,11 @@
   }
 
   async function loadConnect(probe = false) {
+    hidePhoneQr();
     const revision = ++connectRevision;
     const root = $("#connect-result");
     const scenario = $("#connect-scenario").value;
+    $(".connect-probe").hidden = scenario === "phone";
     const message = $("#connect-message");
     connectEncoder = null;
     root.replaceChildren();
@@ -1665,7 +1777,7 @@
     try {
       const route = probe ? "/api/connect/public-ip" : "/api/connect";
       const options = probe ? { method: "POST", action: "connect:probe" } : {};
-      const data = await apiAction(route + "?scenario=" + encodeURIComponent(scenario), options);
+      const data = await apiAction(route + "?scenario=" + encodeURIComponent(scenario === "phone" ? "lan" : scenario), options);
       if (revision !== connectRevision || app.page !== "connect") return;
       const ip = data.detected.public_ip;
       message.textContent = ip.status === "ok"
@@ -1679,6 +1791,10 @@
       if (!data.configured) {
         root.innerHTML = `<div class="row"><p>Save your ingest settings to get encoder addresses.</p>
           <button class="btn btn-primary" type="button" data-page="setup">Open setup</button></div>`;
+        return;
+      }
+      if (scenario === "phone") {
+        phoneSetup(data, data.modes.find((mode) => mode.mode === "lan"));
         return;
       }
       // A PC-only fallback is unusable on a phone. Show the Wi-Fi limitation instead.
@@ -1896,6 +2012,7 @@ function renderSettingsContent() {
 
   function showPage(name, options = {}) {
     const page = PAGES[name] ? name : "overview";
+    if (app.page === "connect") hidePhoneQr();
     app.page = page;
     $$(".page").forEach((section) => { section.hidden = section.id !== `page-${page}`; });
     $$(".nav-link").forEach((btn) => {
@@ -2867,6 +2984,8 @@ function renderSettingsContent() {
     updateConnectionOverlay();
     $("#overlay-form").addEventListener("input", queueOverlayPreview);
     $("#overlay-form").addEventListener("submit", downloadOverlay);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) hidePhoneQr(); });
+    window.addEventListener("pagehide", hidePhoneQr);
     $("#connect-scenario").addEventListener("change", () => loadConnect());
     $("#connect-refresh").addEventListener("click", () => loadConnect());
     $("#connect-probe").addEventListener("click", () => loadConnect(true));

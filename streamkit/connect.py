@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
 from .netcheck import detect_local_addresses, detect_public_ip, is_loopback_host, port_is_free
 from .setup import SetupConfig, ingest_endpoints
+from .relay_config import private_phone_ip
 
 CONNECT_MODES: Sequence[str] = ("local", "lan", "direct", "vpn", "relay")
 SCENARIOS: Sequence[str] = ("auto", "local", "lan", "remote")
@@ -47,28 +48,14 @@ MODE_INFO: Dict[str, Dict[str, str]] = {
 }
 
 
-def _private_address(addresses: Mapping[str, Sequence[str]]) -> Optional[str]:
-    for value in addresses.get("ipv4", []):
+def _phone_addresses(addresses: Mapping[str, Sequence[str]]) -> List[str]:
+    hosts = []
+    for value in (*addresses.get("ipv4", ()), *addresses.get("ipv6", ())):
         try:
-            if ipaddress.ip_address(value).is_private:
-                return value
+            hosts.append(private_phone_ip(value))
         except ValueError:
             continue
-    for value in addresses.get("ipv6", []):
-        try:
-            address = ipaddress.ip_address(value)
-        except ValueError:
-            continue
-        # Global IPv6 addresses are usable both on LAN and directly.
-        if address.is_private or address.is_global:
-            return value
-    ipv4 = list(addresses.get("ipv4", []))
-    ipv6 = list(addresses.get("ipv6", []))
-    if ipv4:
-        return ipv4[0]
-    if ipv6:
-        return ipv6[0]
-    return None
+    return hosts
 
 
 def classify_nat(
@@ -287,7 +274,8 @@ def build_connect_report(
     else:
         deps = {tool: check_dependency(tool) for tool in ("mediamtx", "ffmpeg", "wg")}
 
-    lan_host = _private_address(addresses)
+    phone_hosts = _phone_addresses(addresses)
+    lan_host = effective.advertise_host if effective.advertise_host in phone_hosts else next(iter(phone_hosts), None)
     modes: Dict[str, Dict[str, Any]] = {}
 
     # Local PC.
@@ -445,6 +433,7 @@ def build_connect_report(
         "generated_at": time.time() if now is None else float(now),
         "scenario": scenario,
         "configured": configured,
+        "phone_hosts": phone_hosts if configured and effective.deployment == "local" and effective.listen_host == "0.0.0.0" else [],
         "detected": {
             "local_addresses": {
                 "ipv4": list(addresses.get("ipv4", [])),

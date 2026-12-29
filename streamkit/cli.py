@@ -196,6 +196,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_m_configure = manage_sub.add_parser("configure", help="write the MediaMTX relay config from saved setup")
     p_m_configure.add_argument("--config", default=None, help="path to the setup config JSON file")
     p_m_configure.add_argument("--out", required=True, help="path for the generated MediaMTX YAML")
+    p_m_configure.add_argument("--phone-ip", help="restrict SRT publishing to one private phone IP and reading to local OBS")
     p_m_configure.add_argument("--force", action="store_true", help="overwrite --out if it exists")
     p_m_start = manage_sub.add_parser("start", help="start MediaMTX in the background")
     p_m_start.add_argument("--binary", default=None, help="path to the mediamtx binary (default: managed install folder)")
@@ -267,7 +268,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_relay.add_argument("--force", action="store_true", help="overwrite --out if it already exists")
 
     p_encoders = sub.add_parser("encoders", help="show documented IRL encoder compatibility profiles")
-    p_encoders.add_argument("key", nargs="?", default=None, help="encoder profile key (for example obs, moblin, larix, belabox)")
+    p_encoders.add_argument("key", nargs="?", default=None, help="encoder profile key (for example obs, moblin, larix, irlpro, belabox)")
     p_encoders.add_argument(
         "--ingest",
         default=None,
@@ -385,7 +386,12 @@ def _run_manage_command(args: argparse.Namespace) -> int:
     if command == "configure":
         store = _setup_store(args.config)
         config = _load_setup_or_fail(store)
-        target = configure_mediamtx(config, args.out, force=args.force)
+        if args.phone_ip is not None:
+            if config.deployment != "local":
+                raise ValueError("Phone input requires a relay on the OBS computer")
+            target = write_mediamtx_config(config.relay_config(), args.out, force=args.force, phone_ip=args.phone_ip)
+        else:
+            target = configure_mediamtx(config, args.out, force=args.force)
         print(json.dumps({"config_path": str(target)}, indent=2))
         return 0
     pid_file, log_file = _manage_paths(args)

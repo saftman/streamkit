@@ -92,7 +92,7 @@ class TestEncodersCli(unittest.TestCase):
         self.assertEqual(data["verified_on"], "2026-12-25")
         self.assertEqual(
             [profile["key"] for profile in data["profiles"]],
-            ["obs", "moblin", "larix", "belabox", "generic-rtmp-srt"],
+            ["obs", "moblin", "larix", "irlpro", "belabox", "generic-rtmp-srt"],
         )
 
     def test_single_profile_and_ingest_filter(self):
@@ -104,7 +104,7 @@ class TestEncodersCli(unittest.TestCase):
         data = json.loads(res.stdout)
         self.assertEqual(data["ingest"], "srt")
         keys = [profile["key"] for profile in data["profiles"]]
-        self.assertEqual(keys, ["obs", "moblin", "larix", "generic-rtmp-srt"])
+        self.assertEqual(keys, ["obs", "moblin", "larix", "irlpro", "generic-rtmp-srt"])
         self.assertNotIn("belabox", keys)
         res = run_cli("encoders", "--ingest", "srtla")
         self.assertEqual(res.returncode, 0, res.stderr)

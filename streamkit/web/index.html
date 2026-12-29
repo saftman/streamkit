@@ -363,12 +363,13 @@
 
       <section class="page" id="page-connect" hidden>
         <div class="page-head">
-          <div><span class="kicker">System</span><h2>StreamKit Connect</h2><p class="page-sub">Choose where you stream from to get the right encoder address.</p></div>
+          <div><span class="kicker">System</span><h2>StreamKit Connect</h2><p class="page-sub">Choose IRL Pro → OBS for a private phone stream, or check an encoder address.</p></div>
           <div class="row">
             <label for="connect-scenario">Stream from</label>
             <select id="connect-scenario">
               <option value="auto">Auto detect</option>
               <option value="local">This PC</option>
+              <option value="phone">IRL Pro → OBS</option>
               <option value="lan">Same Wi-Fi</option>
               <option value="remote">Mobile data</option>
             </select>
@@ -568,6 +569,7 @@
   </div>
 </div>
 
+<script src="qrcodegen.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

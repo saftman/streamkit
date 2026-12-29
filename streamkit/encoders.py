@@ -91,6 +91,18 @@ PROFILES: Tuple[EncoderProfile, ...] = (
         ),
     ),
     EncoderProfile(
+        key="irlpro",
+        name="IRL Pro",
+        platforms=("Android",),
+        protocols=("rtmp", "srt", "srtla"),
+        relay_ingest=("rtmp", "srt"),
+        notes=(
+            "Use SRT in caller mode with the full publish URL or stream ID publish:YOUR_KEY. "
+            "Choose a trusted LAN or private VPN. SRTLA bonding requires a separate receiver."
+        ),
+        sources=("https://irlpro.app/", "https://mediamtx.org/docs/publish/srt-clients"),
+    ),
+    EncoderProfile(
         key="belabox",
         name="BELABOX",
         platforms=("Linux single-board computers (Orange Pi, Radxa, Jetson)",),

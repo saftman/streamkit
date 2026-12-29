@@ -25,6 +25,10 @@ Do not put your stream key in public URLs, screenshots or support posts.
 
 ## 2. Choose your app
 
+### IRL Pro (Android)
+
+Follow [IRL Pro to OBS](irl-pro.md) to use the private SRT profile. IRL Pro also supports SRTLA with a separate bonding receiver.
+
 ### Moblin (iOS, iPadOS, macOS)
 
 Moblin documents RTMP, RTMPS, SRT, SRTLA, RIST and WHIP output. The generated relay accepts RTMP and SRT directly.
@@ -87,4 +91,4 @@ Sources for the evaluation:
 - Moblin deep links: https://github.com/eerimoq/moblin/blob/main/README.md
 - Larix Grove: https://softvelum.com/larix/grove/ and Gcore Larix Broadcaster documentation
 
-StreamKit does not generate QR codes yet. Adding QR generation would be a separate change that should be tested on real phones with the exact app version before it is offered in the wizard. It must never put a stream key in a public URL; any QR payload contains the stream key and must be treated as a secret.
+Connect can generate an offline QR for the SRT URL. App-specific import formats remain unverified.

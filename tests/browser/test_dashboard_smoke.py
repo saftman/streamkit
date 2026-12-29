@@ -91,6 +91,47 @@ class DashboardSmokeTests(unittest.TestCase):
             finally:
                 browser.close()
 
+    def test_private_phone_qr_and_obs_input(self):
+        from unittest.mock import patch
+        from streamkit.setup import SetupConfig, SetupStore
+
+        base = f"http://127.0.0.1:{self.port}"
+        SetupStore(Path(self._tmp.name) / "setup.json").save(SetupConfig(stream_key="test-key-123456"))
+        addresses = {"ipv4": ["192.168.10.12", "100.102.1.3"], "ipv6": []}
+        with sync_playwright() as playwright, patch("streamkit.connect.detect_local_addresses", return_value=addresses), \
+                patch("streamkit.connect.detect_public_ip") as lookup:
+            browser = playwright.chromium.launch(executable_path=os.environ.get("STREAMKIT_CHROMIUM_PATH"))
+            try:
+                page = browser.new_page(viewport={"width": 390, "height": 844})
+                page.set_default_timeout(6000)
+                page.add_init_script("""Object.defineProperty(navigator, "clipboard",
+                  { value: { writeText: async value => { window.copied = value; } } });""")
+                page.goto(base + "/#connect", wait_until="domcontentloaded")
+                page.select_option("#connect-scenario", "phone")
+                expect(page.locator("#connect-probe")).to_be_hidden()
+                page.select_option("#phone-host", "100.102.1.3")
+                page.locator("#phone-ip").fill("100.102.1.9")
+                with page.expect_download() as downloaded:
+                    page.locator("#phone-relay button").click()
+                yaml = downloaded.value.path().read_text(encoding="utf-8")
+                self.assertIn("100.102.1.9", yaml)
+                self.assertIn("rtmp: false", yaml)
+                self.assertIn("127.0.0.1", yaml)
+                page.locator("#phone-show").click()
+                qr = page.locator("#phone-qr")
+                expect(qr).to_be_visible()
+                self.assertGreater(qr.evaluate("el => el.width"), 100)
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                page.locator('[data-phone-action="srt"]').click()
+                expect(qr).to_be_hidden()
+                page.wait_for_function("window.copied === 'srt://100.102.1.3:8890?streamid=publish:test-key-123456&latency=120'")
+                page.locator('[data-phone-action="obs"]').click()
+                page.wait_for_function("window.copied === 'srt://127.0.0.1:8890?streamid=read:test-key-123456'")
+                expect(page.locator("#connect-result")).not_to_contain_text("test-key-123456")
+                lookup.assert_not_called()
+            finally:
+                browser.close()
+
     def test_connection_overlay_layout_and_private_preview(self) -> None:
         base = f"http://127.0.0.1:{self.port}"
         with sync_playwright() as playwright:

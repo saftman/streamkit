@@ -264,6 +264,41 @@ class DerivedConfigTests(unittest.TestCase):
         self.assertEqual(public["options"]["protocols"], ["rtmp", "srt"])
         self.assertFalse(public["configured"])
 
+    def test_private_phone_relay_scopes_publish_and_read(self):
+        from streamkit.relay_config import build_mediamtx_config
+
+        relay = SetupConfig(stream_key="private-123").relay_config()
+        for addr in ("", "0.0.0.0", "127.0.0.1", "::", "8.8.8.8", "192.168.1.0/24", "localhost"):
+            with self.assertRaises(ValueError):
+                build_mediamtx_config(relay, phone_ip=addr)
+        for addr in ("192.168.12.34", "100.89.9.4", "fd00::123"):
+            cfg = build_mediamtx_config(relay, phone_ip=addr)
+            self.assertFalse(cfg["rtmp"])
+            sender, local = cfg["authInternalUsers"]
+            self.assertEqual(sender["ips"], [addr])
+            self.assertEqual([x["action"] for x in sender["permissions"]], ["publish"])
+            self.assertEqual(local["ips"], ["127.0.0.1", "::1"])
+            self.assertEqual([x["action"] for x in local["permissions"]], ["read", "api", "metrics"])
+        self.assertTrue(build_mediamtx_config(relay)["rtmp"])
+
+    def test_shared_files_do_not_publish_addresses_scene_names_or_probe_output(self):
+        config = SetupConfig(advertise_host="192.168.10.31", listen_host="10.12.2.3",
+                             obs_host="home.private.example", live_scene="Private home camera",
+                             stream_key="private-secret-4512", obs_password="private-pass")
+        verification = verify_setup(config, probe=False)
+        verification["checks"][0].update(detail="private detail", data={"ip": "192.168.10.31"})
+        verification["discovered_scenes"] = ["Private home camera"]
+        diagnostic = build_diagnostic_report(config, verification=verification,
+                                             health={"status": "ok", "disk": {"path": "/home/private"}})
+        self.assertEqual(diagnostic["verification"]["checks"][0], {"key": "configuration", "status": "ok"})
+        for obj in (config.safe_export(), diagnostic):
+            text = json.dumps(obj)
+            for value in ("192.168.10.31", "10.12.2.3", "home.private.example", "Private home camera",
+                          "private-secret-4512", "private-pass", "private detail", "/home/private"):
+                self.assertNotIn(value, text)
+            self.assertIn("redacted.invalid", obj["endpoints"]["primary"]["srt_url"])
+        self.assertEqual(public_setup_payload(config)["config"]["advertise_host"], "192.168.10.31")
+
     def test_diagnostic_report_redacts_all_secrets(self):
         config = SetupConfig(
             stream_key="diagnostic-secret-key987",

@@ -15,7 +15,7 @@ class TestEncoderProfiles(unittest.TestCase):
         profiles = list_encoder_profiles()
         self.assertEqual(
             [profile.key for profile in profiles],
-            ["obs", "moblin", "larix", "belabox", "generic-rtmp-srt"],
+            ["obs", "moblin", "larix", "irlpro", "belabox", "generic-rtmp-srt"],
         )
         self.assertEqual(profiles, list(PROFILES))
 
@@ -47,9 +47,9 @@ class TestEncoderProfiles(unittest.TestCase):
 
     def test_profiles_for_direct_relay_ingest(self):
         rtmp = [profile.key for profile in profiles_for_ingest("RTMP")]
-        self.assertEqual(rtmp, ["obs", "moblin", "larix", "generic-rtmp-srt"])
+        self.assertEqual(rtmp, ["obs", "moblin", "larix", "irlpro", "generic-rtmp-srt"])
         srt = [profile.key for profile in profiles_for_ingest("srt")]
-        self.assertEqual(srt, ["obs", "moblin", "larix", "generic-rtmp-srt"])
+        self.assertEqual(srt, ["obs", "moblin", "larix", "irlpro", "generic-rtmp-srt"])
         self.assertEqual(profiles_for_ingest("srtla"), [])
         self.assertEqual(profiles_for_ingest("rtmps"), [])
         for bad in ("", "http", None, 5):
