@@ -554,6 +554,37 @@ class TestDashboard(unittest.TestCase):
         for token in ("handleShortcutKeydown", "isEditableTarget", "shortcuts-dialog", 'key === "?"'):
             self.assertIn(token, js)
 
+    def test_shared_confirm_dialog_is_accessible_and_migrated(self):
+        web = Path(obs.__file__).resolve().parent / "web"
+        html = (web / "index.html").read_text(encoding="utf-8")
+        js = (web / "app.js").read_text(encoding="utf-8")
+        for marker in (
+            'id="confirm-dialog"',
+            'role="alertdialog"',
+            'aria-modal="true"',
+            'aria-labelledby="confirm-title"',
+            'aria-describedby="confirm-desc"',
+            'id="confirm-title"',
+            'id="confirm-desc"',
+            'id="confirm-cancel"',
+            'id="confirm-ok"',
+            'id="confirm-close"',
+        ):
+            self.assertIn(marker, html)
+        for marker in (
+            "function confirmDialog",
+            "function closeConfirmDialog",
+            "function handleConfirmKeydown",
+            "function isConfirmOpen",
+            'event.key === "Escape"',
+            'event.key !== "Tab"',
+            "opener.focus()",
+            "title: \"Remove component\"",
+            "title: \"Shutdown local server\"",
+        ):
+            self.assertIn(marker, js)
+        self.assertNotIn("window.confirm", js)
+
     def test_setup_phone_layout_hides_dock_and_scrolls_error_into_view(self):
         web = Path(obs.__file__).resolve().parent / "web"
         css = (web / "styles.css").read_text(encoding="utf-8")

@@ -613,6 +613,16 @@
   </div>
 </div>
 
+<div class="dialog-backdrop" id="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc" hidden>
+  <div class="dialog-card">
+    <header class="dialog-head"><h2 id="confirm-title">Confirm action</h2><button class="dialog-close" id="confirm-close" type="button" aria-label="Cancel"><svg class="icon"><use href="#i-x"/></svg></button></header>
+    <div class="dialog-body">
+      <p class="confirm-message" id="confirm-desc"></p>
+      <div class="row confirm-actions"><button class="btn btn-secondary" id="confirm-cancel" type="button">Cancel</button><button class="btn btn-danger" id="confirm-ok" type="button">Confirm</button></div>
+    </div>
+  </div>
+</div>
+
 <script src="qrcodegen.js"></script>
 <script src="app.js"></script>
 </body>

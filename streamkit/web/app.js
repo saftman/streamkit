@@ -524,7 +524,13 @@
   async function sendStateCommand(type, payload, options = {}) {
     if (!app.state) { toast("State is not ready yet.", "warning"); return { ok: false }; }
     if (app.commandBusy) { toast("Previous command is still awaiting server confirmation.", "warning"); return { ok: false, busy: true }; }
-    if (options.confirmText && !window.confirm(options.confirmText)) return { ok: false, cancelled: true };
+    if (options.confirmText && !(await confirmDialog({
+      title: options.confirmTitle || "Confirm action",
+      message: options.confirmText,
+      confirmLabel: options.confirmLabel || "Continue",
+      danger: options.confirmDanger !== false,
+      opener: document.activeElement,
+    }))) return { ok: false, cancelled: true };
     app.commandBusy = true;
     const kinds = options.pendingKinds || [];
     kinds.forEach((kind) => app.pendingKinds.add(kind));
@@ -2714,6 +2720,77 @@ function renderSettingsContent() {
     return Boolean(dialog && !dialog.hidden);
   }
 
+  /* ---------- Accessible confirmation dialog ---------- */
+  let confirmResolver = null;
+  let confirmOpener = null;
+
+  function isConfirmOpen() {
+    const dialog = $("#confirm-dialog");
+    return Boolean(dialog && !dialog.hidden);
+  }
+
+  function confirmFocusable(dialog) {
+    return Array.from(dialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+
+  function closeConfirmDialog(result) {
+    const dialog = $("#confirm-dialog");
+    if (!dialog || dialog.hidden) return;
+    dialog.hidden = true;
+    const opener = confirmOpener;
+    const resolve = confirmResolver;
+    confirmOpener = null;
+    confirmResolver = null;
+    if (opener && opener.isConnected && typeof opener.focus === "function") opener.focus();
+    if (resolve) resolve(Boolean(result));
+  }
+
+  function confirmDialog(options = {}) {
+    const dialog = $("#confirm-dialog");
+    if (!dialog) return Promise.resolve(false);
+    if (confirmResolver) closeConfirmDialog(false);
+    confirmOpener = options.opener || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    const title = $("#confirm-title");
+    const desc = $("#confirm-desc");
+    const okBtn = $("#confirm-ok");
+    const cancelBtn = $("#confirm-cancel");
+    if (title) title.textContent = options.title || "Confirm action";
+    if (desc) desc.textContent = options.message || "Continue with this action?";
+    if (okBtn) {
+      okBtn.textContent = options.confirmLabel || "Confirm";
+      okBtn.className = `btn ${options.danger === false ? "btn-primary" : "btn-danger"}`;
+    }
+    if (cancelBtn) cancelBtn.textContent = options.cancelLabel || "Cancel";
+    dialog.hidden = false;
+    const initial = options.danger === false && okBtn ? okBtn : (cancelBtn || okBtn);
+    if (initial) initial.focus();
+    return new Promise((resolve) => { confirmResolver = resolve; });
+  }
+
+  function handleConfirmKeydown(event) {
+    const dialog = $("#confirm-dialog");
+    if (!dialog || dialog.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeConfirmDialog(false);
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusable = confirmFocusable(dialog);
+    if (!focusable.length) { event.preventDefault(); return; }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   function openShortcutsDialog() {
     const dialog = $("#shortcuts-dialog");
     const button = $("#shortcuts-btn");
@@ -2744,7 +2821,7 @@ function renderSettingsContent() {
   }
 
   function handleShortcutKeydown(event) {
-    if ($("#auth-overlay").open || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (isConfirmOpen() || $("#auth-overlay").open || event.ctrlKey || event.altKey || event.metaKey) return;
     if (isEditableTarget(event.target)) return;
     const key = event.key;
     if (key === "Escape") {
@@ -2798,7 +2875,13 @@ function renderSettingsContent() {
   }
 
   async function deleteServer(id, name, button) {
-    if (!window.confirm(`Remove registered component "${name}"? This does not stop the component itself.`)) return;
+    if (!(await confirmDialog({
+      title: "Remove component",
+      message: `Remove registered component "${name}"? This does not stop the component itself.`,
+      confirmLabel: "Remove component",
+      cancelLabel: "Cancel",
+      opener: button,
+    }))) return;
     if (button) { button.disabled = true; button.classList.add("is-pending"); }
     try {
       await apiAction(`/api/servers/${encodeURIComponent(id)}`, { method: "DELETE", action: "servers:write" });
@@ -2812,7 +2895,13 @@ function renderSettingsContent() {
   }
 
   async function shutdownServer(button) {
-    if (!window.confirm("Stop the local StreamKit dashboard server? All connected clients will lose sync until it is started again.")) return;
+    if (!(await confirmDialog({
+      title: "Shutdown local server",
+      message: "Stop the local StreamKit dashboard server? All connected clients will lose sync until it is started again.",
+      confirmLabel: "Shutdown server",
+      cancelLabel: "Cancel",
+      opener: button,
+    }))) return;
     if (button) { button.disabled = true; button.classList.add("is-pending"); }
     try {
       await apiAction("/api/shutdown", { method: "POST", action: "shutdown" });
@@ -3008,6 +3097,11 @@ function renderSettingsContent() {
     $("#shortcuts-btn").addEventListener("click", toggleShortcutsDialog);
     $("#shortcuts-close").addEventListener("click", closeShortcutsDialog);
     $("#shortcuts-dialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeShortcutsDialog(); });
+    $("#confirm-dialog").addEventListener("keydown", handleConfirmKeydown);
+    $("#confirm-dialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeConfirmDialog(false); });
+    $("#confirm-close").addEventListener("click", () => closeConfirmDialog(false));
+    $("#confirm-cancel").addEventListener("click", () => closeConfirmDialog(false));
+    $("#confirm-ok").addEventListener("click", () => closeConfirmDialog(true));
 
     $("#auth-form").addEventListener("submit", submitAuth);
     $("#auth-close-btn").addEventListener("click", closeAuth);
