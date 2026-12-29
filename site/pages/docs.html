@@ -1,0 +1,96 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Documentation</span>
+    <h1><span class="gradient-text">Everything you need to run StreamKit.</span></h1>
+    <p class="lead">Guides, references and troubleshooting for the dashboard, relay setup, OBS, CLI tools and contribution workflow. All docs live in the repository and change with the code.</p>
+    <div class="actions">
+      <a class="btn btn-secondary" href="https://github.com/saftman/streamkit/blob/main/README.md">README</a>
+      <a class="btn btn-ghost" href="https://github.com/saftman/streamkit/tree/main/docs">Browse docs on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight" id="install">
+  <div class="container">
+    <div class="filter-row" role="group" aria-label="Filter documentation">
+      <input class="filter-input" type="search" placeholder="Search docs and guides…" aria-label="Search documentation" data-filter-input>
+      <button class="filter-btn is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+      <button class="filter-btn" type="button" data-filter="start" aria-pressed="false">Get started</button>
+      <button class="filter-btn" type="button" data-filter="stream" aria-pressed="false">Streaming</button>
+      <button class="filter-btn" type="button" data-filter="tool" aria-pressed="false">Tools &amp; API</button>
+      <button class="filter-btn" type="button" data-filter="ops" aria-pressed="false">Operations</button>
+    </div>
+    <div data-filter-root>
+      <div class="doc-grid">
+        <a class="doc-card" data-doc data-category="start" href="https://github.com/saftman/streamkit/blob/main/docs/quickstart.md"><span class="tag">Get started</span><strong>Contributor quickstart <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Set up a development checkout on Windows, Linux or macOS.</p></a>
+        <a class="doc-card" data-doc data-category="start" href="https://github.com/saftman/streamkit/blob/main/docs/desktop.md"><span class="tag">Get started</span><strong>StreamKit Desktop <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Launch the desktop app and verify the release download.</p></a>
+        <a class="doc-card" data-doc data-category="start" href="https://github.com/saftman/streamkit/blob/main/docs/guides/first-stream.md"><span class="tag">Get started</span><strong>First stream &amp; relay setup <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Connect encoder, MediaMTX and OBS step by step.</p></a>
+        <a class="doc-card" data-doc data-category="start" href="https://github.com/saftman/streamkit/blob/main/docs/guides/local-test-stream.md"><span class="tag">Get started</span><strong>Local test stream <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Measure a synthetic stream without a streaming account.</p></a>
+        <a class="doc-card" data-doc data-category="stream" href="https://github.com/saftman/streamkit/blob/main/docs/guides/irl-pro.md"><span class="tag">Streaming</span><strong>IRL Pro → OBS <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Phone encoder to local relay, with optional SRTLA backup.</p></a>
+        <a class="doc-card" data-doc data-category="stream" href="https://github.com/saftman/streamkit/blob/main/docs/guides/obs-configuration.md"><span class="tag">Streaming</span><strong>OBS configuration &amp; overlays <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>OBS WebSocket probe, Browser Sources and bitrate warnings.</p></a>
+        <a class="doc-card" data-doc data-category="stream" href="https://github.com/saftman/streamkit/blob/main/docs/guides/smartphone-encoder.md"><span class="tag">Streaming</span><strong>Smartphone encoder <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Encoder settings for reliable mobile IRL streams.</p></a>
+        <a class="doc-card" data-doc data-category="stream" href="https://github.com/saftman/streamkit/blob/main/docs/guides/remote-streaming.md"><span class="tag">Streaming</span><strong>Remote streaming <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Windows home PC and phone on mobile data.</p></a>
+        <a class="doc-card" data-doc data-category="stream" href="https://github.com/saftman/streamkit/blob/main/docs/guides/streamkit-connect.md"><span class="tag">Streaming</span><strong>StreamKit Connect <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Understand remote connectivity options and limits.</p></a>
+        <a class="doc-card" data-doc data-category="stream" href="https://github.com/saftman/streamkit/blob/main/docs/guides/tested-combinations.md"><span class="tag">Streaming</span><strong>Tested combinations <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Known-good encoder, relay and OBS combinations.</p></a>
+        <a class="doc-card" data-doc data-category="stream" href="https://github.com/saftman/streamkit/blob/main/docs/ingest-urls.md"><span class="tag">Streaming</span><strong>Ingest URL formats <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>RTMP, SRT, SRTLA, IPv6, masking and validation rules.</p></a>
+        <a class="doc-card" data-doc data-category="tool" href="https://github.com/saftman/streamkit/blob/main/docs/api.md"><span class="tag">Tools &amp; API</span><strong>Python library API <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Public functions for ingest, presets, OBS, watchdog and registry.</p></a>
+        <a class="doc-card" data-doc data-category="tool" href="https://github.com/saftman/streamkit/blob/main/docs/presets.md"><span class="tag">Tools &amp; API</span><strong>Bitrate presets &amp; profiles <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Choose settings and load strict JSON preset profiles.</p></a>
+        <a class="doc-card" data-doc data-category="tool" href="https://github.com/saftman/streamkit/blob/main/docs/watchdog.md"><span class="tag">Tools &amp; API</span><strong>Stream watchdog <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Detect drops and emit JSON Lines events and summaries.</p></a>
+        <a class="doc-card" data-doc data-category="tool" href="https://github.com/saftman/streamkit/blob/main/docs/recordings.md"><span class="tag">Tools &amp; API</span><strong>Recordings organizer <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Dry-run movie organization with templates and collision safety.</p></a>
+        <a class="doc-card" data-doc data-category="tool" href="https://github.com/saftman/streamkit/blob/main/docs/PLUGINS.md"><span class="tag">Tools &amp; API</span><strong>Plugins <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Local manifest discovery and read-only tool metadata.</p></a>
+        <a class="doc-card" data-doc data-category="ops" href="https://github.com/saftman/streamkit/blob/main/docs/architecture.md"><span class="tag">Operations</span><strong>Architecture <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>How the dashboard, server, storage and CLI fit together.</p></a>
+        <a class="doc-card" data-doc data-category="ops" href="https://github.com/saftman/streamkit/blob/main/docs/guides/windows-home-hosting.md"><span class="tag">Operations</span><strong>Windows home hosting <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Host the relay on a Windows PC at home.</p></a>
+        <a class="doc-card" data-doc data-category="ops" href="https://github.com/saftman/streamkit/blob/main/docs/guides/linux-vps-hosting.md"><span class="tag">Operations</span><strong>Linux VPS hosting <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Run MediaMTX and StreamKit on your own server.</p></a>
+        <a class="doc-card" data-doc data-category="ops" href="https://github.com/saftman/streamkit/blob/main/docs/guides/docker.md"><span class="tag">Operations</span><strong>Docker <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Containerized relays and local dashboard workflows.</p></a>
+        <a class="doc-card" data-doc data-category="ops" href="https://github.com/saftman/streamkit/blob/main/docs/guides/encoders/belabox-srtla.md"><span class="tag">Operations</span><strong>BELABOX / SRTLA gateway <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Receiver gateway, firewall and failure-mode verification.</p></a>
+        <a class="doc-card" data-doc data-category="ops" href="https://github.com/saftman/streamkit/blob/main/docs/guides/troubleshooting.md"><span class="tag">Operations</span><strong>Troubleshooting <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Diagnose common relay, OBS and port problems.</p></a>
+        <a class="doc-card" data-doc data-category="start" href="https://github.com/saftman/streamkit/blob/main/CONTRIBUTING.md"><span class="tag">Community</span><strong>Contributing guide <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Claim rules, review flow, tests and commit expectations.</p></a>
+        <a class="doc-card" data-doc data-category="start" href="https://github.com/saftman/streamkit/blob/main/ACCESSIBILITY.md"><span class="tag">Community</span><strong>Accessibility <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Dashboard accessibility commitments and keyboard behavior.</p></a>
+      </div>
+      <p data-filter-empty hidden class="muted" style="padding:28px 0">No matching docs. Try another search term or category.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="security">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">Security &amp; operations</span>
+      <h2>Run it safely on your network.</h2>
+    </div>
+    <div class="grid-3">
+      <article class="card reveal"><span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-lock"></use></svg></span><h3>Localhost first</h3><p>The dashboard binds to loopback by default. For remote access, place it behind TLS with a dashboard token and an explicit host allowlist.</p><a class="small" style="color:#9fc6ff;margin-top:auto;padding-top:14px" href="https://github.com/saftman/streamkit/blob/main/docs/faq.md">Dashboard token FAQ →</a></article>
+      <article class="card reveal"><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-shield"></use></svg></span><h3>Report vulnerabilities privately</h3><p>Do not post exploit details or secrets in a public issue. Use GitHub private vulnerability reporting as described in SECURITY.md.</p><a class="small" style="color:#9fc6ff;margin-top:auto;padding-top:14px" href="https://github.com/saftman/streamkit/security/policy">Security policy →</a></article>
+      <article class="card reveal"><span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-book"></use></svg></span><h3>Help &amp; support</h3><p>Use Discussions for setup questions, check the troubleshooting guide, and include synthetic logs with secrets removed when reporting a bug.</p><a class="small" style="color:#9fc6ff;margin-top:auto;padding-top:14px" href="https://github.com/saftman/streamkit/discussions">Open Discussions →</a></article>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight" id="troubleshooting">
+  <div class="container split">
+    <div class="reveal">
+      <span class="eyebrow">Troubleshooting</span>
+      <h2>Start with the symptom.</h2>
+      <p class="lead">Most issues come from a relay not listening, the wrong read URL, OBS WebSocket not enabled, or a firewall blocking the remote path. The docs separate verified steps from untested hardware and network paths.</p>
+      <div class="actions" style="margin-top:24px;display:flex;flex-wrap:wrap;gap:10px">
+        <a class="btn btn-primary" href="https://github.com/saftman/streamkit/blob/main/docs/guides/troubleshooting.md">Troubleshooting guide</a>
+        <a class="btn btn-secondary" href="faq.html">Read the FAQ</a>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="code-card">
+        <div class="code-head"><span>Safe diagnostics</span><span>before asking for help</span></div>
+        <pre><span class="c"># check version and config</span>
+streamkit --version
+streamkit config validate
+
+<span class="c"># list plugins and presets</span>
+streamkit plugins list
+streamkit presets --profiles
+
+<span class="c"># include only masked output in reports</span>
+<span class="g">Never post real stream keys, passwords or tokens.</span></pre>
+      </div>
+    </div>
+  </div>
+</section>

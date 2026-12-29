@@ -1,0 +1,104 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Features</span>
+    <h1><span class="gradient-text">A complete local toolkit for IRL streaming.</span></h1>
+    <p class="lead">StreamKit connects the pieces between your encoder, relay and OBS — without accounts, cloud dependencies or invented metrics.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="demo/">Try the interactive demo</a>
+      <a class="btn btn-secondary" href="downloads.html">Download</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="grid-2">
+      <article class="card reveal">
+        <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-monitor"></use></svg></span>
+        <h3>Local dashboard</h3>
+        <p>Monitor ingest health, incoming bitrate, active source and OBS status in a browser dashboard served on loopback by default. The same responsive interface works on desktop and phone widths, with clear read-only measurements and controls.</p>
+        <ul class="check-list" style="margin-top:18px">
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Measured, estimated and unavailable values are labelled with source and reason.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Unconnected controls are disabled instead of simulated.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Read-only session history backed by local SQLite.</li>
+        </ul>
+      </article>
+      <article class="card reveal">
+        <span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-wave"></use></svg></span>
+        <h3>Ingest toolkit &amp; MediaMTX</h3>
+        <p>Parse and mask RTMP, SRT and SRTLA URLs, generate a MediaMTX relay configuration, check ingest URL formats and use bitrate presets for your uplink. Duplicate known SRT parameters are rejected and validation errors never echo secrets.</p>
+        <div class="mini-tags"><span class="badge">RTMP</span><span class="badge">SRT</span><span class="badge">SRTLA</span><span class="badge">IPv6</span><span class="badge">Percent-encoding</span></div>
+      </article>
+      <article class="card reveal">
+        <span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-scan"></use></svg></span>
+        <h3>OBS WebSocket 5</h3>
+        <p>Probe OBS WebSocket 5 locally to read connection state and scene lists. In current source builds after v1.0.0, manual scene switching is available only after an explicit opt-in in setup, with opt-out protection by default.</p>
+        <div class="callout" style="margin-top:18px"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-spark"></use></svg><p>Automatic scene switching, encoder control and remote stream start/stop are not available yet. They remain on the roadmap.</p></div>
+      </article>
+      <article class="card reveal">
+        <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-layers"></use></svg></span>
+        <h3>Overlays &amp; Browser Sources</h3>
+        <p>Preview and export BRB, offline and low-bitrate messages as self-contained HTML Browser Sources. A read-only connection overlay can show bitrate warnings in OBS with a separate overlay token, without exposing dashboard control APIs.</p>
+        <div class="mini-tags"><span class="badge">BRB</span><span class="badge">Offline</span><span class="badge">Low bitrate</span><span class="badge">Read-only token</span></div>
+      </article>
+      <article class="card reveal">
+        <span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-activity"></use></svg></span>
+        <h3>Watchdog &amp; stream recovery</h3>
+        <p>Run a watchdog against your stream and react to drops. Watchdog events and run summaries can be emitted as JSON Lines for local scripts and dashboards, with replay support for deterministic checks.</p>
+        <div class="code-line"><span class="prompt">$</span> streamkit watchdog --heartbeats events.jsonl --json</div>
+      </article>
+      <article class="card reveal">
+        <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-terminal"></use></svg></span>
+        <h3>Creator CLI tools</h3>
+        <p>Organize recordings with dry-run templates and collision protection, define strict JSON preset profiles, and validate configuration in a versioned non-secret file with predictable CLI &gt; environment &gt; file &gt; defaults precedence.</p>
+        <div class="mini-tags"><span class="badge">recordings organize</span><span class="badge">presets --profiles</span><span class="badge">config validate</span></div>
+      </article>
+      <article class="card reveal">
+        <span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-plug"></use></svg></span>
+        <h3>Local plugin discovery</h3>
+        <p>Validate strict <code>plugin.json</code> manifests, isolate broken or duplicate plugins, and inspect read-only tool metadata locally. The plugin system does not execute arbitrary remote code.</p>
+        <div class="code-line"><span class="prompt">$</span> streamkit plugins list --json</div>
+      </article>
+      <article class="card reveal">
+        <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-shield"></use></svg></span>
+        <h3>Private by default</h3>
+        <p>No StreamKit account, cloud service or telemetry. Stream keys and tokens live in a private local setup file, are masked in output, and never appear in state snapshots or diagnostics. Remote access is your reverse proxy or trusted TLS tunnel.</p>
+        <div class="mini-tags"><span class="badge">Loopback server</span><span class="badge">Secret masking</span><span class="badge">MIT license</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head center reveal">
+      <span class="eyebrow">Screens from the real dashboard</span>
+      <h2>See the interface in action.</h2>
+      <p class="lead">Captured with local demo data from synthetic relay and OBS test services. No real stream keys, tokens or account names are visible.</p>
+    </div>
+    <div class="grid-2">
+      <figure class="card reveal" style="padding:14px">
+        <img src="assets/img/live-control.png" width="1440" height="1000" alt="StreamKit Live Control screen with synthetic data" loading="lazy" decoding="async" style="border-radius:14px;border:1px solid var(--line);width:100%;height:auto">
+        <figcaption class="small muted" style="padding:12px 6px 4px">Live Control · synthetic stream health, automation mode and next actions.</figcaption>
+      </figure>
+      <figure class="card reveal" style="padding:14px">
+        <img src="assets/img/obs-control.png" width="1440" height="1000" alt="StreamKit OBS Control screen with synthetic scene data" loading="lazy" decoding="async" style="border-radius:14px;border:1px solid var(--line);width:100%;height:auto">
+        <figcaption class="small muted" style="padding:12px 6px 4px">OBS Control · local scene discovery and connection checks.</figcaption>
+      </figure>
+      <figure class="card reveal" style="padding:14px">
+        <img src="assets/img/setup-wizard.png" width="1440" height="1000" alt="StreamKit first-run setup wizard" loading="lazy" decoding="async" style="border-radius:14px;border:1px solid var(--line);width:100%;height:auto">
+        <figcaption class="small muted" style="padding:12px 6px 4px">First-run setup · loopback checks and optional OBS scene control.</figcaption>
+      </figure>
+      <figure class="card reveal" style="padding:14px;display:flex;flex-direction:column;justify-content:center">
+        <span class="eyebrow">Explore without installing</span>
+        <h3 style="font-size:1.5rem;margin-bottom:10px">The real dashboard, running in your browser.</h3>
+        <p>Synthetic relay and OBS data make every screen interactive. No credentials, server or streaming account required.</p>
+        <div class="actions" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px">
+          <a class="btn btn-primary" href="demo/">Open interactive demo</a>
+          <a class="btn btn-secondary" href="docs.html">Read the docs</a>
+        </div>
+      </figure>
+    </div>
+    <p class="small muted" style="margin-top:20px">Remaining limits: automatic OBS scene switching, encoder control, remote stream start/stop and native release signing are not yet implemented. See the <a href="roadmap.html" style="color:#9fc6ff">roadmap</a>.</p>
+  </div>
+</section>

@@ -1,0 +1,92 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Getting started</span>
+    <h1><span class="gradient-text">Go from zero to a local test stream.</span></h1>
+    <p class="lead">You do not need a streaming account, OBS, or MediaMTX to open the dashboard. Start locally, explore the honest unavailable states, then connect services when you are ready.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="downloads.html">Download StreamKit</a>
+      <a class="btn btn-secondary" href="demo/">Try the browser demo</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container split">
+    <div class="reveal">
+      <span class="eyebrow">Choose a path</span>
+      <h2>Desktop app or CLI.</h2>
+      <p class="lead">The desktop build includes Python and starts the local server and browser for you. The Python package is ideal for scripting, servers and development.</p>
+      <ol class="step-list" style="margin-top:26px">
+        <li><h3>Download and extract</h3><p>Pick Windows, Linux or macOS on the <a href="downloads.html" style="color:#9fc6ff">downloads page</a>. Verify the archive against <code>SHA256SUMS.txt</code>.</p></li>
+        <li><h3>Start the dashboard</h3><p>Double-click <code>StreamKit.exe</code>, <code>StreamKit</code>, <code>StreamKit.desktop</code> or <code>StreamKit.app</code>. The dashboard opens on <code>127.0.0.1</code>.</p></li>
+        <li><h3>Explore safely</h3><p>Open Setup and Dashboard. Pages that need a relay or OBS show unavailable states until you configure them.</p></li>
+      </ol>
+    </div>
+    <div class="reveal">
+      <div class="code-card">
+        <div class="code-head"><span>CLI quick start</span><span>Python 3.9+</span></div>
+        <pre><span class="c"># from a source checkout</span>
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1   <span class="c"># Windows</span>
+source .venv/bin/activate      <span class="c"># Linux / macOS</span>
+python -m pip install .
+streamkit --version
+streamkit dashboard
+
+<span class="c"># useful local checks</span>
+streamkit config validate
+streamkit plugins list
+streamkit presets --profiles</pre>
+      </div>
+      <div class="callout" style="margin-top:16px">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-shield"></use></svg>
+        <p>Use synthetic URLs and throwaway keys for local tests. Never paste real stream keys into issues, screenshots or logs.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="local-test-title">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">No streaming account needed</span>
+      <h2 id="local-test-title">Test ingest with synthetic video.</h2>
+      <p class="lead">Send a local test pattern from FFmpeg to MediaMTX over RTMP or SRT and watch the dashboard read the relay on the same machine.</p>
+    </div>
+    <div class="grid-3">
+      <article class="card reveal"><span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-activity"></use></svg></span><h3>1 · Start MediaMTX</h3><p>Generate a relay configuration for RTMP and SRT, then run MediaMTX locally with loopback listeners.</p><a class="small" style="color:#9fc6ff;margin-top:auto;padding-top:16px" href="https://github.com/saftman/streamkit/blob/main/docs/guides/local-test-stream.md">Local test guide →</a></article>
+      <article class="card reveal"><span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-terminal"></use></svg></span><h3>2 · Send a test pattern</h3><p>Use FFmpeg with a synthetic signal and a throwaway stream key. Verify the dashboard shows a measured incoming bitrate.</p><a class="small" style="color:#9fc6ff;margin-top:auto;padding-top:16px" href="https://github.com/saftman/streamkit/blob/main/docs/guides/local-test-stream.md">FFmpeg commands →</a></article>
+      <article class="card reveal"><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-monitor"></use></svg></span><h3>3 · Connect OBS</h3><p>Add the local read URL as a Media Source in OBS, then probe OBS WebSocket 5 from StreamKit to inspect scenes.</p><a class="small" style="color:#9fc6ff;margin-top:auto;padding-top:16px" href="https://github.com/saftman/streamkit/blob/main/docs/guides/obs-configuration.md">OBS configuration →</a></article>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">Real IRL workflow</span>
+      <h2>Build your first stream path.</h2>
+    </div>
+    <div class="doc-grid">
+      <a class="doc-card reveal" href="https://github.com/saftman/streamkit/blob/main/docs/guides/first-stream.md"><span class="tag">Guide</span><strong>First stream &amp; relay setup <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Plan the encoder → relay → OBS path on a LAN or VPS.</p></a>
+      <a class="doc-card reveal" href="https://github.com/saftman/streamkit/blob/main/docs/guides/irl-pro.md"><span class="tag">Guide</span><strong>IRL Pro → OBS <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Phone setup, local read URL, optional SRTLA backup gateway.</p></a>
+      <a class="doc-card reveal" href="https://github.com/saftman/streamkit/blob/main/docs/guides/remote-streaming.md"><span class="tag">Guide</span><strong>Remote streaming <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Windows home PC with a phone on mobile data — verified and untested paths separated.</p></a>
+      <a class="doc-card reveal" href="https://github.com/saftman/streamkit/blob/main/docs/guides/smartphone-encoder.md"><span class="tag">Guide</span><strong>Smartphone encoder <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Encoder settings that work with a local relay.</p></a>
+      <a class="doc-card reveal" href="https://github.com/saftman/streamkit/blob/main/docs/guides/streamkit-connect.md"><span class="tag">Guide</span><strong>StreamKit Connect <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Plan remote connectivity and understand current limits.</p></a>
+      <a class="doc-card reveal" href="https://github.com/saftman/streamkit/blob/main/docs/guides/troubleshooting.md"><span class="tag">Guide</span><strong>Troubleshooting <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></strong><p>Diagnose ports, OBS, relay and network issues.</p></a>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="cta-panel reveal">
+      <h2>Ready to see measured data?</h2>
+      <p class="lead">Open the demo for a guided look, or follow the local test guide with FFmpeg and MediaMTX.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/saftman/streamkit/blob/main/docs/guides/local-test-stream.md">Local test guide</a>
+        <a class="btn btn-secondary" href="docs.html">All documentation</a>
+      </div>
+    </div>
+  </div>
+</section>

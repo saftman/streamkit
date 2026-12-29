@@ -1,0 +1,73 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">FAQ</span>
+    <h1><span class="gradient-text">Straight answers about StreamKit.</span></h1>
+    <p class="lead">What StreamKit does, what it deliberately does not do, and how to test it safely. This page reflects the current repository and v1.0.0 release.</p>
+    <div class="actions">
+      <a class="btn btn-secondary" href="docs.html">Documentation</a>
+      <a class="btn btn-ghost" href="https://github.com/saftman/streamkit/blob/main/docs/faq.md">Full FAQ on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container narrow">
+    <details class="faq-item" open>
+      <summary>Is StreamKit free and open source?</summary>
+      <div class="faq-body"><p>Yes. StreamKit is MIT licensed, free to use and has no paid tiers, subscriptions or bounties. You can inspect, modify and self-host it. The runtime uses only the Python standard library.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>Does StreamKit need an account, cloud service or internet connection?</summary>
+      <div class="faq-body"><p>No. There is no StreamKit account, no cloud service and no telemetry. The dashboard binds to <code>127.0.0.1</code> by default. Only the features you connect — such as a remote relay or OBS WebSocket on your network — need network access.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>Can I try it in the browser first?</summary>
+      <div class="faq-body"><p>Yes. The <a href="demo/">interactive demo</a> runs the real dashboard interface with synthetic stream data. It does not contact a local StreamKit server, use real credentials or start a real stream.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>Can I test it without a streaming account?</summary>
+      <div class="faq-body"><p>Yes. Follow the <a href="https://github.com/saftman/streamkit/blob/main/docs/guides/local-test-stream.md">local test guide</a> to send synthetic video with FFmpeg to a local MediaMTX relay over RTMP or SRT. The dashboard reads the relay on the same machine, so no platform key is needed.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>Can StreamKit switch OBS scenes automatically?</summary>
+      <div class="faq-body"><p>Not automatically yet. Automatic scene switching and encoder control remain on the <a href="roadmap.html">roadmap</a>. Current source builds after v1.0.0 support manual scene switching only after an explicit opt-in in setup; it is disabled by default and opt-out is protected. Manual switching is not in the v1.0.0 download.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>Does StreamKit start or stop my stream remotely?</summary>
+      <div class="faq-body"><p>No. Remote stream start/stop and encoder control are not implemented. Your encoder and OBS remain in control of the stream. StreamKit monitors, probes and prepares local assets; it does not fake unavailable controls.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>How does StreamKit protect stream keys and remote access?</summary>
+      <div class="faq-body"><p>Secrets stay in a private local setup file and are masked in logs, exports, diagnostics and state snapshots. For remote dashboard access, use TLS or a trusted TLS tunnel with <code>STREAMKIT_DASHBOARD_TOKEN</code> (at least 16 characters) and an explicit host allowlist. Overlay access uses a separate read-only token, <code>STREAMKIT_OVERLAY_TOKEN</code>, which can only read connection status and bitrate.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>Which Python versions and platforms are supported?</summary>
+      <div class="faq-body"><p>Source installs need Python 3.9 or newer. GitHub Releases provides desktop and CLI builds for Windows x64, Linux x64 and macOS arm64. CI tests Python 3.9–3.13 on Ubuntu and Windows tests for 3.11 and 3.13. Desktop builds are unsigned; verify downloads against <code>SHA256SUMS.txt</code>.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>Is the PyPI package the same project?</summary>
+      <div class="faq-body"><p>No. The PyPI name <code>streamkit</code> belongs to a separate project. Use the wheel attached to GitHub Releases or install from a source checkout.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>How do I contribute or get help?</summary>
+      <div class="faq-body"><p>Pick an available <a href="https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22">good first issue</a>, comment with a short plan and wait for assignment before starting. Read the <a href="contributors.html">contributors page</a> and <a href="https://github.com/saftman/streamkit/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>. For help, use <a href="https://github.com/saftman/streamkit/discussions">Discussions</a> or the <a href="https://github.com/saftman/streamkit/blob/main/docs/guides/troubleshooting.md">troubleshooting guide</a>.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>How do I report a bug or a security issue?</summary>
+      <div class="faq-body"><p>For bugs, open a GitHub issue with the StreamKit version or commit, Python version, OS, OBS/MediaMTX versions if relevant, steps and sanitised output. Use synthetic placeholders — never post real stream keys or passwords. For suspected vulnerabilities, follow <a href="https://github.com/saftman/streamkit/security/policy">SECURITY.md</a> and use GitHub private vulnerability reporting instead of a public issue.</p></div>
+    </details>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="cta-panel reveal">
+      <h2>Still have a question?</h2>
+      <p class="lead">Ask in Discussions or read the full documentation set in the repository.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/saftman/streamkit/discussions">Ask in Discussions</a>
+        <a class="btn btn-secondary" href="docs.html">Browse docs</a>
+      </div>
+    </div>
+  </div>
+</section>

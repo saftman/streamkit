@@ -6,7 +6,8 @@ on:
     paths:
       - 'site/**'
       - 'docs/assets/social-preview.png'
-      - 'docs/screenshots/dashboard-desktop.png'
+      - 'docs/assets/architecture.svg'
+      - 'docs/screenshots/**'
       - 'streamkit/web/**'
       - 'scripts/build_demo_site.py'
       - '.github/workflows/pages.yml'

@@ -1,0 +1,61 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Changelog</span>
+    <h1><span class="gradient-text">What shipped, when.</span></h1>
+    <p class="lead">StreamKit is released on GitHub with checksums, release notes and verification records. Features merged after v1.0.0 are listed separately because they are not part of the current stable download yet.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/saftman/streamkit/releases/latest">Latest release</a>
+      <a class="btn btn-secondary" href="https://github.com/saftman/streamkit/blob/main/CHANGELOG.md">Full changelog on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container narrow">
+    <div class="timeline">
+      <section class="timeline-item reveal">
+        <span class="when">UNRELEASED · MAIN</span>
+        <h3>After v1.0.0 — local tools and website redesign</h3>
+        <p>Available in source builds and the next release; not included in the v1.0.0 downloads below.</p>
+        <ul>
+          <li>Opt-in manual OBS scene switching in setup, disabled by default (#8).</li>
+          <li>Recordings organizer CLI with dry-run, templates, collision protection and JSON output (#73).</li>
+          <li>Strict JSON preset profiles and <code>streamkit presets --profiles</code> (#75).</li>
+          <li>Watchdog JSON Lines replay, JSON events and run summaries (#77).</li>
+          <li>Stricter SRT validation without echoing secrets, plus IPv6 and encoding tests (#78).</li>
+          <li>Local plugin manifest discovery and <code>streamkit plugins list</code> (#52).</li>
+          <li>Validated non-secret CLI configuration with <code>config path|show|validate</code> (#88).</li>
+          <li>BELABOX/SRTLA gateway and Windows remote-streaming guides (#97, #256).</li>
+          <li>Dashboard design-system guide and typography/focus tokens (#45), accessible shared confirmation dialog (#70).</li>
+          <li>Documentation updates, parse_ingest API reference and this completely redesigned public website.</li>
+        </ul>
+      </section>
+      <section class="timeline-item reveal">
+        <span class="when">2026-12-28 · STABLE</span>
+        <h3>StreamKit v1.0.0 — first stable release</h3>
+        <p>First stable release of the free, open-source MIT toolkit for local IRL streaming.</p>
+        <ul>
+          <li>Installation diagnostics, OBS Browser Source overlays and remote relay monitoring via SSH.</li>
+          <li>Read-only session history and batch ingest tools.</li>
+          <li>Standalone desktop and CLI builds for Windows x64, Linux x64 and macOS arm64.</li>
+          <li>Pure Python standard library runtime, Python 3.9+.</li>
+        </ul>
+        <p style="margin-top:12px"><a class="btn btn-secondary btn-small" href="https://github.com/saftman/streamkit/releases/tag/v1.0.0">Release notes &amp; assets</a> <a class="btn btn-ghost btn-small" href="https://github.com/saftman/streamkit/blob/main/docs/releases/v1.0.0.md">Verification record</a></p>
+      </section>
+      <section class="timeline-item reveal">
+        <span class="when">ALPHA · PRE-RELEASE</span>
+        <h3>Alpha releases</h3>
+        <p>Early builds that shaped the relay setup, dashboard, OBS probe and overlay workflow.</p>
+        <ul>
+          <li><a href="https://github.com/saftman/streamkit/blob/main/docs/releases/v0.3.0-alpha.md" style="color:#9fc6ff">v0.3.0-alpha notes</a></li>
+          <li><a href="https://github.com/saftman/streamkit/blob/main/docs/releases/v0.2.0-alpha.md" style="color:#9fc6ff">v0.2.0-alpha notes</a></li>
+          <li><a href="https://github.com/saftman/streamkit/blob/main/docs/releases/v0.1.0-alpha.md" style="color:#9fc6ff">v0.1.0-alpha notes</a></li>
+        </ul>
+      </section>
+    </div>
+    <div class="callout green" style="margin-top:24px">
+      <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg>
+      <p>Every release is shipped with <code>SHA256SUMS.txt</code>. Release verification records separate tested platforms from untested hardware and network paths.</p>
+    </div>
+  </div>
+</section>

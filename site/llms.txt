@@ -2,22 +2,30 @@
 
 > StreamKit is an open-source local dashboard and Python toolkit for IRL streaming with OBS Studio and MediaMTX.
 
-GitHub Releases lists the available downloads and checksums. StreamKit reads MediaMTX relay measurements and discovers OBS scenes through OBS WebSocket. Live OBS scene switching and encoder control are still planned. The app can be tested locally without a streaming account. The public browser demo shows the dashboard interface with synthetic data.
+StreamKit runs locally or on infrastructure you control. There is no StreamKit account, cloud service or telemetry. It reads MediaMTX relay measurements, discovers OBS scenes through OBS WebSocket 5 and prepares local overlays. Manual OBS scene switching is opt-in in current source builds after v1.0.0; automatic scene switching, encoder control and remote stream start/stop remain unavailable. The public browser demo shows the real dashboard interface with synthetic data.
 
-## Project links
+## Project pages
 
-- [Project home](https://saftman.github.io/streamkit/)
+- [Home](https://saftman.github.io/streamkit/)
+- [Features](https://saftman.github.io/streamkit/features.html)
+- [Downloads](https://saftman.github.io/streamkit/downloads.html)
+- [Getting started](https://saftman.github.io/streamkit/getting-started.html)
+- [Documentation](https://saftman.github.io/streamkit/docs.html)
+- [Contributors](https://saftman.github.io/streamkit/contributors.html)
+- [Changelog](https://saftman.github.io/streamkit/changelog.html)
+- [Roadmap](https://saftman.github.io/streamkit/roadmap.html)
+- [FAQ](https://saftman.github.io/streamkit/faq.html)
 - [Interactive browser demo with synthetic data](https://saftman.github.io/streamkit/demo/)
-- [Official source and README](https://github.com/saftman/streamkit)
-- [Official downloads](https://github.com/saftman/streamkit/releases)
-- [v1.0.0 features and verification](https://github.com/saftman/streamkit/blob/main/docs/releases/v1.0.0.md)
-- [Dashboard UI/UX redesign](https://github.com/saftman/streamkit/milestone/11)
-- [First stream and relay setup](https://github.com/saftman/streamkit/blob/main/docs/guides/first-stream.md)
-- [Measure a local test stream without a streaming account](https://github.com/saftman/streamkit/blob/main/docs/guides/local-test-stream.md)
-- [OBS configuration and overlays](https://github.com/saftman/streamkit/blob/main/docs/guides/obs-configuration.md)
-- [Ingest URL formats](https://github.com/saftman/streamkit/blob/main/docs/ingest-urls.md)
-- [Roadmap and release verification](https://github.com/saftman/streamkit/blob/main/ROADMAP.md)
-- [Community and local testing](https://github.com/saftman/streamkit/discussions)
+
+## Official links
+
+- [Source, issues and README](https://github.com/saftman/streamkit)
+- [GitHub Releases](https://github.com/saftman/streamkit/releases)
+- [v1.0.0 release and verification](https://github.com/saftman/streamkit/blob/main/docs/releases/v1.0.0.md)
+- [Contributor table](https://github.com/saftman/streamkit/blob/main/CONTRIBUTORS.md)
+- [Contributing guide](https://github.com/saftman/streamkit/blob/main/CONTRIBUTING.md)
+- [Roadmap](https://github.com/saftman/streamkit/blob/main/ROADMAP.md)
+- [Community discussions](https://github.com/saftman/streamkit/discussions)
 - [MIT license](https://github.com/saftman/streamkit/blob/main/LICENSE)
 
 The PyPI name streamkit belongs to a separate project. Use this repository or its GitHub release assets for installation.

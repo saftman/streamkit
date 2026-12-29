@@ -1,0 +1,93 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Contributors &amp; community</span>
+    <h1><span class="gradient-text">Built in the open, by real people.</span></h1>
+    <p class="lead">StreamKit is maintained by its founder and improved by external contributors around the world — designers, testers, writers and engineers. Every number on this page comes from the public GitHub repository.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22">Find a good first issue <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></a>
+      <a class="btn btn-secondary" href="https://github.com/saftman/streamkit/blob/main/CONTRIBUTING.md">Contributing guide</a>
+      <a class="btn btn-ghost" href="https://github.com/saftman/streamkit/discussions">Discussions</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="stat-strip reveal">
+      <div class="stat"><strong>{{stat_contributors}}</strong><span>Human contributors</span></div>
+      <div class="stat"><strong>{{stat_merged_prs}}</strong><span>Merged pull requests</span></div>
+      <div class="stat"><strong>{{stat_issues_patched}}</strong><span>Issues closed by PRs</span></div>
+      <div class="stat"><strong>{{stat_stars}}</strong><span>GitHub stars</span></div>
+    </div>
+    <p class="small muted" style="margin-top:10px">Synced from GitHub · last merged PR: {{contributors_updated}} · <a href="https://github.com/saftman/streamkit/graphs/contributors" style="color:#9fc6ff">GitHub contributor graph</a></p>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="community-panel reveal">
+      <div class="community-canvas-wrap">
+        <canvas id="community-canvas" aria-label="Community constellation of StreamKit contributors"></canvas>
+        <span class="community-canvas-label">Live community map · real GitHub avatars</span>
+      </div>
+      <div class="community-copy">
+        <span class="eyebrow">Community constellation</span>
+        <h2>A small team with a wide reach.</h2>
+        <p class="lead">Each node is a real contributor from the public GitHub repository, linked to their merged work and profile. The founder and volunteer lead designer are marked on their cards below.</p>
+        <div class="community-meta">
+          <span class="badge badge-blue">Founder &amp; maintainer</span>
+          <span class="badge">Lead designer</span>
+          <span class="badge badge-green">External contributors</span>
+          <span class="badge">Bots excluded from people list</span>
+        </div>
+        <p class="small muted" style="margin-top:18px">Data source: GitHub contributors API and merged pull requests, refreshed by the repository's automated workflow. No invented profiles, activity or statistics.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="people-title">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">The people behind StreamKit</span>
+      <h2 id="people-title">Contributors with merged work.</h2>
+      <p class="lead">Sorted by merged pull requests. Counts come from merged PRs and linked closing issues; the contribution count includes all public repository contributions reported by GitHub.</p>
+    </div>
+    <div class="contributor-grid">
+      {{contributor_cards}}
+    </div>
+    <p class="small muted" style="margin-top:22px">Automation accounts and dependency bots are excluded from this list. See the complete generated table in <a href="https://github.com/saftman/streamkit/blob/main/CONTRIBUTORS.md" style="color:#9fc6ff">CONTRIBUTORS.md</a>.</p>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="join-title">
+  <div class="container">
+    <div class="section-head center reveal">
+      <span class="eyebrow">How to contribute</span>
+      <h2 id="join-title">Your first pull request is welcome here.</h2>
+      <p class="lead">Good first issues are reserved for new contributors. Leave a short plan, wait for assignment, and the maintainers will guide the review.</p>
+    </div>
+    <div class="grid-3">
+      <article class="card reveal"><span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-book"></use></svg></span><h3>1 · Read the rules</h3><p>Read CONTRIBUTING.md and the Code of Conduct. Check recent comments and open pull requests before starting work.</p><div style="margin-top:18px"><a class="btn btn-secondary btn-small" href="https://github.com/saftman/streamkit/blob/main/CONTRIBUTING.md">Contributing guide</a></div></article>
+      <article class="card reveal"><span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-spark"></use></svg></span><h3>2 · Pick an issue</h3><p>Choose an unassigned good first issue, or a larger task marked help wanted. Comment with a short plan and wait for maintainer confirmation.</p><div style="margin-top:18px"><a class="btn btn-secondary btn-small" href="https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22">Good first issues</a></div></article>
+      <article class="card reveal"><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-terminal"></use></svg></span><h3>3 · Ship and review</h3><p>Open a focused pull request with tests and honest verification notes. Use synthetic URLs and placeholders; never include secrets or local paths.</p><div style="margin-top:18px"><a class="btn btn-secondary btn-small" href="https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22">Help-wanted issues</a></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="cta-panel reveal">
+      <h2>Help us make StreamKit better.</h2>
+      <p class="lead">Try a build, test a guide, share a design review, or support the project with a star on GitHub.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/saftman/streamkit/stargazers"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-spark"></use></svg> Star StreamKit</a>
+        <a class="btn btn-secondary" href="https://github.com/saftman/streamkit/blob/main/CONTRIBUTORS.md">Contributor table</a>
+        <a class="btn btn-ghost" href="https://github.com/saftman/streamkit/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script id="contributors-data" type="application/json">{{contributors_json}}</script>
+<script src="assets/js/contributors.js" defer></script>

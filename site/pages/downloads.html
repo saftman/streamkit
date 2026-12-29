@@ -1,0 +1,113 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Downloads</span>
+    <h1><span class="gradient-text">Run StreamKit on your own machine.</span></h1>
+    <p class="lead">Latest stable release: <strong>v1.0.0</strong>. Desktop apps and portable CLI builds are available for Windows x64, Linux x64 and macOS arm64. Free and open source under the MIT license.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/saftman/streamkit/releases/latest"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-download"></use></svg> Open GitHub Releases</a>
+      <a class="btn btn-secondary" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+      <a class="btn btn-ghost" href="getting-started.html">Installation guide</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="callout" style="margin-bottom:26px">
+      <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-shield"></use></svg>
+      <p><strong>Verify before first launch.</strong> Desktop builds are unsigned: Windows SmartScreen may warn you and macOS may block the app until you allow it in System Settings → Privacy &amp; Security. Compare your file with <code>SHA256SUMS.txt</code> before running it.</p>
+    </div>
+    <div class="download-grid">
+      <article class="download-card reveal">
+        <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-monitor"></use></svg> Windows x64</h3>
+        <span class="sub">Windows 10/11 · x64</span>
+        <ul>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Desktop app opens the dashboard automatically.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Extract, then double-click <code>StreamKit.exe</code>.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Portable archive and standalone CLI also available.</li>
+        </ul>
+        <a class="btn btn-primary" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-windows-x64-desktop.zip">Download desktop .zip</a>
+        <a class="btn btn-secondary" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-windows-x64-portable.zip">Download portable .zip</a>
+        <a class="btn btn-ghost" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-windows-x64.exe">Standalone CLI .exe</a>
+      </article>
+      <article class="download-card reveal">
+        <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-terminal"></use></svg> Linux x64</h3>
+        <span class="sub">x86_64 Linux · glibc</span>
+        <ul>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Extract and run <code>StreamKit</code> or <code>StreamKit.desktop</code>.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Choose “Allow launching” if your desktop asks.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Portable CLI archive for servers and scripts.</li>
+        </ul>
+        <a class="btn btn-primary" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-linux-x64-desktop.tar.gz">Download desktop .tar.gz</a>
+        <a class="btn btn-secondary" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-linux-x64-portable.tar.gz">Download portable .tar.gz</a>
+        <a class="btn btn-ghost" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-linux-x64">Standalone CLI binary</a>
+      </article>
+      <article class="download-card reveal">
+        <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-monitor"></use></svg> macOS arm64</h3>
+        <span class="sub">Apple Silicon · arm64</span>
+        <ul>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Extract and open <code>StreamKit.app</code>.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> If blocked, allow it in Privacy &amp; Security after checking the digest.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> CLI builds are not notarized by Apple.</li>
+        </ul>
+        <a class="btn btn-primary" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-macos-arm64-desktop.zip">Download desktop .zip</a>
+        <a class="btn btn-secondary" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-macos-arm64-portable.tar.gz">Download portable .tar.gz</a>
+        <a class="btn btn-ghost" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-macos-arm64">Standalone CLI binary</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="source-title">
+  <div class="container split">
+    <div class="reveal">
+      <span class="eyebrow">From source &amp; Python</span>
+      <h2 id="source-title">Install the Python package from a checkout.</h2>
+      <p class="lead">StreamKit needs Python 3.9 or newer and has no runtime dependencies outside the standard library. A wheel is attached to each GitHub Release for offline installation.</p>
+      <div class="callout green" style="margin-top:22px">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg>
+        <p>The PyPI package named <code>streamkit</code> belongs to a separate project. Use GitHub Releases or this checkout. Desktop downloads for Windows, Linux and macOS include Python.</p>
+      </div>
+      <p style="margin-top:20px"><a class="btn btn-secondary" href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-1.0.0-py3-none-any.whl">Download wheel</a> <a class="btn btn-ghost" href="docs.html#install">Install docs</a></p>
+    </div>
+    <div class="reveal">
+      <div class="code-card">
+        <div class="code-head"><span>Source install</span><span>bash / PowerShell</span></div>
+        <pre>git clone https://github.com/saftman/streamkit.git
+cd streamkit
+python -m venv .venv
+
+<span class="c"># Windows PowerShell</span>
+.\.venv\Scripts\Activate.ps1
+<span class="c"># Linux / macOS</span>
+source .venv/bin/activate
+
+python -m pip install .
+streamkit --version
+streamkit dashboard</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">Release details</span>
+      <h2>Verify your download.</h2>
+      <p class="lead">Every release ships with <code>SHA256SUMS.txt</code>. Compare the digest before the first launch. If a release is newer than v1.0.0, use the latest release page.</p>
+    </div>
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Platform</th><th>Desktop asset</th><th>CLI / portable</th><th>Checksums</th></tr></thead>
+        <tbody>
+          <tr><td>Windows x64</td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-windows-x64-desktop.zip">.zip</a></td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-windows-x64-portable.zip">portable .zip</a> · <a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-windows-x64.exe">.exe</a></td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/SHA256SUMS.txt">SHA256SUMS.txt</a></td></tr>
+          <tr><td>Linux x64</td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-linux-x64-desktop.tar.gz">.tar.gz</a></td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-linux-x64-portable.tar.gz">portable .tar.gz</a> · <a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-linux-x64">binary</a></td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/SHA256SUMS.txt">SHA256SUMS.txt</a></td></tr>
+          <tr><td>macOS arm64</td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-macos-arm64-desktop.zip">.zip</a></td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-macos-arm64-portable.tar.gz">portable .tar.gz</a> · <a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-v1.0.0-macos-arm64">binary</a></td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/SHA256SUMS.txt">SHA256SUMS.txt</a></td></tr>
+          <tr><td>Any · Python 3.9+</td><td>—</td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-1.0.0-py3-none-any.whl">.whl</a> · <a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/streamkit-1.0.0.tar.gz">sdist</a></td><td><a href="https://github.com/saftman/streamkit/releases/download/v1.0.0/SHA256SUMS.txt">SHA256SUMS.txt</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted" style="margin-top:18px">Some features merged after v1.0.0 are available in source builds and the next release. See the <a href="changelog.html" style="color:#9fc6ff">changelog</a> and <a href="https://github.com/saftman/streamkit/releases" style="color:#9fc6ff">all releases</a>.</p>
+  </div>
+</section>

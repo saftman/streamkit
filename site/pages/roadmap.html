@@ -1,0 +1,72 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Roadmap</span>
+    <h1><span class="gradient-text">What works today. What comes next.</span></h1>
+    <p class="lead">StreamKit is developed in four useful phases. This roadmap is a direction, not a promise of dates. Verified features are separated from experimental paths and future plans.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/saftman/streamkit/blob/main/ROADMAP.md">Full roadmap on GitHub</a>
+      <a class="btn btn-secondary" href="https://github.com/saftman/streamkit/milestones">Milestones</a>
+      <a class="btn btn-ghost" href="changelog.html">Changelog</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="grid-2">
+      <article class="roadmap-col now reveal">
+        <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-spark"></use></svg> 1.1 · Plug &amp; Play <span class="badge badge-green" style="margin-left:auto">In progress</span></h3>
+        <p>Automatic MediaMTX installation, port-conflict handling, network detection and working OBS automation.</p>
+        <ul>
+          <li><strong>Available:</strong> setup wizard, OBS connection test, read-only scene discovery, generated MediaMTX config, offline diagnostics, <code>streamkit manage</code> and <code>streamkit connect</code> in source.</li>
+          <li><strong>Source since v1.0.0:</strong> managed MediaMTX install/configure/start/stop/status and manual opt-in OBS scene switching in setup.</li>
+          <li><strong>Still open:</strong> automatic scene switching and stream control, firewall/dependency checks in first-run setup, starting managed MediaMTX from the desktop app, clean Windows VM verification.</li>
+        </ul>
+      </article>
+      <article class="roadmap-col next reveal">
+        <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-globe"></use></svg> 1.2 · Connect <span class="badge badge-blue" style="margin-left:auto">Planned</span></h3>
+        <p>Remote streaming, VPN integration, QR-code pairing, firewall setup and connection tests.</p>
+        <ul>
+          <li><strong>Available:</strong> StreamKit Connect dashboard, LAN and VPS guides, remote dashboard token and TLS options, read-only relay monitoring through a local SSH tunnel, remote streaming planning docs.</li>
+          <li><strong>Still open:</strong> opt-in UPnP/NAT-PMP/PCP helper with explicit approval, dynamic DNS, real remote connectivity test from another network, WireGuard per-device pairing with QR codes and revocation, mobile companion evaluation.</li>
+        </ul>
+      </article>
+      <article class="roadmap-col next reveal">
+        <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-activity"></use></svg> 1.3 · Reliability <span class="badge badge-blue" style="margin-left:auto">Partial</span></h3>
+        <p>SRTLA bonding, automatic reconnection, backup streams and reliable BRB scenes.</p>
+        <ul>
+          <li><strong>Available:</strong> reliability state machine with watchdog timeout and failover, ingest source failover (not network bonding), BRB scene collection generator, connection overlays, local health and bitrate monitoring.</li>
+          <li><strong>Still open:</strong> SRTLA bonding needs a separate receiver/gateway (documented, not bundled); automatic delivery of reliability-engine transitions to OBS; recovery after PC restart and real mobile network switching tests; BRB import checks on each platform.</li>
+        </ul>
+      </article>
+      <article class="roadmap-col reveal">
+        <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-users"></use></svg> 2.0 · Complete IRL Toolkit</h3>
+        <p>Mobile control, complete monitoring, automatic updates and the simplest possible setup.</p>
+        <ul>
+          <li>Phone-friendly remote control and complete monitoring coverage.</li>
+          <li>Signed automatic updates and clean-install release QA.</li>
+          <li>One-click mobile setup wizard with QR code.</li>
+          <li>Translation catalogs, dashboard UI/UX redesign and community plugins.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">How we build</span>
+      <h2>Honest labels beat marketing promises.</h2>
+    </div>
+    <div class="grid-3">
+      <article class="card reveal"><span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg></span><h3>Tested before “available”</h3><p>Release checks record the revision, platform, steps and actual outcome. Missing evidence is marked untested, not assumed working.</p></article>
+      <article class="card reveal"><span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-shield"></use></svg></span><h3>Local by default</h3><p>New features must work on your machine or infrastructure you control. No mandatory cloud, account or telemetry is added.</p></article>
+      <article class="card reveal"><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-terminal"></use></svg></span><h3>Small, reviewable steps</h3><p>Features ship as focused pull requests with tests, docs and truthful notes about what was not verified.</p></article>
+    </div>
+    <div class="callout green" style="margin-top:24px">
+      <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-users"></use></svg>
+      <p>Want to move a roadmap item forward? Browse <a href="https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22">help-wanted issues</a> or read the <a href="contributors.html">contributor guide</a>.</p>
+    </div>
+  </div>
+</section>

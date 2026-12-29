@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{canonical}}">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#05070b">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="StreamKit">
+  <meta property="og:title" content="{{og_title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:url" content="{{canonical}}">
+  <meta property="og:image" content="https://saftman.github.io/streamkit/preview.png">
+  <meta property="og:image:alt" content="StreamKit — local IRL streaming toolkit">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{og_title}}">
+  <meta name="twitter:description" content="{{description}}">
+  <meta name="twitter:image" content="https://saftman.github.io/streamkit/preview.png">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <noscript><style>.reveal { opacity: 1; transform: none; } .nav-toggle { display: none; }</style></noscript>
+  {{json_ld}}
+</head>
+<body class="{{body_class}}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" data-site-header>
+    <div class="nav-wrap">
+      <a class="brand" href="index.html" aria-label="StreamKit home">
+        <img src="streamkit-logo.svg" width="30" height="30" alt="">
+        <span>StreamKit</span>
+      </a>
+      <nav class="primary-nav" id="primary-nav" aria-label="Main navigation">
+        <a href="features.html" data-nav="features">Features</a>
+        <a href="downloads.html" data-nav="downloads">Downloads</a>
+        <a href="getting-started.html" data-nav="getting-started">Get started</a>
+        <a href="docs.html" data-nav="docs">Docs</a>
+        <a href="contributors.html" data-nav="contributors">Community</a>
+        <a href="changelog.html" data-nav="changelog">Changelog</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="icon-btn" href="https://github.com/saftman/streamkit" aria-label="StreamKit on GitHub" rel="noopener">
+          <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-github"></use></svg>
+        </a>
+        <a class="btn btn-small btn-primary nav-cta" href="demo/">Live demo</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    {{body}}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html" aria-label="StreamKit home">
+          <img src="streamkit-logo.svg" width="28" height="28" alt="">
+          <span>StreamKit</span>
+        </a>
+        <p>Your PC. Your Stream. Your Rules. A free, open-source, self-hosted IRL streaming toolkit.</p>
+        <div class="footer-badges">
+          <span class="badge">MIT License</span>
+          <span class="badge">Python 3.9+</span>
+          <span class="badge">v1.0.0</span>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h2>Product</h2>
+        <a href="features.html">Features</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="demo/">Interactive demo</a>
+        <a href="roadmap.html">Roadmap</a>
+      </div>
+      <div class="footer-col">
+        <h2>Resources</h2>
+        <a href="docs.html">Documentation</a>
+        <a href="faq.html">FAQ</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="https://github.com/saftman/streamkit/releases">GitHub Releases</a>
+        <a href="docs.html#troubleshooting">Troubleshooting</a>
+      </div>
+      <div class="footer-col">
+        <h2>Community</h2>
+        <a href="contributors.html">Contributors</a>
+        <a href="https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22">Good first issues</a>
+        <a href="https://github.com/saftman/streamkit/blob/main/CONTRIBUTING.md">Contributing</a>
+        <a href="https://github.com/saftman/streamkit/discussions">Discussions</a>
+        <a href="https://github.com/saftman/streamkit/security/policy">Security</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 StreamKit contributors. Built in the open under the MIT license.</p>
+      <p class="footer-note">StreamKit is an independent project. OBS Studio, MediaMTX and IRL Pro are separate projects with their own licenses.</p>
+    </div>
+  </footer>
+  <script src="assets/js/site.js" defer></script>
+  {{page_scripts}}
+</body>
+</html>

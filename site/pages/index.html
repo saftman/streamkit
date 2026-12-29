@@ -1,0 +1,316 @@
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="badge badge-blue"><span class="dot"></span> v1.0.0 · free &amp; open source</span>
+      <h1><span class="gradient-text">Your PC. Your Stream.<br>Your Rules.</span></h1>
+      <p class="lead">The self-hosted IRL streaming toolkit for OBS and MediaMTX. Monitor your relay, test OBS, prepare overlays and keep every key on your own machine.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="demo/">Try the live demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></a>
+        <a class="btn btn-secondary" href="downloads.html"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-download"></use></svg> Download</a>
+        <a class="btn btn-ghost" href="https://github.com/saftman/streamkit" rel="noopener">View on GitHub</a>
+      </div>
+      <div class="hero-meta">
+        <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> No account required</span>
+        <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> No telemetry</span>
+        <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> MIT licensed</span>
+      </div>
+    </div>
+    <div class="hero-stage" aria-label="StreamKit dashboard on desktop and phone with synthetic test data">
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="scene" data-scene>
+        <div class="scene-halo" aria-hidden="true"></div>
+        <div class="scene-ring one" aria-hidden="true"></div>
+        <div class="scene-ring two" aria-hidden="true"></div>
+        <div class="device-desktop">
+          <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i><span class="browser-url">127.0.0.1 · StreamKit dashboard</span></div>
+          <div class="device-screen">
+            <img src="assets/img/dashboard-desktop.png" width="1440" height="1320" alt="StreamKit desktop dashboard showing live bitrate, ingest health and OBS status with synthetic data" fetchpriority="high">
+          </div>
+        </div>
+        <div class="device-phone">
+          <img src="assets/img/dashboard-mobile.png" width="780" height="1688" alt="StreamKit mobile dashboard with live status and bottom control bar" fetchpriority="high">
+        </div>
+        <div class="scene-chip live"><span class="dot" style="color:var(--green)"></span><span><strong>Live</strong>3,420 kbps</span></div>
+        <div class="scene-chip obs"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-scan"></use></svg><span><strong>OBS connected</strong>Scene: Live</span></div>
+        <div class="scene-chip rate"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-wave"></use></svg><span><strong>Incoming bitrate</strong>Above threshold</span></div>
+      </div>
+      <p class="scene-caption">Actual dashboard screens · synthetic test data</p>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="stat-strip reveal">
+      <div class="stat"><strong>{{stat_contributors}}</strong><span>Open-source contributors</span></div>
+      <div class="stat"><strong>{{stat_merged_prs}}</strong><span>Merged pull requests</span></div>
+      <div class="stat"><strong>{{stat_stars}}</strong><span>GitHub stars</span></div>
+      <div class="stat"><strong>0</strong><span>Runtime dependencies</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="story-title">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">The missing link</span>
+      <h2 id="story-title">IRL streaming should not feel like blind flying.</h2>
+      <p class="lead">Your phone encodes. MediaMTX receives. OBS composites. When something drops, you need answers on your own screen — not another cloud subscription.</p>
+    </div>
+    <div class="story-grid" data-story>
+      <div class="story-visual reveal">
+        <div class="story-frame">
+          <div class="story-stage">
+            <img src="assets/img/dashboard-desktop.png" width="1440" height="1320" alt="StreamKit dashboard with local relay measurements and OBS state" loading="lazy" decoding="async">
+            <div class="story-panel is-active" data-panel="ingest">
+              <strong><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-wave"></use></svg> Ingest health</strong>
+              <p>See the incoming bitrate, active source and low-bitrate threshold. Values are labelled measured, estimated or unavailable.</p>
+            </div>
+            <div class="story-panel" data-panel="obs">
+              <strong><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-scan"></use></svg> OBS connection</strong>
+              <p>Probe OBS WebSocket 5 locally and inspect your scene list. Manual scene switching is opt-in in current source builds.</p>
+            </div>
+            <div class="story-panel" data-panel="overlay">
+              <strong><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-layers"></use></svg> Local overlays</strong>
+              <p>Preview and export BRB, offline and low-bitrate messages as self-contained HTML Browser Sources.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ol class="story-steps">
+        <li class="story-step is-active" data-step="ingest" data-default="true">
+          <span class="step-no">01 · RECEIVE</span>
+          <h3>Know the signal reached your relay.</h3>
+          <p>Generate a MediaMTX configuration for RTMP and SRT, then watch the incoming bitrate and source in one local dashboard. No streaming account needed for a local test.</p>
+        </li>
+        <li class="story-step" data-step="obs">
+          <span class="step-no">02 · PROBE</span>
+          <h3>See what OBS is doing.</h3>
+          <p>Connect through OBS WebSocket 5 to read the current scene and connection state. Switching is a deliberate opt-in, and automatic switching stays honest on the roadmap.</p>
+        </li>
+        <li class="story-step" data-step="overlay">
+          <span class="step-no">03 · REACT</span>
+          <h3>Show a clear status on air.</h3>
+          <p>Use local BRB, offline and low-bitrate overlays, or export a single HTML file for an OBS Browser Source. Connection warnings can update without exposing your dashboard.</p>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="demo-title">
+  <div class="container">
+    <div class="section-head center reveal">
+      <span class="eyebrow">Live product showcase</span>
+      <h2 id="demo-title">Explore the real dashboard before you install.</h2>
+      <p class="lead">The browser demo runs the actual StreamKit dashboard interface with synthetic stream data. It needs no server, no credentials and no streaming account.</p>
+    </div>
+    <div class="showcase-shell reveal">
+      <div class="showcase-top">
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="url">saftman.github.io/streamkit/demo · synthetic data</div>
+      </div>
+      <div class="showcase-frame">
+        <button class="demo-poster" type="button" data-demo-poster aria-label="Load the interactive StreamKit demo">
+          <span class="play-btn" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg></span>
+          <strong>Load the interactive dashboard</strong>
+          <span>Real StreamKit interface · synthetic data · no install</span>
+        </button>
+        <iframe data-src="demo/" title="Interactive StreamKit dashboard demo with synthetic data" loading="lazy" hidden></iframe>
+      </div>
+      <div class="showcase-notes">
+        <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Runs locally in your browser</span>
+        <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Clearly labelled simulated data</span>
+        <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> <a href="demo/">Open full-screen demo</a></span>
+      </div>
+    </div>
+    <div class="flow reveal" aria-label="How StreamKit fits the IRL streaming chain">
+      <div class="flow-node"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-phone"></use></svg><strong>Phone / backpack rig</strong><span>IRL Pro, Larix or another SRT/RTMP encoder sends video to your relay.</span></div>
+      <div class="flow-node"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-activity"></use></svg><strong>MediaMTX relay</strong><span>Receives RTMP, SRT or SRTLA on your PC, LAN or VPS.</span></div>
+      <div class="flow-node"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-monitor"></use></svg><strong>OBS Studio</strong><span>Reads the local relay as a Media Source and broadcasts to your platform.</span></div>
+      <div class="flow-node"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-spark"></use></svg><strong>StreamKit local dashboard</strong><span>Monitors health, probes OBS, builds overlays and watches for drops.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="features-title">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">Built for the whole chain</span>
+      <h2 id="features-title">One honest toolkit. No cloud lock-in.</h2>
+      <p class="lead">Every feature is designed to work locally or on infrastructure you control, with clear labels for what is measured and what is still planned.</p>
+    </div>
+    <div class="bento">
+      <article class="card span-3 reveal">
+        <span class="card-glow" aria-hidden="true"></span>
+        <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-shield"></use></svg></span>
+        <h3>Local and private by design</h3>
+        <p>No StreamKit account, no cloud service and no telemetry. Secrets stay in a private local setup file and are masked in logs, exports, diagnostics and state snapshots.</p>
+        <div class="mini-tags"><span class="badge">Loopback server</span><span class="badge">Masked output</span><span class="badge">Offline overlays</span></div>
+      </article>
+      <article class="card span-3 reveal">
+        <span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-wave"></use></svg></span>
+        <h3>Honest data, not demo numbers</h3>
+        <p>Monitoring values are labelled <code>measured</code>, <code>estimated</code> or <code>unavailable</code>, with a source and reason. Unconnected controls are disabled instead of faked.</p>
+        <div class="mini-bars" aria-hidden="true"><i style="height:62%"></i><i style="height:78%"></i><i style="height:70%"></i><i style="height:86%"></i><i style="height:81%"></i><i style="height:92%"></i><i style="height:74%"></i><i style="height:88%"></i><i style="height:96%"></i><i style="height:82%"></i><i style="height:90%"></i><i style="height:84%"></i></div>
+      </article>
+      <article class="card span-2 reveal">
+        <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-terminal"></use></svg></span>
+        <h3>Relay &amp; URL toolkit</h3>
+        <p>Parse and mask RTMP, SRT and SRTLA URLs, generate MediaMTX relay configs and use bitrate presets for your connection.</p>
+        <div class="code-line"><span class="prompt">$</span> streamkit presets --profiles</div>
+      </article>
+      <article class="card span-2 reveal">
+        <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-scan"></use></svg></span>
+        <h3>OBS WebSocket 5</h3>
+        <p>Discover OBS scenes and connection state locally. Manual scene switching is opt-in in current source builds; automatic switching remains on the roadmap.</p>
+        <div class="mini-tags"><span class="badge badge-green">Scene probe</span><span class="badge">Opt-in switching</span></div>
+      </article>
+      <article class="card span-2 reveal">
+        <span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-layers"></use></svg></span>
+        <h3>BRB &amp; status overlays</h3>
+        <p>Build self-contained HTML Browser Sources for BRB, offline and low-bitrate states. Preview every overlay before it goes on air.</p>
+        <div class="mini-tags"><span class="badge">BRB</span><span class="badge">Offline</span><span class="badge">Low bitrate</span></div>
+      </article>
+      <article class="card span-4 reveal">
+        <span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-activity"></use></svg></span>
+        <h3>Tools for the full workflow</h3>
+        <p>Organize recordings with dry-run templates and collision protection, define JSON preset profiles, stream watchdog events as JSON Lines, validate every SRT parameter and extend StreamKit with local read-only plugins. Configuration can live in a versioned non-secret JSON file with clear CLI &gt; environment &gt; file precedence.</p>
+        <div class="mini-tags"><span class="badge">Recordings organizer</span><span class="badge">Watchdog JSONL</span><span class="badge">Preset profiles</span><span class="badge">Plugins</span><span class="badge">Config</span></div>
+      </article>
+      <article class="card span-2 reveal">
+        <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-plug"></use></svg></span>
+        <h3>Easy to run, easy to extend</h3>
+        <p>Pure Python standard library, no runtime dependencies, standalone desktop builds and small contribution-friendly modules.</p>
+        <div class="mini-tags"><span class="badge badge-blue">Windows x64</span><span class="badge badge-blue">Linux x64</span><span class="badge badge-blue">macOS arm64</span></div>
+      </article>
+    </div>
+    <p style="margin-top:26px"><a class="btn btn-secondary" href="features.html">Explore all features <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></a></p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="privacy-title">
+  <div class="container split">
+    <div class="reveal">
+      <span class="eyebrow">Self-hosting &amp; privacy</span>
+      <h2 id="privacy-title">Your stream stays yours.</h2>
+      <p class="lead">StreamKit runs a local dashboard on loopback by default. Nothing is sent to a StreamKit server because there is no StreamKit server.</p>
+      <ul class="check-list">
+        <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Stream keys are stored privately and masked in logs, exports and diagnostics.</li>
+        <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Overlay tokens are read-only and separate from dashboard control tokens.</li>
+        <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Remote access uses your own reverse proxy or trusted TLS tunnel — no hosted middleman.</li>
+        <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Source installs need Python 3.9+ and the standard library only. No telemetry, no analytics.</li>
+      </ul>
+      <div class="actions" style="margin-top:30px;display:flex;flex-wrap:wrap;gap:12px">
+        <a class="btn btn-primary" href="getting-started.html">Start self-hosting</a>
+        <a class="btn btn-secondary" href="docs.html#security">Read security docs</a>
+      </div>
+    </div>
+    <div class="trust-visual reveal" aria-label="Local data flow diagram">
+      <div class="trust-diagram">
+        <div class="trust-row"><span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-phone"></use></svg></span><div><strong>Your encoder</strong><span>SRT / RTMP to your relay</span></div><span class="badge badge-green">On your network</span></div>
+        <div class="trust-line" aria-hidden="true"></div>
+        <div class="trust-row"><span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-activity"></use></svg></span><div><strong>MediaMTX + StreamKit</strong><span>Loopback dashboard · private config</span></div><span class="badge badge-green">Localhost</span></div>
+        <div class="trust-line" aria-hidden="true"></div>
+        <div class="trust-row"><span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-monitor"></use></svg></span><div><strong>OBS Studio</strong><span>Reads relay locally, broadcasts to your platform</span></div><span class="badge">Your destination</span></div>
+        <div class="trust-row"><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-cloud-off"></use></svg></span><div><strong>StreamKit cloud</strong><span>Does not exist — nothing to sign up for</span></div><span class="badge">No account</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="platforms-title">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">Works with your stack</span>
+      <h2 id="platforms-title">Bring your own encoder, relay and OBS.</h2>
+      <p class="lead">StreamKit fits into the IRL workflow you already use. Guides cover Windows, Linux, Docker, VPS relays, phones and remote streaming.</p>
+    </div>
+    <div class="grid-3">
+      <article class="card reveal"><span class="icon-box"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-terminal"></use></svg></span><h3>Windows, Linux &amp; macOS</h3><p>Desktop apps launch the local dashboard automatically. Portable CLI archives and standalone binaries are available for scripting and servers.</p></article>
+      <article class="card reveal"><span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-activity"></use></svg></span><h3>MediaMTX &amp; SRTLA</h3><p>Generate relay configurations, validate ingest URLs and plan BELABOX/SRTLA receiver gateways with firewall and verification steps.</p></article>
+      <article class="card reveal"><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-plug"></use></svg></span><h3>OBS Studio &amp; IRL Pro</h3><p>Use OBS WebSocket 5 for local probing and Browser Sources for overlays. IRL Pro guides cover home, mobile data and remote setups.</p></article>
+    </div>
+    <div class="pill-row reveal" aria-label="Supported protocols and formats">
+      <span class="badge">RTMP</span><span class="badge">SRT</span><span class="badge">SRTLA</span><span class="badge">OBS WebSocket 5</span><span class="badge">MediaMTX</span><span class="badge">Docker</span><span class="badge">Windows x64</span><span class="badge">Linux x64</span><span class="badge">macOS arm64</span><span class="badge">Python 3.9+</span><span class="badge">HTML Browser Sources</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="install-title">
+  <div class="container split">
+    <div class="reveal">
+      <span class="eyebrow">Getting started</span>
+      <h2 id="install-title">From download to local dashboard in minutes.</h2>
+      <p class="lead">Double-click the desktop app, or install the Python package from source. You can explore the dashboard before connecting OBS or a relay.</p>
+      <ol class="step-list" style="margin-top:28px">
+        <li><h3>Choose your build</h3><p>Download the desktop or portable archive for Windows, Linux or macOS from GitHub Releases.</p></li>
+        <li><h3>Start StreamKit</h3><p>The desktop app opens <code>127.0.0.1</code> in your browser automatically. CLI users run <code>streamkit dashboard</code>.</p></li>
+        <li><h3>Connect OBS or test locally</h3><p>Probe OBS WebSocket or follow the local test guide with FFmpeg and MediaMTX — no streaming account required.</p></li>
+      </ol>
+    </div>
+    <div class="reveal">
+      <div class="code-card">
+        <div class="code-head"><span>Quick start · source install</span><span>Python 3.9+</span></div>
+        <pre><span class="c"># clone and create an isolated environment</span>
+git clone https://github.com/saftman/streamkit.git
+cd streamkit
+python -m venv .venv
+<span class="c"># Windows: .venv\Scripts\Activate.ps1</span>
+<span class="c"># Linux / macOS:</span>
+source .venv/bin/activate
+
+python -m pip install .
+streamkit --version
+streamkit dashboard
+
+<span class="c"># or use the interactive demo in your browser</span>
+<span class="g">https://saftman.github.io/streamkit/demo/</span></pre>
+      </div>
+      <div class="callout green" style="margin-top:16px">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg>
+        <p>The PyPI name <code>streamkit</code> belongs to a separate project. Use GitHub Releases or a source checkout. Desktop builds are unsigned; verify downloads against <code>SHA256SUMS.txt</code>.</p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px">
+        <a class="btn btn-secondary" href="getting-started.html">Full setup guide</a>
+        <a class="btn btn-ghost" href="docs.html">Documentation</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="community-title">
+  <div class="container">
+    <div class="section-head center reveal">
+      <span class="eyebrow">Open-source community</span>
+      <h2 id="community-title">Built in the open by {{stat_contributors}} contributors.</h2>
+      <p class="lead">StreamKit is maintained by its founder and shaped by external contributors: designers, testers, documentation writers and engineers. Every merged pull request is public.</p>
+    </div>
+    <div class="cta-panel reveal">
+      <h2>Pick a small issue. Make a real difference.</h2>
+      <p class="lead">Good first issues are reserved for new contributors. Comment with a short plan, wait for assignment, and ship with maintainer review.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="contributors.html">Meet the contributors <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></a>
+        <a class="btn btn-secondary" href="https://github.com/saftman/streamkit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Aclaimed+-label%3Aneeds-assignment+label%3A%22good+first+issue%22">Browse good first issues</a>
+        <a class="btn btn-ghost" href="https://github.com/saftman/streamkit/blob/main/CONTRIBUTING.md">Contributing guide</a>
+      </div>
+      <div class="avatar-strip">{{contributor_avatars}}</div>
+      <p class="mini-note">Real GitHub contributors · synced automatically from the repository</p>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="cta-panel reveal">
+      <span class="badge badge-green"><span class="dot"></span> Free forever · MIT license</span>
+      <h2 style="margin-top:20px">Your next IRL stream starts local.</h2>
+      <p class="lead">Download StreamKit for your desktop, test the live demo, or star the repository to support open-source development.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="downloads.html"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-download"></use></svg> Download StreamKit</a>
+        <a class="btn btn-secondary" href="demo/">Open the demo</a>
+        <a class="btn btn-ghost" href="https://github.com/saftman/streamkit/stargazers" rel="noopener">Star on GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
