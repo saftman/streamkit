@@ -1,0 +1,395 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-29",
+  "repository": {
+    "full_name": "saftman/streamkit",
+    "html_url": "https://github.com/saftman/streamkit",
+    "description": "Local open-source dashboard for IRL streaming and OBS: monitor MediaMTX relays (RTMP/SRT), test OBS connections, and build offline HTML overlays.",
+    "stars": 3,
+    "forks": 16,
+    "open_issues": 45,
+    "license": "MIT",
+    "default_branch": "main",
+    "latest_release": {
+      "tag_name": "v1.0.0",
+      "name": "StreamKit v1.0.0",
+      "url": "https://github.com/saftman/streamkit/releases/tag/v1.0.0",
+      "published_at": "2026-12-28T21:23:41Z"
+    }
+  },
+  "totals": {
+    "contributors": 13,
+    "merged_prs": 155,
+    "issues_patched": 59,
+    "stars": 3,
+    "forks": 16
+  },
+  "roles": {
+    "saftman": "Founder & maintainer",
+    "umarcodes": "Lead designer"
+  },
+  "contributors": [
+    {
+      "login": "saftman",
+      "avatar_url": "https://avatars.githubusercontent.com/u/80041584?v=4",
+      "profile_url": "https://github.com/saftman",
+      "contributions": 67,
+      "merged_prs": 62,
+      "issues_patched": 34,
+      "role": "Founder & maintainer",
+      "is_bot": false,
+      "is_founder": true,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 281,
+          "title": "Resolve backlog issues: OBS scene switch, CLI tools, config, plugins, docs and backend hardening",
+          "url": "https://github.com/saftman/streamkit/pull/281",
+          "merged_at": "2026-12-29T22:25:29Z"
+        },
+        {
+          "number": 278,
+          "title": "Plan SRTLA backups when home upload is limited",
+          "url": "https://github.com/saftman/streamkit/pull/278",
+          "merged_at": "2026-12-29T20:03:14Z"
+        },
+        {
+          "number": 274,
+          "title": "Add an optional native OBS plugin for local StreamKit phone input",
+          "url": "https://github.com/saftman/streamkit/pull/274",
+          "merged_at": "2026-12-29T19:50:44Z"
+        }
+      ]
+    },
+    {
+      "login": "umarcodes",
+      "avatar_url": "https://avatars.githubusercontent.com/u/4945049?v=4",
+      "profile_url": "https://github.com/umarcodes",
+      "contributions": 2,
+      "merged_prs": 2,
+      "issues_patched": 2,
+      "role": "Lead designer",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": true,
+      "recent_prs": [
+        {
+          "number": 229,
+          "title": "docs: add approved Handoff logo assets",
+          "url": "https://github.com/saftman/streamkit/pull/229",
+          "merged_at": "2026-12-28T08:34:02Z"
+        },
+        {
+          "number": 117,
+          "title": "docs: add StreamKit social preview banner",
+          "url": "https://github.com/saftman/streamkit/pull/117",
+          "merged_at": "2026-12-26T22:29:19Z"
+        }
+      ]
+    },
+    {
+      "login": "elmehdibajji45-lang",
+      "avatar_url": "https://avatars.githubusercontent.com/u/252640096?v=4",
+      "profile_url": "https://github.com/elmehdibajji45-lang",
+      "contributions": 6,
+      "merged_prs": 6,
+      "issues_patched": 6,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 223,
+          "title": "feat(cli): inspect MediaMTX v3 paths and connections",
+          "url": "https://github.com/saftman/streamkit/pull/223",
+          "merged_at": "2026-12-27T20:52:38Z"
+        },
+        {
+          "number": 221,
+          "title": "feat(setup): prepare isolated portable OBS Studio instance on Windows",
+          "url": "https://github.com/saftman/streamkit/pull/221",
+          "merged_at": "2026-12-27T20:10:30Z"
+        },
+        {
+          "number": 217,
+          "title": "feat(dashboard): support read-only MediaMTX metrics through a local tunnel",
+          "url": "https://github.com/saftman/streamkit/pull/217",
+          "merged_at": "2026-12-27T18:04:47Z"
+        }
+      ]
+    },
+    {
+      "login": "zaiduuxd",
+      "avatar_url": "https://avatars.githubusercontent.com/u/140731900?v=4",
+      "profile_url": "https://github.com/zaiduuxd",
+      "contributions": 5,
+      "merged_prs": 5,
+      "issues_patched": 1,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 153,
+          "title": "docs: add troubleshooting guide",
+          "url": "https://github.com/saftman/streamkit/pull/153",
+          "merged_at": "2026-12-27T06:21:28Z"
+        },
+        {
+          "number": 124,
+          "title": "docs: add accessibility guide",
+          "url": "https://github.com/saftman/streamkit/pull/124",
+          "merged_at": "2026-12-27T02:29:18Z"
+        },
+        {
+          "number": 119,
+          "title": "docs: add frequently asked questions",
+          "url": "https://github.com/saftman/streamkit/pull/119",
+          "merged_at": "2026-12-26T22:26:42Z"
+        }
+      ]
+    },
+    {
+      "login": "aaqilmohamedkt",
+      "avatar_url": "https://avatars.githubusercontent.com/u/301678182?v=4",
+      "profile_url": "https://github.com/aaqilmohamedkt",
+      "contributions": 3,
+      "merged_prs": 3,
+      "issues_patched": 3,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 31,
+          "title": "test: add unit tests for release tooling scripts",
+          "url": "https://github.com/saftman/streamkit/pull/31",
+          "merged_at": "2026-12-25T23:12:51Z"
+        },
+        {
+          "number": 16,
+          "title": "feat(presets): add vertical (portrait) bitrate presets",
+          "url": "https://github.com/saftman/streamkit/pull/16",
+          "merged_at": "2026-12-25T22:06:07Z"
+        },
+        {
+          "number": 19,
+          "title": "fix(ingest): keep RTMP query parameters when masking",
+          "url": "https://github.com/saftman/streamkit/pull/19",
+          "merged_at": "2026-12-25T21:55:32Z"
+        }
+      ]
+    },
+    {
+      "login": "ShashankS1011",
+      "avatar_url": "https://avatars.githubusercontent.com/u/90891533?v=4",
+      "profile_url": "https://github.com/ShashankS1011",
+      "contributions": 3,
+      "merged_prs": 3,
+      "issues_patched": 2,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 219,
+          "title": "feat(dashboard): connect history page to session records",
+          "url": "https://github.com/saftman/streamkit/pull/219",
+          "merged_at": "2026-12-27T19:46:35Z"
+        },
+        {
+          "number": 103,
+          "title": "test: guard dashboard against simulated controls",
+          "url": "https://github.com/saftman/streamkit/pull/103",
+          "merged_at": "2026-12-26T20:14:06Z"
+        },
+        {
+          "number": 104,
+          "title": "feat(dashboard): add ingest settings and disable unconfigured controls",
+          "url": "https://github.com/saftman/streamkit/pull/104",
+          "merged_at": "2026-12-26T18:05:02Z"
+        }
+      ]
+    },
+    {
+      "login": "THEclaudi1",
+      "avatar_url": "https://avatars.githubusercontent.com/u/362055748?v=4",
+      "profile_url": "https://github.com/THEclaudi1",
+      "contributions": 3,
+      "merged_prs": 3,
+      "issues_patched": 2,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 137,
+          "title": "docs: expand troubleshooting guide with offline checks",
+          "url": "https://github.com/saftman/streamkit/pull/137",
+          "merged_at": "2026-12-27T03:48:15Z"
+        },
+        {
+          "number": 123,
+          "title": "docs: add ingest, preset and watchdog CLI reference",
+          "url": "https://github.com/saftman/streamkit/pull/123",
+          "merged_at": "2026-12-27T02:29:44Z"
+        },
+        {
+          "number": 113,
+          "title": "docs: add a tested CLI subcommand contributor recipe",
+          "url": "https://github.com/saftman/streamkit/pull/113",
+          "merged_at": "2026-12-26T20:44:49Z"
+        }
+      ]
+    },
+    {
+      "login": "codewithshreyasshetty",
+      "avatar_url": "https://avatars.githubusercontent.com/u/119002276?v=4",
+      "profile_url": "https://github.com/codewithshreyasshetty",
+      "contributions": 2,
+      "merged_prs": 2,
+      "issues_patched": 2,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 193,
+          "title": "ci: add first dashboard browser smoke test",
+          "url": "https://github.com/saftman/streamkit/pull/193",
+          "merged_at": "2026-12-27T14:32:22Z"
+        },
+        {
+          "number": 152,
+          "title": "test: add dashboard server static file and HTTP edge-case tests",
+          "url": "https://github.com/saftman/streamkit/pull/152",
+          "merged_at": "2026-12-27T06:21:42Z"
+        }
+      ]
+    },
+    {
+      "login": "diyaahh-18",
+      "avatar_url": "https://avatars.githubusercontent.com/u/200830140?v=4",
+      "profile_url": "https://github.com/diyaahh-18",
+      "contributions": 2,
+      "merged_prs": 2,
+      "issues_patched": 2,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 194,
+          "title": "feat: use empty-state kit in Alerts (Fixes #175)",
+          "url": "https://github.com/saftman/streamkit/pull/194",
+          "merged_at": "2026-12-27T14:32:27Z"
+        },
+        {
+          "number": 167,
+          "title": "docs: add dashboard empty-state design kit (Fixes #68)",
+          "url": "https://github.com/saftman/streamkit/pull/167",
+          "merged_at": "2026-12-27T13:08:22Z"
+        }
+      ]
+    },
+    {
+      "login": "Djekia",
+      "avatar_url": "https://avatars.githubusercontent.com/u/254310963?v=4",
+      "profile_url": "https://github.com/Djekia",
+      "contributions": 2,
+      "merged_prs": 2,
+      "issues_patched": 2,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 227,
+          "title": "feat: add batch JSON Lines mode to parse and mask",
+          "url": "https://github.com/saftman/streamkit/pull/227",
+          "merged_at": "2026-12-28T00:45:49Z"
+        },
+        {
+          "number": 225,
+          "title": "feat: add offline Twitch IRC parser",
+          "url": "https://github.com/saftman/streamkit/pull/225",
+          "merged_at": "2026-12-27T22:57:40Z"
+        }
+      ]
+    },
+    {
+      "login": "moaedsamer",
+      "avatar_url": "https://avatars.githubusercontent.com/u/365357489?v=4",
+      "profile_url": "https://github.com/moaedsamer",
+      "contributions": 2,
+      "merged_prs": 2,
+      "issues_patched": 2,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 15,
+          "title": "feat(dashboard): add keyboard shortcuts and help dialog",
+          "url": "https://github.com/saftman/streamkit/pull/15",
+          "merged_at": "2026-12-25T21:50:13Z"
+        },
+        {
+          "number": 10,
+          "title": "feat: add streamkit watchdog CLI subcommand",
+          "url": "https://github.com/saftman/streamkit/pull/10",
+          "merged_at": "2026-12-25T21:47:57Z"
+        }
+      ]
+    },
+    {
+      "login": "shi1720",
+      "avatar_url": "https://avatars.githubusercontent.com/u/162955781?v=4",
+      "profile_url": "https://github.com/shi1720",
+      "contributions": 1,
+      "merged_prs": 1,
+      "issues_patched": 1,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 154,
+          "title": "ci: verify installed CLI version against wheel metadata",
+          "url": "https://github.com/saftman/streamkit/pull/154",
+          "merged_at": "2026-12-27T06:20:50Z"
+        }
+      ]
+    },
+    {
+      "login": "parigupta4213-dotcom",
+      "avatar_url": "https://avatars.githubusercontent.com/u/333356535?v=4",
+      "profile_url": "https://github.com/parigupta4213-dotcom",
+      "contributions": 0,
+      "merged_prs": 1,
+      "issues_patched": 0,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 280,
+          "title": "docs: add parse_ingest API documentation",
+          "url": "https://github.com/saftman/streamkit/pull/280",
+          "merged_at": "2026-12-29T22:28:01Z"
+        }
+      ]
+    }
+  ]
+}
