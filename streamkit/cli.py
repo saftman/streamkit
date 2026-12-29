@@ -6,7 +6,10 @@ import argparse
 import getpass
 import json
 import math
+import queue
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -71,6 +74,69 @@ def _parse_heartbeat_line(line: str, lineno: int) -> Tuple[float, bool]:
     raise ValueError(f"line {lineno}: invalid status {parts[1]!r}")
 
 
+def _update_watchdog(
+    dog: StreamWatchdog, line: str, lineno: int, *, arrival_time: float | None = None
+) -> None:
+    stripped = line.strip()
+    if not stripped:
+        return
+    timestamp, ok = _parse_heartbeat_line(stripped, lineno)
+    action = dog.update(timestamp, ok, arrival_time=arrival_time)
+    if action is not None:
+        print(action, flush=arrival_time is not None)
+
+
+def _watchdog_with_silence(dog: StreamWatchdog) -> None:
+    messages = queue.Queue()
+    next_line = threading.Event()
+    stopped = threading.Event()
+    stdin = sys.stdin
+
+    def read_lines() -> None:
+        try:
+            for line in stdin:
+                messages.put(line)
+                # Let the caller validate the line before starting another read.
+                next_line.wait()
+                next_line.clear()
+                if stopped.is_set():
+                    return
+        except (ValueError, OSError) as exc:
+            messages.put(exc)
+        else:
+            messages.put(None)
+
+    threading.Thread(target=read_lines, daemon=True).start()
+    lineno = 0
+    try:
+        while True:
+            deadline = dog.silence_deadline
+            timeout = None if deadline is None else max(0.0, deadline - time.monotonic())
+            if timeout is not None:
+                timeout = min(timeout, threading.TIMEOUT_MAX)
+            try:
+                line = messages.get(timeout=timeout)
+            except queue.Empty:
+                line = ""
+            # Sample both deadlines and arrivals on the consumer thread. A
+            # producer preempted before put() cannot rewind this clock.
+            arrival_time = time.monotonic()
+            if line is None:
+                return
+            if isinstance(line, Exception):
+                raise line
+            action = dog.check_silence(arrival_time)
+            if action is not None:
+                print(action, flush=True)
+            if line:
+                lineno += 1
+                _update_watchdog(dog, line, lineno, arrival_time=arrival_time)
+                next_line.set()
+    finally:
+        stopped.set()
+        next_line.set()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="streamkit", description="Offline helpers for IRL streaming and OBS")
     parser.add_argument("--version", action="version", version=f"streamkit {__version__}")
@@ -132,6 +198,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_watchdog = sub.add_parser("watchdog", help="read heartbeat lines from stdin and print BRB actions")
     p_watchdog.add_argument("--drop-after", type=float, default=5.0, help="seconds down before show_brb")
     p_watchdog.add_argument("--recover-after", type=float, default=3.0, help="seconds healthy before hide_brb")
+    p_watchdog.add_argument("--silence-timeout", type=float, metavar="SECONDS",
+                            help="show BRB when an open heartbeat stream falls silent after a heartbeat")
 
     p_relay = sub.add_parser("relay", help="render a MediaMTX SRT/RTMP relay config from a JSON spec")
     p_relay.add_argument("spec", help="path to a JSON relay specification")
@@ -802,15 +870,16 @@ def main(argv: Optional[List[str]] = None) -> int:
             else:
                 print(data)
         elif args.command == "watchdog":
-            dog = StreamWatchdog(drop_after_s=args.drop_after, recover_after_s=args.recover_after)
-            for lineno, raw_line in enumerate(sys.stdin, start=1):
-                stripped = raw_line.strip()
-                if not stripped:
-                    continue
-                now, ok = _parse_heartbeat_line(stripped, lineno)
-                action = dog.update(now, ok)
-                if action is not None:
-                    print(action)
+            dog = StreamWatchdog(
+                drop_after_s=args.drop_after,
+                recover_after_s=args.recover_after,
+                silence_timeout_s=args.silence_timeout,
+            )
+            if args.silence_timeout is None:
+                for lineno, raw_line in enumerate(sys.stdin, start=1):
+                    _update_watchdog(dog, raw_line, lineno)
+            else:
+                _watchdog_with_silence(dog)
         elif args.command == "relay":
             config = load_relay_spec(args.spec)
             target = write_mediamtx_config(config, args.out, force=args.force)

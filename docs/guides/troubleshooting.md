@@ -71,7 +71,7 @@ the input first.
 | SRT mode or latency is invalid | Check the [SRT and SRTLA parameters](../ingest-urls.md#srt-and-srtla-parameters). The mode describes the connection role, not the encoder or relay's actual settings. |
 | Recommended bitrate exceeds the ceiling or leaves little headroom | See [ceiling warnings](../presets.md#ceiling-warnings). The ceiling is a warning threshold, not a bitrate cap that changes the selected preset or encoder. |
 | Watchdog reports an invalid timestamp or status | Check the [heartbeat input format](../watchdog.md#input-records) and [invalid-input examples](../watchdog.md#invalid-input). Timestamps must not go backwards; use the documented status values. A late error can follow earlier action lines. |
-| Watchdog emits no BRB action | Compare the input timestamps against the [drop and recovery examples](../watchdog.md#normal-drop-and-recovery). Time advances with heartbeat records, not the wall clock; the CLI prints decisions, not OBS commands. |
+| Watchdog emits no BRB action | Compare timestamps against the [drop and recovery examples](../watchdog.md#normal-drop-and-recovery). For a stalled live pipe, enable [silence detection](../watchdog.md#detect-a-silent-producer). The CLI prints BRB decisions for a separate OBS integration. |
 
 A successful parse does not prove connectivity or authentication. Before
 sharing output, see [masking before sharing](../ingest-urls.md#masking-before-sharing).

@@ -2,6 +2,7 @@ import base64
 import hashlib
 from http.client import HTTPConnection
 import json
+import queue
 import subprocess
 import sys
 import tempfile
@@ -201,6 +202,46 @@ class TestObs(unittest.TestCase):
 
 
 class TestWatchdog(unittest.TestCase):
+    def test_silence_uses_arrival_clock_and_recovers_on_heartbeat_timestamps(self):
+        dog = StreamWatchdog(recover_after_s=3, silence_timeout_s=2)
+        self.assertIsNone(dog.check_silence(100))
+        dog.update(1_000, True, arrival_time=100)
+        self.assertIsNone(dog.check_silence(101.9))
+        self.assertEqual(dog.check_silence(102), "show_brb")
+        self.assertIsNone(dog.check_silence(103))
+        self.assertIsNone(dog.update(1_010, True, arrival_time=103))
+        self.assertEqual(dog.update(1_013, True, arrival_time=104), "hide_brb")
+        self.assertEqual(dog.check_silence(106), "show_brb")
+
+    def test_silence_interrupts_recovery(self):
+        dog = StreamWatchdog(recover_after_s=3, silence_timeout_s=2)
+        dog.update(0, True)
+        self.assertEqual(dog.check_silence(2), "show_brb")
+        dog.update(3, True)
+        self.assertIsNone(dog.check_silence(5))
+        self.assertIsNone(dog.update(6, True))
+        self.assertIsNone(dog.update(7, True))
+        self.assertIsNone(dog.update(8, True))
+        self.assertEqual(dog.update(9, True), "hide_brb")
+
+    def test_silence_timeout_and_arrival_validation(self):
+        for bad in (0, -1, float("nan"), float("inf")):
+            with self.subTest(timeout=bad), self.assertRaisesRegex(ValueError, "silence timeout"):
+                StreamWatchdog(silence_timeout_s=bad)
+        dog = StreamWatchdog(silence_timeout_s=1)
+        dog.update(10, True, arrival_time=2)
+        with self.assertRaisesRegex(ValueError, "arrival time must not go backwards"):
+            dog.update(11, True, arrival_time=1)
+        with self.assertRaisesRegex(ValueError, "timestamp.*go backwards"):
+            dog.update(9, True, arrival_time=3)
+        with self.assertRaisesRegex(ValueError, "arrival time must be a finite number"):
+            dog.check_silence(float("inf"))
+        self.assertEqual(dog.check_silence(3), "show_brb")
+        with self.assertRaisesRegex(ValueError, "arrival time must not go backwards"):
+            dog.update(11, True, arrival_time=2.5)
+        with self.assertRaisesRegex(ValueError, "arrival time must not go backwards"):
+            dog.check_silence(2.5)
+
     def test_shows_brb_after_drop_delay_and_recovers(self):
         w = StreamWatchdog(drop_after_s=5, recover_after_s=3)
         self.assertIsNone(w.update(0, True))
@@ -337,6 +378,49 @@ class TestCli(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertEqual(res.stdout, "")
 
+    def test_watchdog_live_silence_and_recovery(self):
+        command = [
+            sys.executable, "-m", "streamkit", "watchdog",
+            "--silence-timeout", "0.5", "--recover-after", "3",
+        ]
+        with subprocess.Popen(
+            command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True,
+        ) as process:
+            actions = queue.Queue()
+
+            def read_actions():
+                for line in process.stdout:
+                    actions.put(line.strip())
+
+            reader = threading.Thread(target=read_actions, daemon=True)
+            reader.start()
+            try:
+                # The input stays open, and the record timestamps never advance
+                # until after the arrival timer has already produced a BRB.
+                process.stdin.write("1000 ok\n\n")
+                process.stdin.flush()
+                self.assertEqual(actions.get(timeout=10), "show_brb")
+                process.stdin.write("1001 ok\n1004 ok\n")
+                process.stdin.flush()
+                self.assertEqual(actions.get(timeout=10), "hide_brb")
+                process.stdin.close()
+                self.assertEqual(process.wait(timeout=10), 0, process.stderr.read())
+                reader.join(timeout=10)
+                self.assertFalse(reader.is_alive())
+                self.assertTrue(actions.empty())
+            finally:
+                if process.poll() is None:
+                    process.kill()
+
+    def test_watchdog_silence_mode_does_not_treat_eof_as_a_drop(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "streamkit", "watchdog", "--silence-timeout", "600"],
+            input="0 ok\n1 fail\n", capture_output=True, text=True, timeout=10, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+
     def test_watchdog_malformed_input_and_bad_flags(self):
         bad_inputs = [
             "only_one_field\n",
@@ -351,7 +435,7 @@ class TestCli(unittest.TestCase):
                 res = self.run_cli("watchdog", stdin=text)
                 self.assertEqual(res.returncode, 2)
                 self.assertIn("error:", res.stderr)
-        for flag in ("--drop-after", "--recover-after"):
+        for flag in ("--drop-after", "--recover-after", "--silence-timeout"):
             for value in ("0", "-1", "nan", "inf"):
                 with self.subTest(flag=flag, value=value):
                     res = self.run_cli("watchdog", flag, value, stdin="0 ok\n")

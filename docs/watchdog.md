@@ -1,9 +1,9 @@
 # Watchdog heartbeat reference
 
 The `watchdog` CLI reads synthetic heartbeat records from stdin and prints
-BRB (be-right-back) action names. It runs the local state machine only;
-it does not connect to OBS, send an action to a real scene, start a stream,
-measure bitrate, wait in real time, or contact a service.
+BRB (be-right-back) action names. These decisions can feed a separate OBS
+integration. With the optional silence timer, the watchdog also reacts
+while waiting for input.
 
 ## Input records
 
@@ -24,8 +24,9 @@ timestamps for deterministic tests. Status is case-insensitive:
 | `ok`, `1`, `true` | `fail`, `0`, `false` |
 
 Blank lines are skipped. The watchdog starts `live`.
-`--drop-after` defaults to 5 seconds; `--recover-after` defaults to 3 seconds.
-Both delays must be finite and positive.
+`--drop-after` defaults to 5 seconds and `--recover-after` defaults to 3 seconds.
+The optional `--silence-timeout SECONDS` sets an arrival deadline after
+each heartbeat. All delays must be finite and positive.
 
 ## Normal, drop and recovery
 
@@ -73,9 +74,29 @@ hide_brb
 The first healthy record after BRB at 12 starts the recovery timer; the
 record at 15 completes three healthy seconds and prints `hide_brb` once.
 A new failure during recovery resets the healthy interval; a healthy record
-before a completed drop resets the down interval. The state machine updates
-only when input arrives, so no additional action is emitted at EOF or while
-waiting for input. Exit 0.
+before a completed drop resets the down interval. By default the state
+machine advances only when input arrives. Exit 0.
+
+## Detect a silent producer
+
+Use the timeout with a live pipe whose producer can stall while keeping
+its output open.
+
+```sh
+{ printf '1000 ok\n'; sleep 2; printf '1001 ok\n1004 ok\n'; } |
+  python -m streamkit watchdog --silence-timeout 1 --recover-after 3
+```
+
+This prints `show_brb` once after one real second without a heartbeat.
+The two healthy records then complete the recovery interval using their
+input timestamps and print `hide_brb`. Repeat silence during recovery
+restarts the healthy interval.
+
+The timer starts with the first valid heartbeat. Blank lines leave the
+deadline in place. End of input exits without adding an action. Leave
+the timeout unset for timestamp-driven log replay. Apps using the Python
+API can set `silence_timeout_s`, pass `arrival_time` to `update` and call
+`check_silence` with that same clock.
 
 ## Invalid input
 
