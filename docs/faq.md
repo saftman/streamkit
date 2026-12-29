@@ -26,7 +26,7 @@ Setup stores stream keys and OBS passwords in a private local file, `~/.streamki
 
 ## How do I access the dashboard from a phone or another device?
 
-Use the CLI dashboard with `STREAMKIT_DASHBOARD_TOKEN` (at least 16 characters) and a non-loopback bind. Use TLS or a trusted TLS tunnel. When connecting through an external DNS name, pass it with `--allowed-host dashboard.example` or configure the proxy to send the upstream host name. Additional browser security headers are tracked in #28.
+Use the CLI dashboard with `STREAMKIT_DASHBOARD_TOKEN` (at least 16 characters) and a non-loopback bind. Use TLS or a trusted TLS tunnel. When connecting through an external DNS name, pass it with `--allowed-host dashboard.example` or configure the proxy to send the upstream host name. See the [LAN example](../README.md#cli-examples).
 
 ## Can an OBS Browser Source show connection warnings on a token-protected dashboard?
 

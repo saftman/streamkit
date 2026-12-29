@@ -232,6 +232,15 @@ streamkit mediamtx --url http://127.0.0.1:9997 srt --json
 
 Run `streamkit dashboard --host 127.0.0.1 --port 8765` for local use. Use `--registry-path`, `--alert-path`, `--setup-path` and `--state-path` to choose local data files. Access from another device requires `STREAMKIT_DASHBOARD_TOKEN` (at least 16 characters) and a non-loopback bind. Use HTTPS with `--tls-cert` and `--tls-key`, or a trusted TLS tunnel. When a reverse proxy or custom DNS name sends a different `Host` header, pass that name with `--allowed-host dashboard.example` (repeatable, without a port). The dashboard accepts the bind host and the connection's local IP by default. See [OBS configuration](docs/guides/obs-configuration.md#add-automatic-bitrate-warnings) for a separate, read-only overlay token and [troubleshooting](docs/guides/troubleshooting.md#monitor-a-remote-relay-through-ssh) for read-only relay monitoring over a local SSH tunnel.
 
+For example, to open the dashboard from a phone on the same network, bind the computer's LAN address and allow its local name:
+
+```bash
+export STREAMKIT_DASHBOARD_TOKEN=replace-with-a-long-random-token
+streamkit dashboard --host 192.168.1.20 --allowed-host studio.lan --tls-cert cert.pem --tls-key key.pem
+```
+
+Then open `https://192.168.1.20:8765/` or `https://studio.lan:8765/`. Any other host name gets HTTP 421.
+
 ## Guides
 
 - [First IRL stream](docs/guides/first-stream.md)

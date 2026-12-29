@@ -100,7 +100,7 @@ The generated `mediamtx.yml` can contain forward stream keys, so keep it private
 
 - SRTLA needs an external SRTLA receiver/gateway that outputs plain SRT; StreamKit does not bundle one.
 - MediaMTX and OBS are separate installations. OBS probe tests work against a local obs-websocket 5 endpoint; no physical encoder or phone is required for the deterministic test suite.
-- Remote dashboard access uses `STREAMKIT_DASHBOARD_TOKEN` and optional TLS. A separate opt-in `STREAMKIT_OVERLAY_TOKEN` lets an OBS Browser Source read only connection status and bitrate from `/api/overlay/connection`; it cannot call dashboard-control APIs. Host-header validation and browser security headers are still open (issue #28).
+- Remote dashboard access uses `STREAMKIT_DASHBOARD_TOKEN` and optional TLS. A separate opt-in `STREAMKIT_OVERLAY_TOKEN` lets an OBS Browser Source read only connection status and bitrate from `/api/overlay/connection`; it cannot call dashboard-control APIs. The server validates the `Host` header and sends browser security headers on every response.
 - Alert delivery is local to the dashboard. Chat, email, push and webhook channels remain extension points.
 
 ## Where to make changes

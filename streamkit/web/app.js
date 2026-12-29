@@ -1137,9 +1137,11 @@
         resList.innerHTML = [
           `<div class="row-item"><div class="row-item-main"><strong>Server uptime</strong><span>PID ${esc(health.pid)} · Python ${esc(health.python_version)}</span></div><div class="row-item-side"><span class="mono">${esc(fmtDuration(health.uptime_seconds))}</span></div></div>`,
           `<div class="row-item"><div class="row-item-main"><strong>Disk usage</strong><span>${esc(disk.path || "working directory")} · ${esc(fmtBytes(disk.free_bytes))} free of ${esc(fmtBytes(disk.total_bytes))}</span></div><div class="row-item-side"><span class="mono">${usedPct === null ? "—" : Math.round(usedPct) + "%"}</span></div></div>`,
-          `<div class="metric-bar" aria-hidden="true"><span style="width:${usedPct === null ? 0 : Math.max(0, Math.min(100, usedPct))}%"></span></div>`,
+          `<div class="metric-bar" aria-hidden="true"><span></span></div>`,
           `<div class="row-item"><div class="row-item-main"><strong>Platform</strong><span>${esc(health.platform || "unknown")}</span></div></div>`,
         ].join("");
+        // The CSP blocks inline style attributes, so set the width through the DOM.
+        resList.querySelector(".metric-bar span").style.width = `${usedPct === null ? 0 : Math.max(0, Math.min(100, usedPct))}%`;
       }
     }
 
@@ -2796,7 +2798,7 @@ function renderSettingsContent() {
       window.clearTimeout(sync.reconnectTimer);
       if (sync.streamAbort) { try { sync.streamAbort.abort(); } catch (err) { /* ignore */ } }
       setSyncState("offline");
-      document.body.innerHTML = '<div style="margin:auto;padding:48px 24px;text-align:center;color:#e8eef5;font-family:system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#0b0e12"><h1 style="font-size:20px;margin:0">StreamKit server stopped</h1><p style="color:#91a0b3;margin:0;font-size:13px">Dashboard sync is offline. You can close this tab.</p></div>';
+      document.body.innerHTML = '<div class="server-stopped"><h1>StreamKit server stopped</h1><p>Dashboard sync is offline. You can close this tab.</p></div>';
     } catch (err) {
       if (err.status !== 401) toast(err.message || "Shutdown failed.", "danger", 4200);
       if (button && button.isConnected) { button.disabled = false; button.classList.remove("is-pending"); }

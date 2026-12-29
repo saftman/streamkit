@@ -48,7 +48,7 @@ Track the [release checks](https://github.com/saftman/streamkit/milestone/9) sep
 - [x] Upgrade a disposable profile from the public v0.3.0-alpha release, verify redaction in exported diagnostics, and restore an untouched backup. [Windows verification](https://github.com/saftman/streamkit/issues/133#issuecomment-8120944112).
 - [x] Review first-run setup at desktop width and simulated 390 px and 360 px phone widths. Verify keyboard navigation, validation, and recovery with OBS and MediaMTX stopped. [#127](https://github.com/saftman/streamkit/issues/127), [#186](https://github.com/saftman/streamkit/pull/186).
 - [x] Verify read-only scene discovery with real OBS and measured bitrate with a local relay. The live overlay was exercised with OBS Studio 32.2.2, MediaMTX 1.23.0 and FFmpeg on Windows over loopback. [OBS verification](https://github.com/saftman/streamkit/issues/130), [overlay verification](https://github.com/saftman/streamkit/pull/168).
-- [x] Verified and published v1.0.0 in [#240](https://github.com/saftman/streamkit/issues/240). The desktop verification guide [#129](https://github.com/saftman/streamkit/issues/129), additional browser security headers [#28](https://github.com/saftman/streamkit/issues/28) and code signing [#30](https://github.com/saftman/streamkit/issues/30) are tracked follow-ups.
+- [x] Verified and published v1.0.0 in [#240](https://github.com/saftman/streamkit/issues/240). The desktop verification guide [#129](https://github.com/saftman/streamkit/issues/129) and code signing [#30](https://github.com/saftman/streamkit/issues/30) are tracked follow-ups.
 
 The [StreamKit Remote Streaming milestone](https://github.com/saftman/streamkit/milestone/12) tracks safe dashboard startup, managed MediaMTX, StreamKit Connect, WireGuard/relay remote access and the mobile setup wizard (issues #246–#258). The [v1.1 milestone](https://github.com/saftman/streamkit/milestone/10) tracks dashboard localization, the first German catalog and instructions for community translators.
 
@@ -99,7 +99,7 @@ The toolkit is growing into modular areas. Issues labelled `help wanted` and `go
 | Settings and Diagnostics | Partial | Extend the existing setup diagnostics with pre-setup installation checks and improve troubleshooting | [#53](https://github.com/saftman/streamkit/issues/53), [#54](https://github.com/saftman/streamkit/issues/54) |
 | Translations | Planned | Dashboard localization with English and German first | [#50](https://github.com/saftman/streamkit/issues/50) |
 | OBS overlays | Available | Preview and export standalone browser overlays for BRB, offline and low bitrate | [Guide](docs/guides/obs-configuration.md#add-a-browser-overlay) |
-| Security and packaging | Partial | Request host validation is available. Additional browser headers and Windows signing are still open | [#28](https://github.com/saftman/streamkit/issues/28), [#30](https://github.com/saftman/streamkit/issues/30) |
+| Security and packaging | Partial | Request host validation and browser security headers are available. Windows signing is still open | [#28](https://github.com/saftman/streamkit/issues/28), [#30](https://github.com/saftman/streamkit/issues/30) |
 
 ## Release principles
 

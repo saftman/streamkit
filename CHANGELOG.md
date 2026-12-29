@@ -17,6 +17,10 @@ All notable changes to streamkit are listed here. The format follows [Keep a Cha
 - Managed MediaMTX (`streamkit.mediamtx_manager`, `streamkit manage install|configure|start|stop|status`): downloads the official release, verifies the pinned SHA-256 checksum or the release `checksums.sha256`, extracts only the executable, writes the relay YAML from saved setup and starts/stops the process with a private PID file. Foreign PIDs are never stopped.
 - Guide `docs/guides/streamkit-connect.md` and the issue backlog for the StreamKit Remote Streaming milestone in `docs/planning/streamkit-remote-streaming.md`.
 
+### Security
+
+- The dashboard sends `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` headers on every response, and no API response is cached (#28).
+
 ### Changed
 
 - OBS connection warnings appear as bottom-centered text on a transparent background.

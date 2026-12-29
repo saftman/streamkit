@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import functools
+import hashlib
 import hmac
 from ipaddress import IPv6Address, ip_address
 import json
@@ -25,7 +27,7 @@ from .alerts import AlertStore, AlertStoreError
 from .analytics import list_sessions, summarize_sessions
 from .health import get_health
 from .obs_probe import probe_obs
-from .overlays import render_overlay
+from .overlays import BACKGROUNDS, OVERLAYS, render_overlay
 from .servers import ServerRegistry, ServerRegistryError
 from .state import DashboardState, StateConflict, StateError, StateStoreError
 from .setup import (
@@ -44,6 +46,34 @@ from .setup import (
 WEB_DIR = Path(__file__).resolve().parent / "web"
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 _AUTHORITY = re.compile(r"(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9_.-]+)(?::([0-9]{1,5}))?")
+
+
+def _overlay_style_hashes() -> str:
+    """CSP hashes for the inline styles of generated overlays.
+
+    The dashboard previews them in a srcdoc iframe, which inherits its policy.
+    """
+    hashes = set()
+    for kind in OVERLAYS:
+        for background in BACKGROUNDS:
+            html = render_overlay(kind, None, background)
+            style = html.partition("<style>")[2].partition("</style>")[0]
+            digest = hashlib.sha256(style.encode("utf-8")).digest()
+            hashes.add(f"'sha256-{base64.b64encode(digest).decode('ascii')}'")
+    return " ".join(sorted(hashes))
+
+
+_DASHBOARD_CSP = (
+    f"default-src 'self'; style-src 'self' {_overlay_style_hashes()}; object-src 'none'; "
+    "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
+# OBS adds a Browser Source's custom CSS as an inline style, and the dashboard
+# previews this page in an iframe.
+_CONNECTION_OVERLAY_PATH = "/connection-overlay.html"
+_CONNECTION_OVERLAY_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; "
+    "base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+)
 
 
 def _host_name(value: str) -> str:
@@ -140,7 +170,6 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -157,8 +186,17 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def end_headers(self) -> None:  # noqa: N802 (stdlib naming)
         path = getattr(self, "path", "").partition("?")[0]
-        if path == "/" or path.endswith((".html", ".js", ".css", ".svg", ".ico")):
+        if path == "/api/events":
+            self.send_header("Cache-Control", "no-store, no-transform")
+        elif path.startswith("/api/"):
+            self.send_header("Cache-Control", "no-store")
+        elif path == "/" or path.endswith((".html", ".js", ".css", ".svg", ".ico")):
             self.send_header("Cache-Control", "no-cache")
+        overlay = path == _CONNECTION_OVERLAY_PATH
+        self.send_header("Content-Security-Policy", _CONNECTION_OVERLAY_CSP if overlay else _DASHBOARD_CSP)
+        self.send_header("X-Frame-Options", "SAMEORIGIN" if overlay else "DENY")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
 
     def _require_action_header(self, expected: str) -> bool:
@@ -188,7 +226,6 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         body = json.dumps({"error": "Authentication required", "auth_required": True}).encode("utf-8")
         self.send_response(401)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
         self.send_header("WWW-Authenticate", 'Bearer realm="streamkit"')
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -233,7 +270,6 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         self.close_connection = True
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-        self.send_header("Cache-Control", "no-cache, no-transform")
         self.send_header("Connection", "close")
         self.send_header("X-Accel-Buffering", "no")
         self.end_headers()
