@@ -1,0 +1,21 @@
+LIBRARY obs.dll
+EXPORTS
+    obs_data_create
+    obs_data_create_from_json_file
+    obs_data_get_int
+    obs_data_get_string
+    obs_data_release
+    obs_data_set_bool
+    obs_data_set_int
+    obs_data_set_string
+    obs_get_source_by_name
+    obs_get_video_info
+    obs_hotkey_register_frontend
+    obs_hotkey_unregister
+    obs_queue_task
+    obs_scene_add
+    obs_scene_from_source
+    obs_sceneitem_set_bounds
+    obs_sceneitem_set_bounds_type
+    obs_source_create
+    obs_source_release

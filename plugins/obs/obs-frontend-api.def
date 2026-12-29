@@ -1,0 +1,9 @@
+LIBRARY obs-frontend-api.dll
+EXPORTS
+    obs_frontend_add_tools_menu_item
+    obs_frontend_get_current_scene
+    obs_frontend_get_main_window_handle
+    obs_frontend_recording_active
+    obs_frontend_replay_buffer_active
+    obs_frontend_streaming_active
+    obs_frontend_virtualcam_active

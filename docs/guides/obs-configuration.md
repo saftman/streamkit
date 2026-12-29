@@ -1,5 +1,10 @@
 # OBS configuration
 
+## Receive a phone feed in OBS
+
+For a relay on the OBS computer, use the optional [StreamKit Phone plugin for Windows x64](../../plugins/obs/README.md) with OBS 32.2.2. **Tools → StreamKit: Add phone input** creates a local SRT Media Source in the current scene. You can also add a Media Source manually with the local read URL. Keep the platform destination in OBS. The custom RTMP output instructions below are for sending from OBS to a relay, the opposite direction.
+
+
 Connect OBS Studio to your StreamKit relay and to the dashboard's setup checks.
 
 ## 1. Enable the OBS WebSocket server
