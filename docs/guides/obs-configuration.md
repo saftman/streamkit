@@ -34,9 +34,11 @@ Open **Library → Overlays** and choose **Warnings only** or **Warnings and liv
 
 The overlay uses the configured bitrate threshold and real MediaMTX ingest measurements. It shows **Low bitrate** after about four seconds of sustained low readings and **No signal** when the relay confirms no input. Warnings only becomes transparent when the connection recovers. With missing or stale telemetry the overlay clears itself. A separate Browser Source in a BRB scene can show the full-screen fallback below.
 
-![OBS capture of the live overlay showing Low bitrate and 628 kbps](../assets/connection-overlay-low.png)
+Under **Warning layout**, use **Signal, warning and bitrate** for the full warning or **Signal and bitrate only** for a smaller indicator. Copy the URL again after changing the layout. Both show **No signal** on a confirmed disconnect. In **Warnings and live bitrate** mode, a healthy feed shows green bars and the measured rate.
 
-![OBS capture of the live overlay showing No signal](../assets/connection-overlay-offline.png)
+![Full and compact low bitrate warnings at 635 kbps, followed by the disconnected state](../assets/connection-overlay-layouts.png)
+
+These Chromium captures use the same local RTMP test signal at 400 × 100. The backgrounds illustrate placement over light and dark footage. The [earlier OBS check](https://github.com/saftman/streamkit/pull/168) used the previous layout.
 
 For a local dashboard without a token, keep StreamKit and MediaMTX running on the OBS machine and use the copied URL.
 

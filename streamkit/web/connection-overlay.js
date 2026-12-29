@@ -7,7 +7,9 @@
   const card = document.getElementById("connection-card");
   const title = document.getElementById("connection-title");
   const bitrate = document.getElementById("connection-bitrate");
+  const reading = document.getElementById("connection-number");
   const always = params.get("mode") === "always";
+  const compact = params.get("style") === "compact";
   const labels = { low: "Low bitrate", offline: "No signal", stable: "Signal stable" };
   const previews = {
     low: { status: "low", bitrate_kbps: 640 },
@@ -23,8 +25,11 @@
     if (!visible) return;
     card.dataset.state = status;
     title.textContent = labels[status];
-    bitrate.textContent = Number.isFinite(value) && value >= 0 ? numberFormat.format(value) + " kbps" : "";
-    bitrate.hidden = bitrate.textContent === "";
+    const measured = status !== "offline" && Number.isFinite(value) && value >= 0;
+    card.classList.toggle("compact", compact && measured);
+    reading.textContent = measured ? numberFormat.format(value) : "";
+    bitrate.hidden = !measured;
+    if (status === "stable" && !measured) card.hidden = true;
   }
 
   const preview = params.get("preview");

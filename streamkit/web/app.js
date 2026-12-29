@@ -1841,10 +1841,11 @@ function renderSettingsContent() {
     const overlayToken = tokenInput ? tokenInput.value.trim() : "";
     const url = new URL("/connection-overlay.html", window.location.origin);
     url.searchParams.set("mode", mode);
+    if ($("#connection-overlay-style").value === "compact") url.searchParams.set("style", "compact");
     if (overlayToken) url.hash = "token=" + encodeURIComponent(overlayToken);
     $("#connection-overlay-url").value = url.href;
     const previewUrl = new URL("/connection-overlay.html", window.location.origin);
-    previewUrl.searchParams.set("mode", mode);
+    previewUrl.search = url.search;
     previewUrl.searchParams.set("preview", $("#connection-overlay-preview-state").value);
     $("#connection-overlay-preview").src = previewUrl.href;
   }
@@ -2752,6 +2753,7 @@ function renderSettingsContent() {
       if (event.target && event.target.id === "deploy-add-form") addServer(event);
     });
 
+    $("#connection-overlay-style").addEventListener("change", updateConnectionOverlay);
     $("#connection-overlay-mode").addEventListener("change", updateConnectionOverlay);
     $("#connection-overlay-preview-state").addEventListener("change", updateConnectionOverlay);
     $("#connection-overlay-copy").addEventListener("click", copyConnectionOverlay);

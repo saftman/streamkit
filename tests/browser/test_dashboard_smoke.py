@@ -55,6 +55,47 @@ class DashboardSmokeTests(unittest.TestCase):
         self.thread.join(timeout=5)
         self.server.server_close()
 
+    def test_connection_overlay_layout_and_private_preview(self) -> None:
+        base = f"http://127.0.0.1:{self.port}"
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(executable_path=os.environ.get("STREAMKIT_CHROMIUM_PATH"))
+            try:
+                page = browser.new_page()
+                page.goto(base, wait_until="domcontentloaded")
+                page.locator('button.nav-link[data-page="overlays"]').click()
+                page.locator("#connection-overlay-token").fill("demo-only")
+                page.locator("#connection-overlay-style").select_option("compact")
+                page.locator("#connection-overlay-mode").select_option("always")
+                url = page.locator("#connection-overlay-url").input_value()
+                self.assertEqual(url, base + "/connection-overlay.html?mode=always&style=compact#token=demo-only")
+                preview = page.locator("#connection-overlay-preview").get_attribute("src")
+                self.assertNotIn("demo-only", preview)
+                self.assertIn("style=compact", preview)
+                self.assertIn("preview=low", preview)
+                card = page.locator("#connection-card")
+                for width in (400, 260):
+                    page.set_viewport_size({"width": width, "height": width // 4})
+                    page.goto(base + "/connection-overlay.html?preview=low")
+                    expect(card).to_have_attribute("data-state", "low")
+                    expect(page.locator("#connection-bitrate")).to_have_text("640 kbps")
+                    normal = card.bounding_box()
+                    self.assertLessEqual(normal["width"], width)
+                    self.assertLessEqual(normal["height"], width // 4)
+                    self.assertTrue(card.evaluate("e => e.scrollWidth <= e.clientWidth"))
+                    page.goto(preview)
+                    expect(card).to_have_class("compact")
+                    self.assertLess(card.bounding_box()["width"], normal["width"])
+                page.goto(base + "/connection-overlay.html?style=compact&preview=offline")
+                expect(page.locator("#connection-title")).to_have_text("No signal")
+                expect(page.locator("#connection-bitrate")).to_be_hidden()
+                page.goto(base + "/connection-overlay.html?preview=good")
+                expect(page.locator("#preview-note")).to_be_visible()
+                expect(card).to_be_hidden()
+                page.goto(base + "/connection-overlay.html?preview=good&mode=always")
+                expect(page.locator("#connection-bitrate")).to_have_text("3,200 kbps")
+            finally:
+                browser.close()
+
     def test_overview_navigation_and_shortcuts_dialog(self) -> None:
         launch_kwargs = {}
         chromium_path = os.environ.get("STREAMKIT_CHROMIUM_PATH")
