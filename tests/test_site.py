@@ -136,6 +136,31 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("on the roadmap", text)
         self.assertIn("manual scene switching is available only after an explicit opt-in", text.lower())
 
+    def test_download_page_has_local_checksum_verifier_with_published_hashes(self):
+        text = (self.output / "downloads.html").read_text(encoding="utf-8")
+        self.assertIn("data-verifier", text)
+        self.assertIn('src="assets/js/verify.js"', text)
+        self.assertTrue((self.output / "assets" / "js" / "verify.js").is_file())
+        embedded = re.search(
+            r'<script id="checksums-data" type="application/json">(.*?)</script>',
+            text,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(embedded)
+        data = json.loads(embedded.group(1))
+        source = json.loads((ROOT / "site" / "data" / "checksums.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["release"], "v1.0.0")
+        self.assertEqual(data["files"], source["files"])
+        self.assertEqual(len(data["files"]), 11)
+        self.assertEqual(
+            data["files"]["streamkit-v1.0.0-windows-x64-desktop.zip"],
+            "9fc6521eb187d0c71daf91b1e6e6f65c429ad84e717170f4ae99b9520b8c1de7",
+        )
+        for digest in data["files"].values():
+            self.assertRegex(digest, r"^[0-9a-f]{64}$")
+        self.assertTrue((self.output / "data" / "checksums.json").is_file())
+        self.assertNotIn("verify.js", (self.output / "index.html").read_text(encoding="utf-8"))
+
     def test_sitemap_and_llms_list_all_pages(self):
         sitemap = (self.output / "sitemap.xml").read_text(encoding="utf-8")
         llms = (self.output / "llms.txt").read_text(encoding="utf-8")
@@ -162,7 +187,7 @@ class SiteBuildTests(unittest.TestCase):
         node = shutil.which("node")
         if not node:
             self.skipTest("node is not installed")
-        for name in ("site.js", "contributors.js"):
+        for name in ("site.js", "contributors.js", "verify.js"):
             result = subprocess.run(
                 [node, "--check", str(ROOT / "site" / "assets" / "js" / name)],
                 capture_output=True,

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "release": "v1.0.0",
+  "source_url": "https://github.com/saftman/streamkit/releases/download/v1.0.0/SHA256SUMS.txt",
+  "files": {
+    "streamkit-1.0.0-py3-none-any.whl": "d75b74ffd96c006845cc594f0c6d7d7061bf7de1e807a073f6dc8aa3b911e016",
+    "streamkit-1.0.0.tar.gz": "57135ab73ad8dfc077dc1b5cad58a209cc834bcf2b9d061472c4b12b6fbdf1fe",
+    "streamkit-v1.0.0-linux-x64": "88669725602f418c28fcde2b2f6830622d03461f7ff6ba6da73e9f6cf89b5008",
+    "streamkit-v1.0.0-linux-x64-desktop.tar.gz": "a6eed3a23ded87daf936df27b6bfd4867a20ff6ee2b0909d335f0835b697a353",
+    "streamkit-v1.0.0-linux-x64-portable.tar.gz": "a14dfba176d96a30a68420d6e863615076513598e1444a2aeb64882d5fc8b039",
+    "streamkit-v1.0.0-macos-arm64": "3f6df35f23e31969ec7186b87b6dc058ddde79fb5a4ecc48819f2db74407657e",
+    "streamkit-v1.0.0-macos-arm64-desktop.zip": "c7847f2efd3f5da1b53d6ebf1341f5049367a496be02236b7f16b65e678058b9",
+    "streamkit-v1.0.0-macos-arm64-portable.tar.gz": "8860365b1284096f3cdcc36f4f99514cd98048987a9f238f6ba8b01b27dc8fa8",
+    "streamkit-v1.0.0-windows-x64-desktop.zip": "9fc6521eb187d0c71daf91b1e6e6f65c429ad84e717170f4ae99b9520b8c1de7",
+    "streamkit-v1.0.0-windows-x64-portable.zip": "d9aef0862dfb34f866d3ad9981d50b5f2170cfb5347dd91e597febf1386e46e0",
+    "streamkit-v1.0.0-windows-x64.exe": "9a30a8d3b5f68a43d8145cde9e329f48bb7799c101d34818f515ee239ac48ed6"
+  }
+}

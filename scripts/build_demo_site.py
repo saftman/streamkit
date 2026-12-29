@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -165,6 +166,36 @@ def _site_placeholders(data: Dict[str, Any]) -> Dict[str, str]:
     }
 
 
+def _checksum_placeholders(site: Path) -> Dict[str, str]:
+    path = site / "data" / "checksums.json"
+    if not path.is_file():
+        raise SystemExit(f"missing site checksum data: {path}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    files = data.get("files")
+    if not isinstance(files, dict) or not files:
+        raise SystemExit("site checksum data must contain a non-empty files map")
+    clean: Dict[str, str] = {}
+    for name, digest in sorted(files.items()):
+        if (
+            not isinstance(name, str)
+            or not name
+            or "/" in name
+            or "\\" in name
+            or ".." in name
+        ):
+            raise SystemExit(f"invalid checksum filename: {name!r}")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+            raise SystemExit(f"invalid sha256 digest for {name}")
+        clean[name] = digest.lower()
+    payload = {
+        "release": str(data.get("release") or ""),
+        "source_url": str(data.get("source_url") or ""),
+        "files": clean,
+    }
+    safe_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return {"checksums_json": safe_json, "checksums_count": str(len(clean))}
+
+
 def _json_ld(page: str) -> str:
     if page != "index":
         return ""
@@ -261,6 +292,7 @@ def build(output: Path) -> None:
         raise SystemExit(f"missing site data: {data_path}")
     data = json.loads(data_path.read_text(encoding="utf-8"))
     placeholders = _site_placeholders(data)
+    placeholders.update(_checksum_placeholders(site))
 
     for page, meta in PAGES.items():
         fragment_path = site / "pages" / f"{page}.html"
@@ -277,7 +309,11 @@ def build(output: Path) -> None:
             "canonical": html.escape(meta["canonical"], quote=True),
             "body_class": html.escape(meta["body_class"], quote=True),
             "json_ld": _json_ld(page),
-            "page_scripts": "",
+            "page_scripts": (
+                '<script src="assets/js/verify.js" defer></script>'
+                if page == "downloads"
+                else ""
+            ),
             "body": body,
         }
         for key, value in replacements.items():

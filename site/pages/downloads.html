@@ -15,7 +15,7 @@
   <div class="container">
     <div class="callout" style="margin-bottom:26px">
       <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-shield"></use></svg>
-      <p><strong>Verify before first launch.</strong> Desktop builds are unsigned: Windows SmartScreen may warn you and macOS may block the app until you allow it in System Settings → Privacy &amp; Security. Compare your file with <code>SHA256SUMS.txt</code> before running it.</p>
+      <p><strong>Verify before first launch.</strong> Desktop builds are unsigned: Windows SmartScreen may warn you and macOS may block the app until you allow it in System Settings → Privacy &amp; Security. Use the automatic local checker below, or compare your file manually with <code>SHA256SUMS.txt</code> before running it.</p>
     </div>
     <div class="download-grid">
       <article class="download-card reveal">
@@ -95,8 +95,40 @@ streamkit dashboard</pre>
     <div class="section-head reveal">
       <span class="eyebrow">Release details</span>
       <h2>Verify your download.</h2>
-      <p class="lead">Every release ships with <code>SHA256SUMS.txt</code>. Compare the digest before the first launch. If a release is newer than v1.0.0, use the latest release page.</p>
+      <p class="lead">Every release ships with <code>SHA256SUMS.txt</code>. Check the digest automatically in your browser, or compare it manually before the first launch. If a release is newer than v1.0.0, use the latest release page.</p>
     </div>
+    <div class="verifier reveal" id="verify-download" data-verifier>
+      <div class="verifier-copy">
+        <span class="badge badge-blue">Automated local check</span>
+        <h3>Drop your download. Get a clear yes or no.</h3>
+        <p>Select the file you downloaded from the v1.0.0 release. Your browser calculates its SHA-256 hash on this device and compares it with <code>SHA256SUMS.txt</code>. Nothing is uploaded and no network request is made.</p>
+        <p class="small muted">A match confirms that the file is identical to the published release asset. Desktop builds are unsigned, so Windows SmartScreen or macOS Gatekeeper can still show a warning after a successful check.</p>
+        <details class="verifier-help">
+          <summary>Prefer the terminal?</summary>
+          <div class="code-card">
+            <div class="code-head"><span>Manual command</span><span>Windows / Linux / macOS</span></div>
+            <pre><span class="c"># Windows PowerShell</span>
+Get-FileHash -Algorithm SHA256 .\streamkit-v1.0.0-windows-x64-desktop.zip
+<span class="c"># Linux</span>
+sha256sum ./streamkit-v1.0.0-linux-x64-desktop.tar.gz
+<span class="c"># macOS</span>
+shasum -a 256 ./streamkit-v1.0.0-macos-arm64-desktop.zip</pre>
+          </div>
+        </details>
+      </div>
+      <div class="verifier-panel">
+        <label class="verify-drop" for="verify-file" data-verify-drop>
+          <input class="verify-input" id="verify-file" type="file" data-verify-input aria-describedby="verify-hint">
+          <span class="verify-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-shield"></use></svg></span>
+          <strong>Choose a release file or drop it here</strong>
+          <span>ZIP, tar.gz, wheel or executable · checked locally</span>
+        </label>
+        <p class="small muted" id="verify-hint">Checks {{checksums_count}} files from v1.0.0. The hash is calculated on this device; nothing is uploaded.</p>
+        <div class="verify-result" data-verify-result role="status" aria-live="polite" hidden></div>
+        <noscript><p class="small muted">JavaScript is required for the local checker. Use the terminal commands instead.</p></noscript>
+      </div>
+    </div>
+    <script id="checksums-data" type="application/json">{{checksums_json}}</script>
     <div class="table-wrap reveal">
       <table>
         <thead><tr><th>Platform</th><th>Desktop asset</th><th>CLI / portable</th><th>Checksums</th></tr></thead>
