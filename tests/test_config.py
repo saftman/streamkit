@@ -288,16 +288,16 @@ class ConfigTests(unittest.TestCase):
             os.utime(clip, (stamp, stamp))
             res = run_cli("recordings", "organize", str(source), "--dest", str(Path(td) / "out"), "--json", env=env)
             data = json.loads(res.stdout)
-            self.assertEqual(Path(data["files"][0]["destination"]).relative_to(Path(td) / "out").parts[0], "2026")
+            self.assertEqual(Path(data["files"][0]["destination"]).relative_to((Path(td) / "out").resolve()).parts[0], "2026")
             env_template = clean_env({"STREAMKIT_CONFIG": str(path), ENV_RECORDINGS_TEMPLATE: "{month}/{stem}{ext}"})
             res = run_cli("recordings", "organize", str(source), "--dest", str(Path(td) / "out"), "--json", env=env_template)
-            rel = Path(json.loads(res.stdout)["files"][0]["destination"]).relative_to(Path(td) / "out").as_posix()
+            rel = Path(json.loads(res.stdout)["files"][0]["destination"]).relative_to((Path(td) / "out").resolve()).as_posix()
             self.assertTrue(rel.startswith("03/"), rel)
             res = run_cli(
                 "recordings", "organize", str(source), "--dest", str(Path(td) / "out"),
                 "--template", "{stem}{ext}", "--json", env=env_template,
             )
-            rel = Path(json.loads(res.stdout)["files"][0]["destination"]).relative_to(Path(td) / "out").as_posix()
+            rel = Path(json.loads(res.stdout)["files"][0]["destination"]).relative_to((Path(td) / "out").resolve()).as_posix()
             self.assertEqual(rel, "clip.mkv")
 
 

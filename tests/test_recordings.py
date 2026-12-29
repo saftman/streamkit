@@ -38,6 +38,10 @@ def make_file(path: Path, content: bytes = b"video-data", mtime: float = FIXED_T
     return path
 
 
+def rel_to(path, root: Path) -> str:
+    return Path(path).relative_to(root.resolve()).as_posix()
+
+
 class RecordingsOrganizerTests(unittest.TestCase):
     def test_dry_run_is_default_and_changes_nothing(self):
         with tempfile.TemporaryDirectory() as td:
@@ -62,13 +66,10 @@ class RecordingsOrganizerTests(unittest.TestCase):
             self.assertEqual(by_name["Session A.MKV"]["status"], "planned")
             self.assertEqual(by_name["Session A.MKV"]["date_source"], "mtime")
             self.assertEqual(
-                Path(by_name["Session A.MKV"]["destination"]).relative_to(dest).as_posix(),
+                rel_to(by_name["Session A.MKV"]["destination"], dest),
                 "2026-03-05/Session A.mkv",
             )
-            self.assertEqual(
-                Path(by_name["clip.mp4"]["destination"]).relative_to(dest).as_posix(),
-                "2026-03-05/clip.mp4",
-            )
+            self.assertEqual(rel_to(by_name["clip.mp4"]["destination"], dest), "2026-03-05/clip.mp4")
 
             human = run_cli("recordings", "organize", str(source), "--dest", str(dest))
             self.assertEqual(human.returncode, 0, human.stderr)
@@ -118,17 +119,17 @@ class RecordingsOrganizerTests(unittest.TestCase):
             )
             by_name = {Path(e["source"]).name: e for e in result["files"]}
             self.assertEqual(
-                Path(by_name["stream.mkv"]["destination"]).relative_to(dest).as_posix(),
+                rel_to(by_name["stream.mkv"]["destination"], dest),
                 "2026/03/05/14-30-05_stream.mkv",
             )
             self.assertEqual(by_name["stream.mkv"]["date_source"], "mtime")
             self.assertEqual(
-                Path(by_name["2026-03-05_fromname.mp4"]["destination"]).relative_to(dest).as_posix(),
+                rel_to(by_name["2026-03-05_fromname.mp4"]["destination"], dest),
                 "2026/03/05/03-04-05_2026-03-05_fromname.mp4",
             )
             self.assertEqual(by_name["2026-03-05_fromname.mp4"]["date_source"], "filename")
             self.assertEqual(
-                Path(by_name["nodate.flv"]["destination"]).relative_to(dest).as_posix(),
+                rel_to(by_name["nodate.flv"]["destination"], dest),
                 "2020/01/02/03-04-05_nodate.flv",
             )
             self.assertEqual(by_name["nodate.flv"]["date_source"], "mtime")
@@ -138,7 +139,7 @@ class RecordingsOrganizerTests(unittest.TestCase):
             sanitized = organize_recordings(
                 source, root / "other", template="CON/{year}:{stem}{ext}", date_pattern=pattern
             )
-            target = Path(sanitized["files"][0]["destination"]).relative_to(root / "other").as_posix()
+            target = rel_to(sanitized["files"][0]["destination"], root / "other")
             self.assertTrue(target.startswith("_CON/"), target)
             self.assertIn("_", Path(target).name)
 

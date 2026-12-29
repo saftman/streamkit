@@ -264,7 +264,7 @@ def organize_recordings(
     for video in videos:
         source_display = str(video.resolve())
         try:
-            stat = video.stat(follow_symlinks=False)
+            file_stat = os.stat(video, follow_symlinks=False)
         except OSError as exc:
             files.append(
                 {
@@ -276,7 +276,7 @@ def organize_recordings(
                 }
             )
             continue
-        chosen, date_source, date_error = _resolve_datetime(video, stat.st_mtime, compiled_pattern)
+        chosen, date_source, date_error = _resolve_datetime(video, file_stat.st_mtime, compiled_pattern)
         if chosen is None:
             files.append(
                 {
