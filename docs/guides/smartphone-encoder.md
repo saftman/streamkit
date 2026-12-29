@@ -54,7 +54,7 @@ Sources: https://softvelum.com/larix/ and https://softvelum.com/larix/docs/
 
 BELABOX always publishes through SRTLA to an SRTLA receiver, which then outputs plain SRT. MediaMTX does not accept SRTLA directly, and BELABOX does not publish RTMP directly.
 
-Run a compatible SRTLA receiver or gateway, then point its SRT output at the relay's full `srt://` URL. StreamKit does not include an SRTLA server.
+Run a compatible SRTLA receiver or gateway, then point its SRT output at the relay's full `srt://` URL. StreamKit does not include an SRTLA server. See [BELABOX and SRTLA gateway guide](encoders/belabox-srtla.md).
 
 Sources: https://belabox.net/, https://github.com/BELABOX/tutorial/wiki and https://github.com/BELABOX/srtla
 

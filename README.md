@@ -260,6 +260,8 @@ Run `streamkit dashboard --host 127.0.0.1 --port 8765` for local use. Use `--reg
 - [Recordings organizer](docs/recordings.md)
 - [Dashboard design system guide](docs/DESIGN_SYSTEM.md)
 - [Local plugins](docs/PLUGINS.md)
+- [Remote streaming guide](docs/guides/remote-streaming.md)
+- [BELABOX and SRTLA gateway guide](docs/guides/encoders/belabox-srtla.md)
 
 `streamkit parse` prints raw URL parts, including the stream key. Use `streamkit mask` for a URL or `streamkit parse --mask` for JSON. Inspect hostnames and visible suffixes before sharing.
 

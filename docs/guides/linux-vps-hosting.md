@@ -89,7 +89,7 @@ sudo ufw allow 8890/udp comment 'StreamKit SRT ingest'
 sudo ufw status
 ```
 
-Open the same ports in your cloud provider's firewall or security group. Replace the port numbers if you changed them in setup.
+Open the same ports in your cloud provider's firewall or security group. Replace the port numbers if you changed them in setup. BELABOX publishes through SRTLA to a separate receiver, not directly to MediaMTX; if you use BELABOX, follow the [BELABOX and SRTLA gateway guide](encoders/belabox-srtla.md).
 
 Do not open port `8765` (dashboard), `9997` (MediaMTX API) or `9998` (metrics) to the internet. They are local-only and have no remote authentication.
 
