@@ -19,7 +19,7 @@
   },
   "totals": {
     "contributors": 13,
-    "merged_prs": 156,
+    "merged_prs": 158,
     "issues_patched": 59,
     "stars": 3,
     "forks": 16
@@ -34,13 +34,19 @@
       "avatar_url": "https://avatars.githubusercontent.com/u/80041584?v=4",
       "profile_url": "https://github.com/saftman",
       "contributions": 68,
-      "merged_prs": 63,
+      "merged_prs": 64,
       "issues_patched": 34,
       "role": "Founder & maintainer",
       "is_bot": false,
       "is_founder": true,
       "is_lead_designer": false,
       "recent_prs": [
+        {
+          "number": 287,
+          "title": "Automate release download checksum verification on the website",
+          "url": "https://github.com/saftman/streamkit/pull/287",
+          "merged_at": "2026-12-29T23:37:13Z"
+        },
         {
           "number": 285,
           "title": "Redesign the public StreamKit website",
@@ -52,12 +58,6 @@
           "title": "Resolve backlog issues: OBS scene switch, CLI tools, config, plugins, docs and backend hardening",
           "url": "https://github.com/saftman/streamkit/pull/281",
           "merged_at": "2026-12-29T22:25:29Z"
-        },
-        {
-          "number": 278,
-          "title": "Plan SRTLA backups when home upload is limited",
-          "url": "https://github.com/saftman/streamkit/pull/278",
-          "merged_at": "2026-12-29T20:03:14Z"
         }
       ]
     },
