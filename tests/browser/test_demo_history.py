@@ -78,6 +78,48 @@ class DemoHistoryTests(unittest.TestCase):
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         self.assertEqual(requests, [])
 
+    def test_srtla_plan_is_local_and_copies_only_the_selected_host(self):
+        page = self.new_page(360)
+        page.add_init_script("""Object.defineProperty(navigator, "clipboard",
+            { value: { writeText: async text => { window.copied = text; } } });""")
+        self.load_demo(page)
+        page.locator("#hamburger").click()
+        page.get_by_role("button", name="Connect", exact=True).click()
+        expect(page.locator(".connect-primary")).to_be_visible()
+        requests = []
+        page.on("request", lambda request: requests.append(request.url))
+        page.select_option("#connect-scenario", "srtla")
+        expect(page.locator("#connect-probe")).to_be_hidden()
+        expect(page.locator("#connect-refresh")).to_be_hidden()
+        expect(page.locator("#connect-result")).to_be_empty()
+        result = page.locator("#plan-result")
+        expect(result).to_contain_text("Enter all three")
+        for field, value in (("mobile", "6"), ("down", "12"), ("up", "2.5")):
+            page.locator("#plan-" + field).fill(value)
+        expect(result).to_contain_text("OBS output 1875 kbps")
+        expect(result).to_contain_text("Home upload is low")
+        expect(result).not_to_contain_text("Phone upload is low")
+        page.locator("#plan-up").fill("8")
+        expect(result).to_contain_text("Both rates fit")
+        page.locator("#plan-mobile").fill("0")
+        page.locator("#plan-down").fill("3")
+        expect(result).to_contain_text("Phone upload is low")
+        expect(result).to_contain_text("Home download is low")
+        for invalid in ("", "-1", "0", "100001"):
+            page.locator("#plan-send").fill(invalid)
+            expect(result).not_to_contain_text("Phone budget")
+            expect(result).not_to_be_empty()
+        expect(page.locator("#plan-copy")).to_be_disabled()
+        page.select_option("#plan-host", "relay-uk.lols.gg")
+        page.locator("#plan-copy").click()
+        page.wait_for_function("window.copied === 'relay-uk.lols.gg'")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.assertEqual(requests, [])
+        page.select_option("#connect-scenario", "local")
+        expect(page.locator("#backup-plan")).to_be_hidden()
+        expect(page.locator("#connect-refresh")).to_be_visible()
+        expect(page.locator(".connect-primary")).to_be_visible()
+
     def test_synthetic_sessions_render_on_desktop_and_mobile_without_api_requests(self):
         for width in (1440, 390):
             with self.subTest(width=width):

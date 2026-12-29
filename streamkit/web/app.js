@@ -1763,15 +1763,53 @@
     </div></article>`;
   }
 
+  function updateBackupPlan() {
+    const result = $("#plan-result");
+    const inputs = ["mobile", "down", "up", "send", "output"].map((id) => $("#plan-" + id));
+    const invalid = inputs.find((input) => !input.validity.valid);
+    if (invalid) {
+      result.textContent = invalid.validity.valueMissing && !invalid.validity.badInput
+        ? "Enter all three speeds and both stream rates in Mbps. Use 0 for an unavailable link."
+        : invalid.labels[0].textContent.trim() + " — " + invalid.validationMessage;
+      return;
+    }
+    const [mobile, down, up, send, output] = inputs.map((input) => input.valueAsNumber);
+    // Compare integer kbps to avoid rounding an insufficient connection up.
+    const budget = (speed) => Math.floor(speed * 750);
+    const rate = (mbps) => Math.ceil(mbps * 1000);
+    const issues = [];
+    if (rate(send) > budget(mobile)) {
+      issues.push("Phone upload is low. Lower the IRL Pro rate or try another mobile network before relying on backup.");
+    }
+    if (rate(send) > budget(down)) {
+      issues.push("Home download is low. Lower the incoming rate or move OBS to a faster connection.");
+    }
+    if (rate(output) > budget(up)) {
+      issues.push("Home upload is low. Lower the OBS rate, move OBS or bypass home without local scenes.");
+    }
+    const summary = "Phone budget " + budget(mobile) + " kbps · Home receive " + budget(down)
+      + " kbps · OBS output " + budget(up) + " kbps";
+    result.textContent = [summary, ...issues].join("\n") + (issues.length ? "" :
+      "\nBoth rates fit the estimate. Preview in OBS and test each phone link separately before going live.");
+  }
+
   async function loadConnect(probe = false) {
     hidePhoneQr();
     const revision = ++connectRevision;
     const root = $("#connect-result");
     const scenario = $("#connect-scenario").value;
-    $(".connect-probe").hidden = scenario === "phone";
+    const planning = scenario === "srtla";
+    $("#backup-plan").hidden = !planning;
+    $("#connect-refresh").hidden = planning;
+    $(".connect-probe").hidden = planning || scenario === "phone";
     const message = $("#connect-message");
     connectEncoder = null;
     root.replaceChildren();
+    if (planning) {
+      message.textContent = "";
+      updateBackupPlan();
+      return;
+    }
     message.textContent = probe ? "Checking public IP…" : "Checking local connections…";
     $("#connect-probe").disabled = true;
     try {
@@ -2986,6 +3024,14 @@ function renderSettingsContent() {
     $("#overlay-form").addEventListener("submit", downloadOverlay);
     document.addEventListener("visibilitychange", () => { if (document.hidden) hidePhoneQr(); });
     window.addEventListener("pagehide", hidePhoneQr);
+    $("#backup-plan").addEventListener("input", updateBackupPlan);
+    const relayHost = $("#plan-host");
+    const copyHost = $("#plan-copy");
+    relayHost.addEventListener("change", () => { copyHost.disabled = !relayHost.value; });
+    copyHost.addEventListener("click", async () => {
+      if (!relayHost.value) return;
+      flashButton(copyHost, await copyText(relayHost.value) ? "Copied!" : "Copy failed");
+    });
     $("#connect-scenario").addEventListener("change", () => loadConnect());
     $("#connect-refresh").addEventListener("click", () => loadConnect());
     $("#connect-probe").addEventListener("click", () => loadConnect(true));

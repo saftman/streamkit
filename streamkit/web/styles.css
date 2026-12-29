@@ -678,8 +678,13 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 /* StreamKit Connect */
 #connect-scenario { width: auto; }
 #connect-message:not(:empty) { padding: 0 0 16px; color: var(--text-soft); }
-#connect-result { display: grid; gap: 16px; }
-.connect-primary { border-color: var(--accent-border); }
+#connect-result, #backup-plan { display: grid; gap: 16px; }
+#backup-plan .field { font-weight: 600; }
+#backup-plan .card { min-width: 0; }
+#backup-plan h3 { font-size: 15px; }
+#backup-plan select { min-height: 44px; }
+#plan-result { padding: 12px; background: var(--surface-2); border-radius: var(--radius-md); white-space: pre-line; line-height: 1.65; }
+.connect-primary, .plan-primary { border-color: var(--accent-border); }
 .connect-heading, .connect-probe, .connect-endpoint {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
 }
@@ -690,7 +695,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .connect-modes { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 760px) { .connect-modes { grid-template-columns: minmax(0, 1fr); } }
 .connect-modes .card-body { gap: 8px; }
-.connect-modes p, .connect-primary p { color: var(--text-soft); overflow-wrap: anywhere; }
+.connect-modes p, .connect-primary p, .plan-primary p { color: var(--text-soft); overflow-wrap: anywhere; }
 .connect-probe { border-top: 1px solid var(--border); margin-top: 20px; padding: 16px 0; }
 .connect-probe div { flex: 1 1 340px; }
 .connect-probe h3 { font-size: 14px; margin-bottom: 4px; }

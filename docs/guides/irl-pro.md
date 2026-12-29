@@ -23,12 +23,27 @@ For CLI setup, `streamkit manage configure --phone-ip PHONE_ADDRESS --out mediam
 
 ## Public SRTLA backup
 
-A public relay hostname can be common to many streamers. Publishing rights must remain private. A hostname pointing at your home router still reveals the home address. An independent relay lets OBS initiate an outbound connection without opening the home network. The relay operator still sees connection metadata and may have access to video.
+Open **Connect → Stream from → SRTLA backup** to plan a manual backup. StreamKit provides no public SRTLA receiver or automatic failover. The local QR uses plain SRT. Bonding works best with independent networks, such as mobile data and a hotspot on another carrier.
 
-- Obtain a supported SRTLA receiver and a separate authenticated SRT playback endpoint. IRL Pro advertises bonding. [BELABOX Cloud](https://belabox.net/) offers hosted relays. Verify compatibility, pricing, encryption, quotas, data retention and revocation before using any provider. BELABOX marks the [legacy public receiver source](https://github.com/BELABOX/srtla) unsupported for production.
-- Give each sender its own revocable publish credential. Require an independent, read-only credential for OBS. Never reuse the primary key or put credentials in the public hostname. Require encryption or a private tunnel, isolate tenants, restrict administrative ports and reject a second publisher replacing an active one. Verify with two disposable accounts before accepting guests.
-- In IRL Pro use the receiver’s SRTLA host, UDP port and private publisher ID. In OBS create a second Media Source with its SRT **read** address. Preview it and switch manually. Provider formats vary. The direct StreamKit QR is plain SRT. The private phone profile rejects a relay arriving from a different IP.
-- StreamKit provides no public SRTLA receiver, automatic failover or guarantee of path diversity. A second URL on the same connection cannot recover from losing that link. [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel) is TLS-only and cannot directly relay this UDP stream.
+- **Keep OBS scenes.** OBS pulls the relay feed and broadcasts it. Your home ports stay closed and the platform key stays in OBS. You still need sustained upload. If necessary, run OBS on a trusted computer with a better connection.
+- **Bypass weak home internet.** [Direct RTMPS forwarding](https://irl.com.de/guide/push-targets-multistream/) skips OBS and its overlays. [IRL.com.de stores your destination and platform key](https://irl.com.de/privacy-policy/) for this option. Never send to the same destination from both OBS and the relay.
+
+### Free options reported by providers
+
+| Provider | Access and limits |
+| --- | --- |
+| [IRL.com.de](https://irl.com.de/faq/) | Germany. [Twitch or Kick login](https://irl.com.de/terms-of-use/) and [email confirmation](https://changelog.irl.com.de/). Fair use without a fixed time limit. OBS playback or direct forwarding. Optional [BRB fallback](https://irl.com.de/guide/brb-fallback/) uses points for the whole time enabled. |
+| [LOLS Cloud](https://irl.lols.gg/relays) | UK, Singapore and Australia. Twitch login and a read-only OBS link. [20 hours per person per month](https://irl.lols.gg/terms) across all keys. [Logs](https://irl.lols.gg/privacy) include IP, time and stream path for up to 30 days. |
+
+Neither guarantees uptime. Operators see connection metadata and may access video. StreamKit has not verified either service or its transport encryption. Check both legs before sending sensitive content. A stream ID alone does not encrypt video.
+
+### Test without going live
+
+1. Stop OBS streaming. Disable forwarding and auto-start. Use your own provider account and a fresh publisher key. Share only the relay hostname and UDP port. Keep relay keys and full URLs out of StreamKit, screenshots and support posts.
+2. Follow the [IRL.com.de](https://irl.com.de/guide/moblin-irl-pro/) or [LOLS](https://irl.lols.gg/relays) instructions for SRTLA in IRL Pro. Send a non-sensitive test scene at 720p, 2–4 Mbit/s, H.264 and AAC. Check relay statistics for a few minutes.
+3. For OBS, add a second **Media Source**, uncheck **Local File** and paste the separate [read-only player URL](https://irl.com.de/guide/obs-as-player/). Check picture and sound while disconnecting and reconnecting one mobile link. Rehearse switching scenes manually.
+
+[BELABOX Cloud](https://belabox.net/) also offers relays. Its [legacy receiver](https://github.com/BELABOX/srtla) is unsupported for production. [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel) cannot directly relay UDP. A hostname pointing at your home router still reveals the home address. Never reuse primary credentials or forward a private LAN QR to a provider. The local phone profile rejects a relay arriving from a different IP. For shared hosting, require encryption or a private tunnel, isolate users, restrict admin access and test key revocation and takeover protection with two disposable accounts.
 
 ## Verification and privacy
 

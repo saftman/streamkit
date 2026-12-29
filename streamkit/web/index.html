@@ -363,13 +363,14 @@
 
       <section class="page" id="page-connect" hidden>
         <div class="page-head">
-          <div><span class="kicker">System</span><h2>StreamKit Connect</h2><p class="page-sub">Choose IRL Pro → OBS for a private phone stream, or check an encoder address.</p></div>
+          <div><span class="kicker">System</span><h2>StreamKit Connect</h2><p class="page-sub">Connect a phone, plan an SRTLA backup or check an encoder address.</p></div>
           <div class="row">
             <label for="connect-scenario">Stream from</label>
             <select id="connect-scenario">
               <option value="auto">Auto detect</option>
               <option value="local">This PC</option>
               <option value="phone">IRL Pro → OBS</option>
+              <option value="srtla">SRTLA backup</option>
               <option value="lan">Same Wi-Fi</option>
               <option value="remote">Mobile data</option>
             </select>
@@ -378,6 +379,48 @@
         </div>
         <p id="connect-message" role="status"></p>
         <div id="connect-result"></div>
+        <div id="backup-plan" hidden>
+          <section class="card plan-primary">
+            <div class="card-body">
+              <h3>Can you stream through OBS at home?</h3>
+              <p>Enter sustained speeds in Mbps. For a backup, use the phone speed with the primary link off. Include audio in both stream rates.</p>
+              <div class="form-row">
+                <label class="field">Phone upload<input id="plan-mobile" type="number" inputmode="decimal" min="0" max="100000" step="any" placeholder="Mbps" required></label>
+                <label class="field">Home download<input id="plan-down" type="number" inputmode="decimal" min="0" max="100000" step="any" placeholder="Mbps" required></label>
+                <label class="field">Home upload<input id="plan-up" type="number" inputmode="decimal" min="0" max="100000" step="any" placeholder="Mbps" required></label>
+              </div>
+              <div class="form-row">
+                <label class="field">IRL Pro total (Mbps)<input id="plan-send" type="number" inputmode="decimal" min="0.001" max="100000" step="any" value="4" required></label>
+                <label class="field">OBS total (Mbps)<input id="plan-output" type="number" inputmode="decimal" min="0.001" max="100000" step="any" value="6" required></label>
+              </div>
+              <div id="plan-result" role="status" aria-atomic="true"></div>
+              <p class="note-line">Estimate with 25% spare capacity. No speed test, public IP lookup or automatic switching. SRTLA combines phone links and cannot increase home upload.</p>
+            </div>
+          </section>
+          <div class="connect-modes">
+            <section class="card"><div class="card-body">
+              <h3>Keep your OBS scenes</h3>
+              <p>Send from IRL Pro over SRTLA. Add the separate player link as a Media Source in OBS with Local File off. Use a trusted PC elsewhere if home speeds are too low.</p>
+              <p><a href="https://irl.lols.gg/relays" target="_blank" rel="noopener noreferrer">LOLS Cloud setup ↗</a> offers 20 hours per person each month with Twitch sign-in. Use your own relay key as the stream ID.</p>
+              <label class="field">Public receiver · UDP 5000
+                <select id="plan-host">
+                  <option value="">Select a region</option>
+                  <option value="relay-uk.lols.gg">UK · relay-uk.lols.gg</option>
+                  <option value="relay-sg.lols.gg">Singapore · relay-sg.lols.gg</option>
+                  <option value="relay-au.lols.gg">Australia · relay-au.lols.gg</option>
+                </select>
+              </label>
+              <button type="button" class="btn btn-secondary" id="plan-copy" disabled>Copy host only</button>
+            </div></section>
+            <section class="card"><div class="card-body">
+              <h3>Bypass the home connection</h3>
+              <p>Stream straight from the phone or use an external relay to forward to the platform. Local OBS scenes and alerts stay off air.</p>
+              <p><a href="https://irl.com.de/guide/moblin-irl-pro/" target="_blank" rel="noopener noreferrer">IRL.com.de setup ↗</a> offers free SRTLA under fair use. Choose your own account and enable bonding over independent networks.</p>
+              <p>Their <a href="https://irl.com.de/guide/push-targets-multistream/" target="_blank" rel="noopener noreferrer">direct push ↗</a> stores your platform key. Leave it off during tests. Stop OBS output before enabling it for the same channel.</p>
+            </div></section>
+          </div>
+          <p class="note-line">External providers can see IPs and may access video. Check encryption, limits and retention before use. Never share keys, player links or the local SRT QR. Only the public host and port are shareable.</p>
+        </div>
         <div class="connect-probe">
           <div><h3>Public IP check</h3><p class="note-line" id="connect-privacy">Contacts api.ipify.org, then ifconfig.me if needed. These services see the server’s public IP. No stream key is sent.</p></div>
           <button type="button" class="btn btn-secondary" id="connect-probe" aria-describedby="connect-privacy">Check public IP</button>

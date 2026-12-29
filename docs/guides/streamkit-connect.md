@@ -10,6 +10,8 @@ Save your setup and open **System → Connect**. Select **This PC**, **Same Wi-F
 
 The on-screen URLs hide the key. **Copy SRT URL** and **Copy RTMP URL** put the full secret on your clipboard for the encoder. Keep it out of screenshots, logs and support tickets. If no suitable address is known, the page explains what to check.
 
+**Stream from → SRTLA backup** opens an offline [route planner](irl-pro.md#public-srtla-backup) for IRL Pro. Check phone upload, home download and OBS upload separately before choosing a relay. Only a public hostname can be copied here. Credentials stay with the encoder and receiver.
+
 **Check public IP** sends a separate request to the server, which contacts api.ipify.org and falls back to ifconfig.me. Only use it if you want to share the server’s public IP with these services. Selecting another scenario or pressing **Recheck** returns to local checks. The [interactive demo](https://saftman.github.io/streamkit/demo/#connect) uses synthetic addresses and performs no lookup.
 
 ## Check the available modes
