@@ -29,6 +29,10 @@ Choose **Test OBS connection & discover scenes**. A successful test shows the ob
 
 The connection test uses an obs-websocket 5 handshake and a `GetSceneList` request. It was verified on Windows with OBS Studio 32.2.2, obs-websocket 5.7.4 and a local test collection. If the test fails, see [Troubleshooting](troubleshooting.md#obs-websocket-problems).
 
+### Manual scene switching (opt-in)
+
+Scene discovery is read-only. To switch the active program scene from setup, enable **Allow manual OBS scene switching from this dashboard** and save. After a successful OBS connection test, the discovered scenes appear as buttons. Each click sends `SetCurrentProgramScene` to `POST /api/setup/obs/scene` with the `setup:write` action header; the server checks the saved opt-in and rejects requests while it is off. OBS responses and connection failures are shown in the result panel, and the OBS password is never returned or logged. Automatic scene switching from the reliability engine is still not connected.
+
 ## Add automatic bitrate warnings
 
 Open **Library → Overlays** and choose **Warnings only** or **Warnings and live bitrate** under **Live connection overlay**. The preview selector shows example states and has no effect on the copied URL.
@@ -134,7 +138,7 @@ In setup step 5 choose scene names for:
 - Connection lost scene
 - Reconnecting scene
 
-These mappings are saved for the reliability engine. The setup wizard validates the connection and discovers scenes; it does not send live scene-switch commands to OBS yet. Keep that limitation in mind when testing automation.
+These mappings are saved for the reliability engine. The setup wizard validates the connection and discovers scenes, and can switch a scene manually only after the opt-in in step 4. Automatic scene switching from the reliability engine is still not connected; keep that limitation in mind when testing automation.
 
 ## Common OBS settings that cause failures
 

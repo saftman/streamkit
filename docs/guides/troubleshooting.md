@@ -157,9 +157,11 @@ The probe never includes the OBS password in its response.
 
 The local dashboard can display measured relay data when the MediaMTX API is
 reachable, and can probe OBS and discover scenes. Unavailable measurements
-do not mean the bitrate is zero. Live OBS scene switching and remote encoder
-start/stop are not implemented: BRB/Live automation overrides save and
-synchronize local state, rather than sending a scene-switch command to OBS.
+do not mean the bitrate is zero. Manual scene switching is available in setup
+step 4 after the explicit opt-in and a successful connection test. Automatic
+OBS scene switching and remote encoder start/stop are not implemented:
+BRB/Live automation overrides save and synchronize local state, rather than
+sending a scene-switch command to OBS.
 See [OBS configuration](obs-configuration.md#4-map-scenes-for-automation).
 
 ## BRB text source missing after import

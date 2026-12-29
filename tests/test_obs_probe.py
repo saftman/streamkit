@@ -5,7 +5,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(__file__))
 from fake_services import FakeObsServer, unused_port  # noqa: E402
 
-from streamkit.obs_probe import probe_obs  # noqa: E402
+from streamkit.obs_probe import probe_obs, switch_obs_scene  # noqa: E402
 
 
 class ObsProbeTests(unittest.TestCase):
@@ -69,6 +69,39 @@ class ObsProbeTests(unittest.TestCase):
             probe_obs("127.0.0.1", 4455, timeout=0)
         with self.assertRaises(ValueError):
             probe_obs("127.0.0.1", 4455, password=5)
+
+    def test_switch_scene_sends_request_and_updates_current_scene(self):
+        with FakeObsServer(auth_password="secret-pass", scenes=["Live", "BRB"]) as obs:
+            switched = switch_obs_scene(
+                "127.0.0.1", obs.port, scene="BRB", password="secret-pass", timeout=5
+            )
+            self.assertTrue(switched.ok, switched.error)
+            self.assertTrue(switched.authenticated)
+            self.assertEqual(switched.current_scene, "BRB")
+            self.assertEqual(obs.server.current_scene, "BRB")
+            request = obs.server.messages[-1]["d"]
+            self.assertEqual(request["requestType"], "SetCurrentProgramScene")
+            self.assertEqual(request["requestData"], {"sceneName": "BRB"})
+            self.assertNotIn("secret-pass", str(switched.to_dict()))
+
+    def test_switch_scene_reports_rejection_unavailable_and_bad_input(self):
+        with FakeObsServer(scenes=["Live", "BRB"]) as obs:
+            missing = switch_obs_scene("127.0.0.1", obs.port, scene="Missing", timeout=5)
+            self.assertFalse(missing.ok)
+            self.assertEqual(missing.error_code, "request_failed")
+            self.assertIn("SetCurrentProgramScene", missing.error)
+        with FakeObsServer(scenes=["Live", "BRB"], fail_scene_switch=True) as obs:
+            rejected = switch_obs_scene("127.0.0.1", obs.port, scene="BRB", timeout=5)
+            self.assertFalse(rejected.ok)
+            self.assertEqual(rejected.error_code, "request_failed")
+        refused = switch_obs_scene("127.0.0.1", unused_port(), scene="BRB", timeout=0.5)
+        self.assertFalse(refused.ok)
+        self.assertIn(refused.error_code, ("connection_refused", "timeout"))
+        for bad in ("", "   ", "x" * 257, "line\nbreak"):
+            with self.subTest(scene=bad), self.assertRaises(ValueError):
+                switch_obs_scene("127.0.0.1", 4455, scene=bad)
+        with self.assertRaises(ValueError):
+            switch_obs_scene("127.0.0.1", 4455, scene="BRB", password=5)
 
 
 if __name__ == "__main__":

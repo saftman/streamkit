@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlsplit
 from .alerts import AlertStore, AlertStoreError
 from .analytics import list_sessions, summarize_sessions
 from .health import get_health
-from .obs_probe import probe_obs
+from .obs_probe import probe_obs, switch_obs_scene
 from .overlays import render_overlay
 from .servers import ServerRegistry, ServerRegistryError
 from .state import DashboardState, StateConflict, StateError, StateStoreError
@@ -633,6 +633,41 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 result = probe_obs(host, port, password=password, tls=tls)
                 self.state_service.record_obs_probe(result.to_dict())
                 self._send_json(200, result.to_dict())
+                return
+            if action == "obs/scene":
+                payload = self._read_json_body()
+                if not isinstance(payload, dict):
+                    raise ValueError("JSON body must be an object")
+                unknown = sorted(set(payload) - {"scene"})
+                if unknown:
+                    raise ValueError(f"unknown field(s): {', '.join(unknown)}")
+                scene = payload.get("scene")
+                if not isinstance(scene, str) or not scene.strip():
+                    raise ValueError("scene must be a non-empty string")
+                config = self._load_setup()
+                if config is None:
+                    self._send_json(404, {"error": "no saved setup"})
+                    return
+                if not config.obs_control_enabled:
+                    self._send_json(
+                        403,
+                        {"error": "OBS scene switching is disabled. Enable the opt-in in setup first."},
+                    )
+                    return
+                result = switch_obs_scene(
+                    config.obs_host,
+                    config.obs_port,
+                    scene=scene,
+                    password=config.obs_password or None,
+                    tls=config.obs_tls,
+                )
+                outcome = result.to_dict()
+                if result.ok:
+                    outcome["scene"] = result.current_scene
+                    self.state_service.external_update(
+                        "obs.scene", f"OBS program scene set to {result.current_scene or scene}."
+                    )
+                self._send_json(200, outcome)
                 return
             if action == "reveal":
                 payload = self._read_json_body()

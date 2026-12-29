@@ -101,4 +101,4 @@ The configured path should show `ready: true` while the encoder is publishing.
 - Never share `mediamtx.yml`, `streamkit setup show --reveal` output or screenshots that show a stream key.
 - For connection problems, see [Troubleshooting](troubleshooting.md).
 
-Automatic OBS scene switching is not sent by this wizard. The wizard saves the scene mapping for the reliability engine; a live scene-switching transport remains separate work.
+Automatic OBS scene switching is not sent by this wizard. The wizard saves the scene mapping for the reliability engine. After the explicit opt-in in setup step 4, discovered OBS scenes can be switched manually; automatic scene output remains separate work.

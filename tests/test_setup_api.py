@@ -410,6 +410,104 @@ class SetupApiTests(unittest.TestCase):
             finally:
                 self.stop_server(srv, thread)
 
+    def test_obs_scene_switching_requires_opt_in_and_valid_scene(self):
+        with tempfile.TemporaryDirectory() as td:
+            setup_path = Path(td) / "setup.json"
+            srv, thread, base = self.start_server(setup_path)
+            headers = {"X-Streamkit-Action": "setup:write"}
+            try:
+                status, payload = self.request_json(
+                    base + "/api/setup/obs/scene",
+                    method="POST",
+                    body={"scene": "BRB"},
+                    headers=headers,
+                )
+                self.assertEqual(status, 404)
+
+                with FakeObsServer(auth_password="scene-pass", scenes=["Live", "BRB"]) as obs:
+                    config = SetupConfig(
+                        deployment="local",
+                        source="obs",
+                        obs_host="127.0.0.1",
+                        obs_port=obs.port,
+                        obs_password="scene-pass",
+                        obs_control_enabled=False,
+                    )
+                    SetupStore(setup_path).save(config)
+
+                    status, payload = self.request_json(
+                        base + "/api/setup/obs/scene",
+                        method="POST",
+                        body={"scene": "BRB"},
+                    )
+                    self.assertEqual(status, 403)
+                    status, payload = self.request_json(
+                        base + "/api/setup/obs/scene",
+                        method="POST",
+                        body={"scene": "BRB"},
+                        headers=headers,
+                    )
+                    self.assertEqual(status, 403)
+                    self.assertIn("opt-in", payload["error"])
+                    self.assertNotIn("scene-pass", json.dumps(payload))
+                    self.assertEqual(obs.server.current_scene, "Live")
+
+                    status, payload = self.request_json(
+                        base + "/api/setup",
+                        method="POST",
+                        body={"obs_control_enabled": True},
+                        headers=headers,
+                    )
+                    self.assertEqual(status, 200, payload)
+                    self.assertTrue(payload["config"]["obs_control_enabled"])
+                    stored = SetupStore(setup_path).load()
+                    self.assertTrue(stored.obs_control_enabled)
+
+                    status, payload = self.request_json(
+                        base + "/api/setup/obs/scene",
+                        method="POST",
+                        body={"scene": "BRB", "extra": 1},
+                        headers=headers,
+                    )
+                    self.assertEqual(status, 400)
+                    status, payload = self.request_json(
+                        base + "/api/setup/obs/scene",
+                        method="POST",
+                        body={"scene": "   "},
+                        headers=headers,
+                    )
+                    self.assertEqual(status, 400)
+
+                    status, payload = self.request_json(
+                        base + "/api/setup/obs/scene",
+                        method="POST",
+                        body={"scene": "BRB"},
+                        headers=headers,
+                    )
+                    self.assertEqual(status, 200, payload)
+                    self.assertTrue(payload["ok"], payload)
+                    self.assertEqual(payload["scene"], "BRB")
+                    self.assertEqual(payload["current_scene"], "BRB")
+                    self.assertEqual(obs.server.current_scene, "BRB")
+                    request = obs.server.messages[-1]["d"]
+                    self.assertEqual(request["requestType"], "SetCurrentProgramScene")
+                    self.assertEqual(request["requestData"], {"sceneName": "BRB"})
+                    self.assertNotIn("scene-pass", json.dumps(payload))
+
+                    status, payload = self.request_json(
+                        base + "/api/setup/obs/scene",
+                        method="POST",
+                        body={"scene": "Missing"},
+                        headers=headers,
+                    )
+                    self.assertEqual(status, 200, payload)
+                    self.assertFalse(payload["ok"])
+                    self.assertEqual(payload["error_code"], "request_failed")
+                    self.assertIn("SetCurrentProgramScene", payload["error"])
+                    self.assertNotIn("scene-pass", json.dumps(payload))
+            finally:
+                self.stop_server(srv, thread)
+
     def test_corrupt_setup_file_returns_clean_500(self):
         with tempfile.TemporaryDirectory() as td:
             setup_path = Path(td) / "setup.json"

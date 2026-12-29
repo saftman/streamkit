@@ -118,16 +118,84 @@ class _ObsHandler(socketserver.BaseRequestHandler):
                     return
             send_ws_text(conn, {"op": 2, "d": {"negotiatedRpcVersion": 1}})
 
-            opcode, request = read_ws_json(conn)
-            if opcode is None:
-                return
-            server.messages.append(request)
-            request_id = (request.get("d") or {}).get("requestId", "x")
-            request_type = (request.get("d") or {}).get("requestType")
-            if server.close_after_identify:
-                send_ws_close(conn, 1000, "bye")
-                return
-            if server.fail_scene_list or request_type != "GetSceneList":
+            while True:
+                opcode, request = read_ws_json(conn)
+                if opcode is None:
+                    return
+                server.messages.append(request)
+                data = request.get("d") or {}
+                request_id = data.get("requestId", "x")
+                request_type = data.get("requestType")
+                if server.close_after_identify:
+                    send_ws_close(conn, 1000, "bye")
+                    return
+                if request_type == "GetSceneList":
+                    if server.fail_scene_list:
+                        send_ws_text(
+                            conn,
+                            {
+                                "op": 7,
+                                "d": {
+                                    "requestType": request_type,
+                                    "requestId": request_id,
+                                    "requestStatus": {"result": False, "code": 600, "comment": "Not supported"},
+                                },
+                            },
+                        )
+                        continue
+                    send_ws_text(
+                        conn,
+                        {
+                            "op": 7,
+                            "d": {
+                                "requestType": "GetSceneList",
+                                "requestId": request_id,
+                                "requestStatus": {"result": True, "code": 100},
+                                "responseData": {
+                                    "currentProgramSceneName": server.current_scene,
+                                    "currentPreviewSceneName": None,
+                                    "scenes": [
+                                        {"sceneName": name, "sceneIndex": index}
+                                        for index, name in enumerate(server.scenes)
+                                    ],
+                                },
+                            },
+                        },
+                    )
+                    continue
+                if request_type == "SetCurrentProgramScene":
+                    requested = (data.get("requestData") or {}).get("sceneName")
+                    if server.fail_scene_switch or requested not in server.scenes:
+                        send_ws_text(
+                            conn,
+                            {
+                                "op": 7,
+                                "d": {
+                                    "requestType": request_type,
+                                    "requestId": request_id,
+                                    "requestStatus": {
+                                        "result": False,
+                                        "code": 600,
+                                        "comment": "Scene not found",
+                                    },
+                                },
+                            },
+                        )
+                        continue
+                    server.current_scene = requested
+                    send_ws_text(
+                        conn,
+                        {
+                            "op": 7,
+                            "d": {
+                                "requestType": request_type,
+                                "requestId": request_id,
+                                "requestStatus": {"result": True, "code": 100},
+                                "responseData": {},
+                            },
+                        },
+                    )
+                    continue
                 send_ws_text(
                     conn,
                     {
@@ -139,26 +207,6 @@ class _ObsHandler(socketserver.BaseRequestHandler):
                         },
                     },
                 )
-                return
-            send_ws_text(
-                conn,
-                {
-                    "op": 7,
-                    "d": {
-                        "requestType": "GetSceneList",
-                        "requestId": request_id,
-                        "requestStatus": {"result": True, "code": 100},
-                        "responseData": {
-                            "currentProgramSceneName": server.current_scene,
-                            "currentPreviewSceneName": None,
-                            "scenes": [
-                                {"sceneName": name, "sceneIndex": index}
-                                for index, name in enumerate(server.scenes)
-                            ],
-                        },
-                    },
-                },
-            )
         except (ConnectionError, OSError, ValueError):
             return
 
@@ -169,7 +217,7 @@ class _ObsServer(socketserver.ThreadingTCPServer):
 
 
 class FakeObsServer:
-    def __init__(self, *, auth_password=None, scenes=None, current_scene="Live", fail_scene_list=False, close_after_identify=False):
+    def __init__(self, *, auth_password=None, scenes=None, current_scene="Live", fail_scene_list=False, close_after_identify=False, fail_scene_switch=False):
         self.server = _ObsServer(("127.0.0.1", 0), _ObsHandler)
         self.server.auth_password = auth_password
         self.server.salt = "testsalt"
@@ -178,6 +226,7 @@ class FakeObsServer:
         self.server.current_scene = current_scene
         self.server.fail_scene_list = fail_scene_list
         self.server.close_after_identify = close_after_identify
+        self.server.fail_scene_switch = fail_scene_switch
         self.server.obs_version = "5.5.0-test"
         self.server.messages = []
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)

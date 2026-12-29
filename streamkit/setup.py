@@ -241,6 +241,7 @@ class SetupConfig:
     obs_port: int = 4455
     obs_tls: bool = False
     obs_password: str = ""
+    obs_control_enabled: bool = False
     live_scene: str = "Ingest"
     brb_scene: str = "BRB"
     connection_lost_scene: str = "Ingest Offline"
@@ -302,6 +303,8 @@ class SetupConfig:
             raise ValueError("obs_password must be at most 256 characters")
         if any(char in self.obs_password for char in ("\r", "\n")):
             raise ValueError("obs_password must not contain line breaks")
+        if not isinstance(self.obs_control_enabled, bool):
+            raise ValueError("obs_control_enabled must be true or false")
         object.__setattr__(self, "live_scene", _text(self.live_scene, "live_scene"))
         object.__setattr__(self, "brb_scene", _text(self.brb_scene, "brb_scene"))
         object.__setattr__(
@@ -359,6 +362,7 @@ class SetupConfig:
             "obs_port": self.obs_port,
             "obs_tls": self.obs_tls,
             "obs_password": self.obs_password,
+            "obs_control_enabled": self.obs_control_enabled,
             "live_scene": self.live_scene,
             "brb_scene": self.brb_scene,
             "connection_lost_scene": self.connection_lost_scene,
@@ -591,6 +595,7 @@ def public_setup_payload(config: SetupConfig, *, configured: bool = True) -> Dic
             "obs_port": config.obs_port,
             "obs_tls": config.obs_tls,
             "obs_password_configured": bool(config.obs_password),
+            "obs_control_enabled": config.obs_control_enabled,
             "live_scene": config.live_scene,
             "brb_scene": config.brb_scene,
             "connection_lost_scene": config.connection_lost_scene,
@@ -671,6 +676,7 @@ _NON_SECRET_UPDATE_FIELDS = {
     "obs_host",
     "obs_port",
     "obs_tls",
+    "obs_control_enabled",
     "live_scene",
     "brb_scene",
     "connection_lost_scene",

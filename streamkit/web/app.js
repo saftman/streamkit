@@ -2300,6 +2300,7 @@ function renderSettingsContent() {
     $("#setup-obs-host").value = c.obs_host;
     $("#setup-obs-port").value = c.obs_port;
     $("#setup-obs-tls").checked = Boolean(c.obs_tls);
+    $("#setup-obs-control").checked = Boolean(c.obs_control_enabled);
     $("#setup-obs-password").value = "";
     $("#setup-live-scene").value = c.live_scene;
     $("#setup-brb-scene").value = c.brb_scene;
@@ -2327,6 +2328,7 @@ function renderSettingsContent() {
       obsHost: $("#setup-obs-host").value.trim(),
       obsPort: $("#setup-obs-port").value.trim(),
       obsTls: $("#setup-obs-tls").checked,
+      obsControlEnabled: $("#setup-obs-control").checked,
       obsPassword: $("#setup-obs-password").value,
       liveScene: $("#setup-live-scene").value.trim(),
       brbScene: $("#setup-brb-scene").value.trim(),
@@ -2370,6 +2372,7 @@ function renderSettingsContent() {
       obs_host: draft.obsHost,
       obs_port: setupNumber("#setup-obs-port", "OBS port", { integer: true, min: 1 }),
       obs_tls: draft.obsTls,
+      obs_control_enabled: draft.obsControlEnabled,
       live_scene: draft.liveScene,
       brb_scene: draft.brbScene,
       connection_lost_scene: draft.connectionLostScene,
@@ -2394,7 +2397,7 @@ function renderSettingsContent() {
     if (stepKey === "source") return { source: draft.source, preferred_protocol: draft.protocol, completed_steps: completed };
     if (stepKey === "ingest") return { ...setupIngestPayload(draft, c), completed_steps: completed };
     if (stepKey === "obs") {
-      const payload = { obs_host: draft.obsHost, obs_port: setupNumber("#setup-obs-port", "OBS port", { integer: true, min: 1 }), obs_tls: draft.obsTls, completed_steps: completed };
+      const payload = { obs_host: draft.obsHost, obs_port: setupNumber("#setup-obs-port", "OBS port", { integer: true, min: 1 }), obs_tls: draft.obsTls, obs_control_enabled: draft.obsControlEnabled, completed_steps: completed };
       if (draft.obsPassword) payload.obs_password = draft.obsPassword;
       return payload;
     }
@@ -2564,15 +2567,36 @@ function renderSettingsContent() {
     const el = $("#setup-obs-result");
     el.hidden = false;
     if (result && result.ok) {
-      setupState.scenes = Array.isArray(result.scenes) ? result.scenes.slice() : [];
+      setupState.scenes = Array.isArray(result.scenes) ? result.scenes.slice() : setupState.scenes;
       renderSetupDatalist();
       const chips = setupState.scenes.length ? `<div class="setup-scenes">${setupState.scenes.map((scene) => `<span class="setup-scene-chip">${esc(scene)}</span>`).join("")}</div>` : '<p class="setup-hint">OBS reported no scenes.</p>';
-      el.innerHTML = `<h4>OBS connection OK</h4><div class="setup-check-detail">obs-websocket ${esc(result.obs_websocket_version || "version unknown")}${result.current_scene ? " · current program scene: " + esc(result.current_scene) : ""}</div><div class="setup-subhead"><strong>Scenes discovered</strong> <span class="setup-hint">Scene names are available as suggestions in step 5.</span></div>${chips}`;
+      const controlsEnabled = Boolean(setupState.payload && setupState.payload.config && setupState.payload.config.obs_control_enabled);
+      const sceneControls = setupState.scenes.length
+        ? `<div class="setup-subhead"><strong>Manual scene switching</strong></div>${controlsEnabled
+          ? `<div class="setup-scenes">${setupState.scenes.map((scene) => `<button class="btn btn-sm btn-secondary" type="button" data-obs-switch-scene="${esc(scene)}"${scene === result.current_scene ? " disabled" : ""}>${esc(scene)}</button>`).join("")}</div><p class="setup-hint">Opt-in is enabled. Each click sends SetCurrentProgramScene through the local server.</p>`
+          : '<p class="setup-hint">Scene switching is read-only. Enable the manual OBS scene switching opt-in above and save to switch scenes.</p>'}`
+        : "";
+      el.innerHTML = `<h4>OBS connection OK</h4><div class="setup-check-detail">obs-websocket ${esc(result.obs_websocket_version || "version unknown")}${result.current_scene ? " · current program scene: " + esc(result.current_scene) : ""}</div><div class="setup-subhead"><strong>Scenes discovered</strong> <span class="setup-hint">Scene names are available as suggestions in step 5.</span></div>${chips}${sceneControls}`;
       return;
     }
     const code = result && result.error_code ? result.error_code : "";
     const hints = obsTroubleshootingHints(code);
     el.innerHTML = `<h4>OBS connection failed</h4><div class="setup-check-detail">${esc((result && result.error) || "Could not connect to OBS.")}</div><ul class="setup-troubleshoot">${hints.map((hint) => `<li>${esc(hint)}</li>`).join("")}</ul>`;
+  }
+
+  async function switchSetupObsScene(scene) {
+    setupShowError("");
+    try {
+      const result = await setupRequest("/api/setup/obs/scene", { method: "POST", body: { scene } });
+      if (!result || !result.ok) {
+        renderObsResult({ ok: false, error: (result && result.error) || "OBS rejected the scene switch.", error_code: (result && result.error_code) || "" });
+        return;
+      }
+      renderObsResult({ ok: true, scenes: setupState.scenes, current_scene: result.current_scene || scene, obs_websocket_version: result.obs_websocket_version || "" });
+      setupShowStatus(`OBS switched to ${result.current_scene || scene}.`);
+    } catch (err) {
+      setupShowError(err.message);
+    }
   }
 
   async function testObsConnection() {
@@ -2852,6 +2876,9 @@ function renderSettingsContent() {
 
     const obsBtn = target.closest("[data-obs-test]");
     if (obsBtn) { runObsTest(obsBtn); return; }
+
+    const obsSceneBtn = target.closest("[data-obs-switch-scene]");
+    if (obsSceneBtn) { await switchSetupObsScene(obsSceneBtn.dataset.obsSwitchScene); return; }
 
     const filterBtn = target.closest("[data-alert-filter]");
     if (filterBtn) { app.alertFilter = filterBtn.dataset.alertFilter === "unread" ? "unread" : "all"; renderActivePage(); syncCommandButtons(); return; }

@@ -503,6 +503,7 @@
                 <label class="setup-field">Secure password<input id="setup-obs-password" type="password" autocomplete="off" spellcheck="false" placeholder="Leave blank to keep saved password"></label>
               </div>
               <label class="setup-check"><input id="setup-obs-tls" type="checkbox"> Use TLS (wss://). OBS uses a self-signed certificate by default, so enable this only with a trusted certificate.</label>
+              <label class="setup-check"><input id="setup-obs-control" type="checkbox"> Allow manual OBS scene switching from this dashboard (opt-in). Scene discovery stays read-only until you enable this.</label>
               <div class="setup-actions"><button class="btn btn-primary" id="setup-obs-test" type="button">Test OBS connection &amp; discover scenes</button></div>
               <div class="setup-result" id="setup-obs-result" hidden></div>
             </div>

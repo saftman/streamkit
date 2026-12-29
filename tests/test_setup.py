@@ -108,6 +108,7 @@ class SetupConfigTests(unittest.TestCase):
             {"obs_host": "ws://127.0.0.1"},
             {"obs_port": -1},
             {"obs_tls": "yes"},
+            {"obs_control_enabled": "yes"},
             {"obs_password": 5},
             {"obs_password": "line\nbreak"},
             {"obs_password": "x" * 257},

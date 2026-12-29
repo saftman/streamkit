@@ -1,9 +1,9 @@
-"""Minimal obs-websocket 5 probe using only the Python standard library.
+"""Minimal obs-websocket 5 client using only the Python standard library.
 
 Connects to an OBS WebSocket server, performs the Hello/Identify handshake
-(including obs-websocket 5 authentication when requested) and requests the
-scene list. It is used by the setup wizard to test OBS connectivity and
-discover scenes; it does not change OBS state.
+(including obs-websocket 5 authentication when requested) and either reads the
+scene list or, when explicitly requested by the caller, switches the active
+program scene. The setup probe itself never changes OBS state.
 """
 
 from __future__ import annotations
@@ -75,6 +75,21 @@ def _validate_target(host: Any, port: Any) -> Tuple[str, int]:
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise ValueError("OBS port must be an integer between 1 and 65535")
     return host, port
+
+
+def _validate_timeout(timeout: Any) -> None:
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+        raise ValueError("timeout must be a positive number")
+
+
+def _validate_scene(scene: Any) -> str:
+    if not isinstance(scene, str) or not scene.strip():
+        raise ValueError("scene must be a non-empty string")
+    if len(scene) > 256:
+        raise ValueError("scene must be at most 256 characters")
+    if any(char in scene for char in ("\r", "\n", "\x00")):
+        raise ValueError("scene must not contain line breaks or null characters")
+    return scene
 
 
 class _Reader:
@@ -221,106 +236,156 @@ def _read_message(reader: _Reader) -> Dict[str, Any]:
             raise _ProbeFailure("protocol_error", "OBS sent an unexpected binary WebSocket message")
 
 
-def probe_obs(
-    host: str,
-    port: int = 4455,
-    *,
-    password: Optional[str] = None,
-    tls: bool = False,
-    timeout: float = 2.0,
-    request_id: str = "streamkit-setup-1",
-) -> ObsProbeResult:
-    """Connect to OBS WebSocket 5 and read the scene list without changing OBS."""
-    host, port = _validate_target(host, port)
-    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
-        raise ValueError("timeout must be a positive number")
-    if password is not None and not isinstance(password, str):
-        raise ValueError("password must be a string or None")
-    started = time.monotonic()
-    sock: Optional[socket.socket] = None
-    version: Optional[str] = None
-    rpc_version: Optional[int] = None
-    authenticated = False
-    try:
+class _ObsSession:
+    """Connected and identified obs-websocket 5 session."""
+
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        *,
+        password: Optional[str],
+        tls: bool,
+        timeout: float,
+    ) -> None:
+        self.host = host
+        self.port = port
+        self.password = password
+        self.tls = bool(tls)
+        self.timeout = timeout
+        self.sock: Optional[socket.socket] = None
+        self.reader: Optional[_Reader] = None
+        self.deadline = 0.0
+        self.version: Optional[str] = None
+        self.rpc_version: Optional[int] = None
+        self.authenticated = False
+
+    def __enter__(self) -> "_ObsSession":
         try:
-            raw = socket.create_connection((host, port), timeout=timeout)
-        except socket.timeout:
-            raise _ProbeFailure("timeout", f"Timed out connecting to OBS at {host}:{port}. Check that OBS is running and the WebSocket server is enabled.") from None
-        except ConnectionRefusedError:
-            raise _ProbeFailure("connection_refused", f"OBS is not reachable at {host}:{port} (connection refused). Start OBS and enable Tools -> WebSocket Server Settings.") from None
-        except socket.gaierror:
-            raise _ProbeFailure("host_not_found", f"Could not resolve OBS host {host!r}.") from None
-        except OSError as exc:
-            raise _ProbeFailure("connection_error", f"Could not connect to OBS at {host}:{port}: {exc}") from None
-        raw.settimeout(timeout)
-        if tls:
             try:
-                context = ssl.create_default_context()
-                sock = context.wrap_socket(raw, server_hostname=host)
-            except ssl.SSLCertVerificationError:
-                raw.close()
-                raise _ProbeFailure("tls_error", "OBS TLS certificate is not trusted. Use ws:// with a trusted setup or install a trusted certificate.") from None
-            except ssl.SSLError as exc:
-                raw.close()
-                raise _ProbeFailure("tls_error", f"TLS connection to OBS failed: {exc}") from None
-        else:
-            sock = raw
-        reader = _Reader(sock)
-        try:
-            _handshake(reader, host, port)
-            hello = _read_message(reader)
-            if hello.get("op") != 0 or not isinstance(hello.get("d"), dict):
-                raise _ProbeFailure("protocol_error", "OBS did not send a valid Hello message")
-            hello_d = hello["d"]
-            if isinstance(hello_d.get("obsWebSocketVersion"), str):
-                version = hello_d["obsWebSocketVersion"]
-            if isinstance(hello_d.get("rpcVersion"), int):
-                rpc_version = hello_d["rpcVersion"]
-            authentication = hello_d.get("authentication")
-            identify_password: Optional[str]
-            if isinstance(authentication, dict):
-                if not password:
-                    raise _ProbeFailure("auth_required", "OBS requires a WebSocket password. Enter the password from OBS -> Tools -> WebSocket Server Settings.")
-                identify_password = password
+                raw = socket.create_connection((self.host, self.port), timeout=self.timeout)
+            except socket.timeout:
+                raise _ProbeFailure(
+                    "timeout",
+                    f"Timed out connecting to OBS at {self.host}:{self.port}. Check that OBS is running and the WebSocket server is enabled.",
+                ) from None
+            except ConnectionRefusedError:
+                raise _ProbeFailure(
+                    "connection_refused",
+                    f"OBS is not reachable at {self.host}:{self.port} (connection refused). Start OBS and enable Tools -> WebSocket Server Settings.",
+                ) from None
+            except socket.gaierror:
+                raise _ProbeFailure("host_not_found", f"Could not resolve OBS host {self.host!r}.") from None
+            except OSError as exc:
+                raise _ProbeFailure(
+                    "connection_error", f"Could not connect to OBS at {self.host}:{self.port}: {exc}"
+                ) from None
+            raw.settimeout(self.timeout)
+            if self.tls:
+                try:
+                    context = ssl.create_default_context()
+                    self.sock = context.wrap_socket(raw, server_hostname=self.host)
+                except ssl.SSLCertVerificationError:
+                    raw.close()
+                    raise _ProbeFailure(
+                        "tls_error",
+                        "OBS TLS certificate is not trusted. Use ws:// with a trusted setup or install a trusted certificate.",
+                    ) from None
+                except ssl.SSLError as exc:
+                    raw.close()
+                    raise _ProbeFailure("tls_error", f"TLS connection to OBS failed: {exc}") from None
             else:
-                identify_password = None
+                self.sock = raw
+            self.reader = _Reader(self.sock)
             try:
-                identify = identify_payload(hello_d, password=identify_password)
-            except ValueError as exc:
-                raise _ProbeFailure("protocol_error", str(exc)) from None
-            _send_json(sock, identify)
-
-            identified = False
-            deadline = time.monotonic() + max(timeout * 2, 2.0)
-            while not identified:
-                if time.monotonic() > deadline:
-                    raise _ProbeFailure("timeout", "Timed out waiting for OBS to accept the Identify message")
-                message = _read_message(reader)
-                op = message.get("op")
-                if op == 2:
-                    identified = True
-                    authenticated = True
-                elif op == 5:  # event, ignore
-                    continue
+                _handshake(self.reader, self.host, self.port)
+                hello = _read_message(self.reader)
+                if hello.get("op") != 0 or not isinstance(hello.get("d"), dict):
+                    raise _ProbeFailure("protocol_error", "OBS did not send a valid Hello message")
+                hello_d = hello["d"]
+                if isinstance(hello_d.get("obsWebSocketVersion"), str):
+                    self.version = hello_d["obsWebSocketVersion"]
+                if isinstance(hello_d.get("rpcVersion"), int):
+                    self.rpc_version = hello_d["rpcVersion"]
+                authentication = hello_d.get("authentication")
+                identify_password: Optional[str]
+                if isinstance(authentication, dict):
+                    if not self.password:
+                        raise _ProbeFailure(
+                            "auth_required",
+                            "OBS requires a WebSocket password. Enter the password from OBS -> Tools -> WebSocket Server Settings.",
+                        )
+                    identify_password = self.password
                 else:
-                    raise _ProbeFailure("protocol_error", f"OBS sent an unexpected message (op {op!r}) during authentication")
+                    identify_password = None
+                try:
+                    identify = identify_payload(hello_d, password=identify_password)
+                except ValueError as exc:
+                    raise _ProbeFailure("protocol_error", str(exc)) from None
+                _send_json(self.sock, identify)
 
-            _send_json(
-                sock,
-                {
-                    "op": 6,
-                    "d": {
-                        "requestType": "GetSceneList",
-                        "requestId": request_id,
-                    },
-                },
-            )
-            scenes: List[str] = []
-            current: Optional[str] = None
+                self.deadline = time.monotonic() + max(self.timeout * 2, 2.0)
+                identified = False
+                while not identified:
+                    if time.monotonic() > self.deadline:
+                        raise _ProbeFailure("timeout", "Timed out waiting for OBS to accept the Identify message")
+                    message = _read_message(self.reader)
+                    op = message.get("op")
+                    if op == 2:
+                        identified = True
+                        self.authenticated = True
+                    elif op == 5:  # event, ignore
+                        continue
+                    else:
+                        raise _ProbeFailure(
+                            "protocol_error",
+                            f"OBS sent an unexpected message (op {op!r}) during authentication",
+                        )
+            except socket.timeout:
+                raise _ProbeFailure(
+                    "timeout",
+                    f"Timed out talking to OBS at {self.host}:{self.port}. Check the OBS WebSocket server settings.",
+                ) from None
+            except _ProbeFailure:
+                raise
+            except OSError as exc:
+                raise _ProbeFailure(
+                    "connection_error", f"OBS connection error at {self.host}:{self.port}: {exc}"
+                ) from None
+            return self
+        except Exception:
+            self.close()
+            raise
+
+    def __exit__(self, *exc: Any) -> None:
+        self.close()
+
+    def close(self) -> None:
+        if self.sock is not None:
+            try:
+                self.sock.close()
+            except OSError:
+                pass
+            self.sock = None
+
+    def request(
+        self,
+        request_type: str,
+        request_data: Optional[Dict[str, Any]] = None,
+        *,
+        request_id: str,
+    ) -> Dict[str, Any]:
+        if self.sock is None or self.reader is None:
+            raise _ProbeFailure("connection_closed", "OBS connection is not open")
+        payload: Dict[str, Any] = {"requestType": request_type, "requestId": request_id}
+        if request_data is not None:
+            payload["requestData"] = request_data
+        try:
+            _send_json(self.sock, {"op": 6, "d": payload})
             while True:
-                if time.monotonic() > deadline:
-                    raise _ProbeFailure("timeout", "Timed out waiting for the OBS scene list")
-                message = _read_message(reader)
+                if time.monotonic() > self.deadline:
+                    raise _ProbeFailure("timeout", f"Timed out waiting for the OBS {request_type} response")
+                message = _read_message(self.reader)
                 op = message.get("op")
                 if op == 5:
                     continue
@@ -334,53 +399,134 @@ def probe_obs(
                     comment = ""
                     if isinstance(status, dict):
                         comment = str(status.get("comment") or status.get("code") or "")
-                    raise _ProbeFailure("request_failed", f"OBS rejected GetSceneList{': ' + comment if comment else ''}")
+                    raise _ProbeFailure(
+                        "request_failed",
+                        f"OBS rejected {request_type}{': ' + comment if comment else ''}",
+                    )
                 response = data.get("responseData")
-                if not isinstance(response, dict):
-                    raise _ProbeFailure("protocol_error", "OBS returned an empty scene list response")
-                raw_scenes = response.get("scenes")
-                if isinstance(raw_scenes, list):
-                    for item in raw_scenes:
-                        if isinstance(item, dict) and isinstance(item.get("sceneName"), str):
-                            scenes.append(item["sceneName"])
-                current_name = response.get("currentProgramSceneName")
-                if isinstance(current_name, str):
-                    current = current_name
-                break
+                return response if isinstance(response, dict) else {}
+        except socket.timeout:
+            raise _ProbeFailure(
+                "timeout",
+                f"Timed out talking to OBS at {self.host}:{self.port}. Check the OBS WebSocket server settings.",
+            ) from None
+        except _ProbeFailure:
+            raise
+        except OSError as exc:
+            raise _ProbeFailure(
+                "connection_error", f"OBS connection error at {self.host}:{self.port}: {exc}"
+            ) from None
+
+
+def probe_obs(
+    host: str,
+    port: int = 4455,
+    *,
+    password: Optional[str] = None,
+    tls: bool = False,
+    timeout: float = 2.0,
+    request_id: str = "streamkit-setup-1",
+) -> ObsProbeResult:
+    """Connect to OBS WebSocket 5 and read the scene list without changing OBS."""
+    host, port = _validate_target(host, port)
+    _validate_timeout(timeout)
+    if password is not None and not isinstance(password, str):
+        raise ValueError("password must be a string or None")
+    started = time.monotonic()
+    session: Optional[_ObsSession] = None
+    try:
+        session = _ObsSession(host, port, password=password, tls=tls, timeout=timeout)
+        with session:
+            response = session.request("GetSceneList", request_id=request_id)
+            if not isinstance(response, dict):
+                raise _ProbeFailure("protocol_error", "OBS returned an empty scene list response")
+            scenes: List[str] = []
+            raw_scenes = response.get("scenes")
+            if isinstance(raw_scenes, list):
+                for item in raw_scenes:
+                    if isinstance(item, dict) and isinstance(item.get("sceneName"), str):
+                        scenes.append(item["sceneName"])
+            current_name = response.get("currentProgramSceneName")
+            current = current_name if isinstance(current_name, str) else None
             return ObsProbeResult(
                 ok=True,
                 host=host,
                 port=port,
                 tls=bool(tls),
-                obs_websocket_version=version,
-                rpc_version=rpc_version,
-                authenticated=authenticated,
+                obs_websocket_version=session.version,
+                rpc_version=session.rpc_version,
+                authenticated=session.authenticated,
                 scenes=tuple(scenes),
                 current_scene=current,
                 elapsed_ms=(time.monotonic() - started) * 1000.0,
             )
-        except socket.timeout:
-            raise _ProbeFailure("timeout", f"Timed out talking to OBS at {host}:{port}. Check the OBS WebSocket server settings.") from None
-        except _ProbeFailure:
-            raise
-        except OSError as exc:
-            raise _ProbeFailure("connection_error", f"OBS connection error at {host}:{port}: {exc}") from None
     except _ProbeFailure as failure:
         return ObsProbeResult(
             ok=False,
             host=host,
             port=port,
             tls=bool(tls),
-            obs_websocket_version=version,
-            rpc_version=rpc_version,
-            authenticated=authenticated,
+            obs_websocket_version=session.version if session else None,
+            rpc_version=session.rpc_version if session else None,
+            authenticated=session.authenticated if session else False,
             error=failure.message,
             error_code=failure.code,
             elapsed_ms=(time.monotonic() - started) * 1000.0,
         )
-    finally:
-        if sock is not None:
-            try:
-                sock.close()
-            except OSError:
-                pass
+
+
+def switch_obs_scene(
+    host: str,
+    port: int = 4455,
+    *,
+    scene: str,
+    password: Optional[str] = None,
+    tls: bool = False,
+    timeout: float = 2.0,
+    request_id: str = "streamkit-scene-1",
+) -> ObsProbeResult:
+    """Switch the active OBS program scene through obs-websocket 5.
+
+    The caller must enforce the user's explicit opt-in before calling this
+    function. Authentication failures and OBS rejections are returned as a
+    failed result; the password is never included in error messages.
+    """
+    host, port = _validate_target(host, port)
+    _validate_timeout(timeout)
+    if password is not None and not isinstance(password, str):
+        raise ValueError("password must be a string or None")
+    target = _validate_scene(scene)
+    started = time.monotonic()
+    session: Optional[_ObsSession] = None
+    try:
+        session = _ObsSession(host, port, password=password, tls=tls, timeout=timeout)
+        with session:
+            session.request(
+                "SetCurrentProgramScene",
+                {"sceneName": target},
+                request_id=request_id,
+            )
+            return ObsProbeResult(
+                ok=True,
+                host=host,
+                port=port,
+                tls=bool(tls),
+                obs_websocket_version=session.version,
+                rpc_version=session.rpc_version,
+                authenticated=session.authenticated,
+                current_scene=target,
+                elapsed_ms=(time.monotonic() - started) * 1000.0,
+            )
+    except _ProbeFailure as failure:
+        return ObsProbeResult(
+            ok=False,
+            host=host,
+            port=port,
+            tls=bool(tls),
+            obs_websocket_version=session.version if session else None,
+            rpc_version=session.rpc_version if session else None,
+            authenticated=session.authenticated if session else False,
+            error=failure.message,
+            error_code=failure.code,
+            elapsed_ms=(time.monotonic() - started) * 1000.0,
+        )
