@@ -53,6 +53,15 @@ from .presets import (
     recommend_preset,
     recommend_square_preset,
 )
+from .config import (
+    ENV_PRESETS_MAX,
+    ENV_RECORDINGS_TEMPLATE,
+    ENV_WATCHDOG_DROP,
+    ENV_WATCHDOG_RECOVER,
+    load_config,
+    resolve_config_path,
+    resolve_setting,
+)
 from .plugins import discover_plugins, format_plugin_table
 from .recordings import (
     DEFAULT_TEMPLATE as DEFAULT_RECORDINGS_TEMPLATE,
@@ -271,6 +280,13 @@ def _print_watchdog_json(events: List[WatchEvent], summary: WatchRunSummary) -> 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="streamkit", description="Offline helpers for IRL streaming and OBS")
     parser.add_argument("--version", action="version", version=f"streamkit {__version__}")
+    parser.add_argument(
+        "--config",
+        dest="tool_config",
+        default=None,
+        metavar="PATH",
+        help="path to the non-secret tool config JSON file (overrides STREAMKIT_CONFIG)",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_parse = sub.add_parser("parse", help="validate an ingest URL and print its parts")
@@ -350,7 +366,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FILE",
         help="list built-in presets and custom presets from a local JSON profiles file",
     )
-    p_presets.add_argument("--max-kbps", type=int, default=None)
+    p_presets.add_argument("--max-kbps", type=int, default=None, help="ceiling in kbps (default: config or no ceiling)")
     orientation = p_presets.add_mutually_exclusive_group()
     orientation.add_argument("--portrait", action="store_true", help="recommend a vertical (portrait) preset")
     orientation.add_argument("--square", action="store_true", help="recommend a square 1080 x 1080 preset")
@@ -379,8 +395,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_dash.add_argument("--tls-key", default=None, help="TLS private key PEM file for HTTPS")
 
     p_watchdog = sub.add_parser("watchdog", help="read heartbeat lines from stdin and print BRB actions")
-    p_watchdog.add_argument("--drop-after", type=float, default=5.0, help="seconds down before show_brb")
-    p_watchdog.add_argument("--recover-after", type=float, default=3.0, help="seconds healthy before hide_brb")
+    p_watchdog.add_argument("--drop-after", type=float, default=None, help="seconds down before show_brb (default: config or 5)")
+    p_watchdog.add_argument("--recover-after", type=float, default=None, help="seconds healthy before hide_brb (default: config or 3)")
     p_watchdog.add_argument("--silence-timeout", type=float, metavar="SECONDS",
                             help="show BRB when an open heartbeat stream falls silent after a heartbeat (live text input only)")
     p_watchdog.add_argument(
@@ -400,6 +416,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_plugins_list.add_argument("--json", action="store_true", help="print machine-readable JSON")
 
+    p_config = sub.add_parser("config", help="inspect and validate the non-secret CLI tool config")
+    config_sub = p_config.add_subparsers(dest="config_command", required=True)
+    for config_command, config_help in (
+        ("path", "print the resolved config file path"),
+        ("show", "show the resolved config path and effective safe values"),
+        ("validate", "validate the config file and report errors"),
+    ):
+        p_config_cmd = config_sub.add_parser(config_command, help=config_help)
+        p_config_cmd.add_argument("--config", dest="sub_config", default=None, metavar="PATH", help="config file path")
+        p_config_cmd.add_argument("--json", action="store_true", help="print machine-readable JSON")
+
     p_recordings = sub.add_parser("recordings", help="organize local recording files")
     recordings_sub = p_recordings.add_subparsers(dest="recordings_command", required=True)
     p_rec_org = recordings_sub.add_parser(
@@ -410,10 +437,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec_org.add_argument("--dest", required=True, help="destination root folder")
     p_rec_org.add_argument(
         "--template",
-        default=DEFAULT_RECORDINGS_TEMPLATE,
+        default=None,
         help=(
             "relative destination template with {date}, {year}, {month}, {day}, "
-            "{time}, {stem} and {ext} (default: {date}/{stem}{ext}; {ext} includes the dot)"
+            "{time}, {stem} and {ext} (default: config or {date}/{stem}{ext}; {ext} includes the dot)"
         ),
     )
     p_rec_org.add_argument(
@@ -1107,6 +1134,50 @@ def main(argv: Optional[List[str]] = None) -> int:
             serve.extend(["--tls-key", args.tls_key])
         return serve_dashboard(serve)
     try:
+        if args.command == "config":
+            explicit = args.sub_config if args.sub_config is not None else args.tool_config
+            if args.config_command == "path":
+                path, is_explicit = resolve_config_path(explicit)
+                payload = {"path": str(path), "explicit": is_explicit, "exists": path.is_file()}
+                if args.json:
+                    print(json.dumps(payload, indent=2))
+                else:
+                    print(path)
+                return 0
+            loaded = load_config(explicit)
+            if args.config_command == "show":
+                payload = {
+                    "path": str(loaded.path),
+                    "explicit": loaded.explicit,
+                    "exists": loaded.exists,
+                    "config": loaded.data,
+                }
+                if args.json:
+                    print(json.dumps(payload, indent=2))
+                else:
+                    print(f"Config path: {loaded.path}")
+                    print("File: present" if loaded.exists else "File: not found (using built-in defaults)")
+                    print(f"schema_version: {loaded.data['schema_version']}")
+                    tools = loaded.data["tools"]
+                    print(f"watchdog.drop_after: {tools['watchdog']['drop_after']}")
+                    print(f"watchdog.recover_after: {tools['watchdog']['recover_after']}")
+                    print(f"presets.max_kbps: {tools['presets']['max_kbps']}")
+                    print(f"recordings.template: {tools['recordings']['template']}")
+                return 0
+            payload = {
+                "path": str(loaded.path),
+                "explicit": loaded.explicit,
+                "exists": loaded.exists,
+                "valid": True,
+                "config": loaded.data,
+            }
+            if args.json:
+                print(json.dumps(payload, indent=2))
+            elif loaded.exists:
+                print(f"Config is valid: {loaded.path}")
+            else:
+                print(f"Config file not found at {loaded.path}; built-in defaults are valid.")
+            return 0
         if args.command == "setup":
             return _run_setup_command(args)
         elif args.command == "connect":
@@ -1200,6 +1271,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             else:
                 preset = recommend_preset(args.height, args.fps)
 
+            loaded = load_config(args.tool_config)
+            max_kbps = resolve_setting(
+                loaded, "presets", "max_kbps", cli_value=args.max_kbps, env_var=ENV_PRESETS_MAX
+            )
             out = {
                 "name": preset.name,
                 "width": preset.width,
@@ -1208,7 +1283,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 "video_kbps": preset.video_kbps,
                 "audio_kbps": preset.audio_kbps,
                 "total_kbps": preset.total_kbps,
-                "warnings": check_ceiling(preset.total_kbps, args.max_kbps),
+                "warnings": check_ceiling(preset.total_kbps, max_kbps),
             }
             print(json.dumps(out, indent=2))
         elif args.command == "brb":
@@ -1228,9 +1303,16 @@ def main(argv: Optional[List[str]] = None) -> int:
                 raise ValueError(
                     "--silence-timeout is for live input only and cannot be combined with --heartbeats"
                 )
+            loaded = load_config(args.tool_config)
+            drop_after = resolve_setting(
+                loaded, "watchdog", "drop_after", cli_value=args.drop_after, env_var=ENV_WATCHDOG_DROP
+            )
+            recover_after = resolve_setting(
+                loaded, "watchdog", "recover_after", cli_value=args.recover_after, env_var=ENV_WATCHDOG_RECOVER
+            )
             dog = StreamWatchdog(
-                drop_after_s=args.drop_after,
-                recover_after_s=args.recover_after,
+                drop_after_s=drop_after,
+                recover_after_s=recover_after,
                 silence_timeout_s=args.silence_timeout,
             )
             events: Optional[List[WatchEvent]] = [] if args.json else None
@@ -1252,10 +1334,14 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(format_plugin_table(result))
             return 0
         elif args.command == "recordings":
+            loaded = load_config(args.tool_config)
+            template = resolve_setting(
+                loaded, "recordings", "template", cli_value=args.template, env_var=ENV_RECORDINGS_TEMPLATE
+            )
             result = organize_recordings(
                 args.source,
                 args.dest,
-                template=args.template,
+                template=template,
                 apply=args.apply,
                 date_pattern=args.date_pattern,
             )

@@ -148,6 +148,7 @@ The dashboard renders real local backend state and measured monitoring data. Con
 - **Custom JSON preset profiles**: `streamkit presets --profiles FILE` lists built-in and user-defined encoder targets with their source. Strict validation rejects missing or unknown fields, out-of-range values, bad bitrate ordering and duplicate names (including built-in names) with clear entry/field errors; see the [schema and example](docs/presets.md#user-defined-json-preset-profiles) and [docs/examples/preset-profiles.json](docs/examples/preset-profiles.json).
 - **obs-websocket 5 helpers**: build Identify payloads (op 1), including the SHA-256 + Base64 authentication string, and obs-websocket URLs.
 - **BRB scene collection generator**: creates an OBS Scene Collection JSON with `Live` and `BRB` scenes (text + optional image source).
+- **Non-secret CLI config** (`streamkit config path|show|validate`): versioned JSON defaults for watchdog timings, preset ceiling and recordings template, with strict schema validation, rejection of secret-like keys and URLs, platform default paths, `--config`/`STREAMKIT_CONFIG` overrides and CLI > environment > file > built-in precedence. See [CLI configuration](#cli-configuration).
 - **Local plugin discovery** (`streamkit plugins list`): scans `~/.streamkit/plugins` (override with `STREAMKIT_PLUGINS_DIR` or `--dir`) for trusted local plugins with a strict `plugin.json` manifest. The `register(api)` hook can register read-only tool metadata; broken, invalid or duplicate plugins are reported and skipped without tracebacks, and the CLI supports a table or `--json`. Plugins run local Python with your permissions; nothing is downloaded. See [local plugins](docs/PLUGINS.md) and the [example plugin](examples/plugins/hello/README.md).
 - **Recordings organizer** (`streamkit recordings organize`): offline, standard-library sorting of local `.mkv`, `.mp4`, `.flv`, `.mov` and `.ts` recordings into a templated folder layout (`{date}`, `{year}`, `{month}`, `{day}`, `{time}`, `{stem}`, `{ext}`). Dry-run is the default; `--apply` moves files without overwriting, reports conflicts and same-folder skips, aborts on planning errors, handles cross-device copies safely and prints JSON with `--json`. See [Recordings organizer](docs/recordings.md).
 - **Stream-drop watchdog**: read text heartbeats with `streamkit watchdog` and emit show/hide BRB actions, or replay JSON Lines logs with `--heartbeats FILE` (use `-` for stdin). Use `--silence-timeout SECONDS` to detect stalled live heartbeat producers, and `--json` for structured events plus a run summary with counts, transitions and downtime durations. [Heartbeat reference](docs/watchdog.md)
@@ -170,6 +171,43 @@ The dashboard renders real local backend state and measured monitoring data. Con
 | macOS arm64 | Yes: desktop `.zip` and portable `.tar.gz` (built and smoke-tested by the release workflow) | Yes (Python 3.9+) |
 
 Standalone binaries bundle Python 3.11 and need no separate Python installation. CI runs the unit tests on Ubuntu with Python 3.9–3.13; the release workflow runs the full test suite and smoke-tests every built binary without a Python environment.
+
+## CLI configuration
+
+StreamKit reads an optional versioned **non-secret** JSON file for CLI tool defaults. Built-in behavior stays unchanged when no file exists. The supported schema (`schema_version: 1`) is shown in [docs/examples/config.json](docs/examples/config.json):
+
+```json
+{
+  "schema_version": 1,
+  "tools": {
+    "watchdog": {"drop_after": 5.0, "recover_after": 3.0},
+    "presets": {"max_kbps": 7500},
+    "recordings": {"template": "{year}/{month}/{date}/{stem}{ext}"}
+  }
+}
+```
+
+| Setting | Type | Built-in | Environment override |
+| --- | --- | --- | --- |
+| `tools.watchdog.drop_after` | finite number > 0 (seconds) | `5.0` | `STREAMKIT_WATCHDOG_DROP_AFTER` |
+| `tools.watchdog.recover_after` | finite number > 0 (seconds) | `3.0` | `STREAMKIT_WATCHDOG_RECOVER_AFTER` |
+| `tools.presets.max_kbps` | positive integer or `null` | `null` | `STREAMKIT_PRESETS_MAX_KBPS` |
+| `tools.recordings.template` | valid recordings template | `"{date}/{stem}{ext}"` | `STREAMKIT_RECORDINGS_TEMPLATE` |
+
+Config file paths: on Windows `%APPDATA%\StreamKit\config.json`; on Linux/macOS `$XDG_CONFIG_HOME/streamkit/config.json` when set, otherwise `~/.config/streamkit/config.json`. Override the path with `STREAMKIT_CONFIG`, or with the global `--config PATH` option placed before the command (the `config` subcommands also accept `--config PATH`).
+
+Precedence is **CLI flag > environment variable > config file > built-in default**. For example:
+
+```bash
+streamkit --config docs/examples/config.json config path
+streamkit config show
+streamkit config validate
+streamkit config validate --json
+streamkit --config docs/examples/config.json presets 1080 60
+streamkit watchdog --heartbeats heartbeats.jsonl --json
+```
+
+`config path` prints the resolved path; `config show` prints the path and effective safe values; `config validate` exits 2 with the file path and field name for malformed JSON, unsupported schema versions, unknown fields/tools, wrong types or invalid ranges. Missing default files use built-in defaults; an explicitly requested missing file (via `--config` or `STREAMKIT_CONFIG`) is an error. Secrets are not supported: keys such as `token`, `password`, `passphrase` or `stream_key`, and URL values, are rejected. Never store stream keys, tokens, passwords or Twitch credentials in this file. Preset profile files and Twitch tokens remain separate features.
 
 ## CLI examples
 
@@ -203,6 +241,7 @@ streamkit manage stop
 printf '0 ok\n6 fail\n11 fail\n' | streamkit watchdog --drop-after 5
 streamkit watchdog --heartbeats heartbeats.jsonl --json
 streamkit plugins list --dir examples/plugins
+streamkit config validate --json
 # Plan a recordings sort first; add --apply to move files
 streamkit recordings organize D:/Recordings --dest D:/VODs
 streamkit recordings organize D:/Recordings --dest D:/VODs --apply --json

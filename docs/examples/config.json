@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "tools": {
+    "watchdog": {
+      "drop_after": 5.0,
+      "recover_after": 3.0
+    },
+    "presets": {
+      "max_kbps": 7500
+    },
+    "recordings": {
+      "template": "{year}/{month}/{date}/{stem}{ext}"
+    }
+  }
+}
