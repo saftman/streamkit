@@ -53,6 +53,7 @@ from .presets import (
     recommend_preset,
     recommend_square_preset,
 )
+from .plugins import discover_plugins, format_plugin_table
 from .recordings import (
     DEFAULT_TEMPLATE as DEFAULT_RECORDINGS_TEMPLATE,
     format_recordings_plan,
@@ -388,6 +389,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="replay JSON Lines heartbeats from FILE (or - for stdin) using recorded timestamps",
     )
     p_watchdog.add_argument("--json", action="store_true", help="write events and a run summary as JSON instead of action lines")
+
+    p_plugins = sub.add_parser("plugins", help="list locally installed plugins")
+    plugins_sub = p_plugins.add_subparsers(dest="plugins_command", required=True)
+    p_plugins_list = plugins_sub.add_parser("list", help="discover local plugins and show their status")
+    p_plugins_list.add_argument(
+        "--dir",
+        default=None,
+        help="plugin directory (default: STREAMKIT_PLUGINS_DIR or ~/.streamkit/plugins)",
+    )
+    p_plugins_list.add_argument("--json", action="store_true", help="print machine-readable JSON")
 
     p_recordings = sub.add_parser("recordings", help="organize local recording files")
     recordings_sub = p_recordings.add_subparsers(dest="recordings_command", required=True)
@@ -1233,6 +1244,13 @@ def main(argv: Optional[List[str]] = None) -> int:
                 _watchdog_with_silence(dog, events=events, summary=summary)
             if args.json:
                 _print_watchdog_json(events or [], summary)
+        elif args.command == "plugins":
+            result = discover_plugins(args.dir)
+            if args.json:
+                print(json.dumps(result, indent=2))
+            else:
+                print(format_plugin_table(result))
+            return 0
         elif args.command == "recordings":
             result = organize_recordings(
                 args.source,

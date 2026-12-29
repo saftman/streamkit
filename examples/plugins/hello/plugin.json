@@ -1,0 +1,8 @@
+{
+  "name": "hello",
+  "version": "0.1.0",
+  "description": "Example StreamKit plugin that registers read-only tool metadata.",
+  "api_version": 1,
+  "author": "StreamKit contributors",
+  "entry": "plugin.py"
+}

@@ -148,6 +148,7 @@ The dashboard renders real local backend state and measured monitoring data. Con
 - **Custom JSON preset profiles**: `streamkit presets --profiles FILE` lists built-in and user-defined encoder targets with their source. Strict validation rejects missing or unknown fields, out-of-range values, bad bitrate ordering and duplicate names (including built-in names) with clear entry/field errors; see the [schema and example](docs/presets.md#user-defined-json-preset-profiles) and [docs/examples/preset-profiles.json](docs/examples/preset-profiles.json).
 - **obs-websocket 5 helpers**: build Identify payloads (op 1), including the SHA-256 + Base64 authentication string, and obs-websocket URLs.
 - **BRB scene collection generator**: creates an OBS Scene Collection JSON with `Live` and `BRB` scenes (text + optional image source).
+- **Local plugin discovery** (`streamkit plugins list`): scans `~/.streamkit/plugins` (override with `STREAMKIT_PLUGINS_DIR` or `--dir`) for trusted local plugins with a strict `plugin.json` manifest. The `register(api)` hook can register read-only tool metadata; broken, invalid or duplicate plugins are reported and skipped without tracebacks, and the CLI supports a table or `--json`. Plugins run local Python with your permissions; nothing is downloaded. See [local plugins](docs/PLUGINS.md) and the [example plugin](examples/plugins/hello/README.md).
 - **Recordings organizer** (`streamkit recordings organize`): offline, standard-library sorting of local `.mkv`, `.mp4`, `.flv`, `.mov` and `.ts` recordings into a templated folder layout (`{date}`, `{year}`, `{month}`, `{day}`, `{time}`, `{stem}`, `{ext}`). Dry-run is the default; `--apply` moves files without overwriting, reports conflicts and same-folder skips, aborts on planning errors, handles cross-device copies safely and prints JSON with `--json`. See [Recordings organizer](docs/recordings.md).
 - **Stream-drop watchdog**: read text heartbeats with `streamkit watchdog` and emit show/hide BRB actions, or replay JSON Lines logs with `--heartbeats FILE` (use `-` for stdin). Use `--silence-timeout SECONDS` to detect stalled live heartbeat producers, and `--json` for structured events plus a run summary with counts, transitions and downtime durations. [Heartbeat reference](docs/watchdog.md)
 - **Twitch IRC parser** (`streamkit.twitch_irc`): an offline parser for IRCv3 tags, Twitch tag escapes, PING/numeric lines and normalized PRIVMSG fields (channel, user, display name, badges, message, emote IDs). No sockets or OAuth.
@@ -201,6 +202,7 @@ streamkit manage status
 streamkit manage stop
 printf '0 ok\n6 fail\n11 fail\n' | streamkit watchdog --drop-after 5
 streamkit watchdog --heartbeats heartbeats.jsonl --json
+streamkit plugins list --dir examples/plugins
 # Plan a recordings sort first; add --apply to move files
 streamkit recordings organize D:/Recordings --dest D:/VODs
 streamkit recordings organize D:/Recordings --dest D:/VODs --apply --json
@@ -257,6 +259,7 @@ Run `streamkit dashboard --host 127.0.0.1 --port 8765` for local use. Use `--reg
 - [Watchdog heartbeat reference](docs/watchdog.md)
 - [Recordings organizer](docs/recordings.md)
 - [Dashboard design system guide](docs/DESIGN_SYSTEM.md)
+- [Local plugins](docs/PLUGINS.md)
 
 `streamkit parse` prints raw URL parts, including the stream key. Use `streamkit mask` for a URL or `streamkit parse --mask` for JSON. Inspect hostnames and visible suffixes before sharing.
 
@@ -381,7 +384,7 @@ These notes describe current source builds. See [v1.0.0 release notes and workar
 - **Relay.** The CLI can [install and manage MediaMTX](docs/guides/streamkit-connect.md). Downloading a configuration in the dashboard does not start it. The private phone profile restricts publishing to one address and playback to the local PC. The general relay profile accepts RTMP and SRT, with no RTMPS listener. Keep it off the public internet. Remote monitoring requires an explicit loopback tunnel.
 - **Privacy.** Keep setup.json, relay YAML, QR codes, copied URLs, OBS scenes and logs private. The local dashboard can display addresses. Share only reviewed, redacted reports. [Private setup and backup access](docs/guides/irl-pro.md).
 - **OBS.** The dashboard shows confirmed state, but some controls are still not connected. Live scene discovery and local SRT video playback were tested on Windows. First-run setup can switch the OBS program scene manually only after the explicit opt-in; automatic live scene changes, encoder start/stop and remote OBS tests remain open. The reliability library produces scene requests. The BRB collection uses Windows text sources. Check imported scenes before streaming.
-- **Monitoring.** History reads stored sessions. Automatic capture, dashboard plugin management, external alert delivery and a reliability CLI remain open; the offline recordings organizer (`streamkit recordings organize`) is available. Windows network throughput, SRT jitter and RTMP packet timing/loss are unavailable. Synthetic relay tests are not production benchmarks.
+- **Monitoring.** History reads stored sessions. Automatic capture, dashboard plugin management, external alert delivery and a reliability CLI remain open; the offline recordings organizer (`streamkit recordings organize`) and local plugin discovery (`streamkit plugins list`) are available. Windows network throughput, SRT jitter and RTMP packet timing/loss are unavailable. Synthetic relay tests are not production benchmarks.
 - **Distribution.** No official Docker image, PyPI package, auto-update or signed binaries yet. Keep the dashboard on loopback. Further browser hardening is tracked in [#28](https://github.com/saftman/streamkit/issues/28).
 
 ## Roadmap
