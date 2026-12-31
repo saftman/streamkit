@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29",
+  "updated_at": "2026-12-30",
   "repository": {
     "full_name": "saftman/streamkit",
     "html_url": "https://github.com/saftman/streamkit",
@@ -19,7 +19,7 @@
   },
   "totals": {
     "contributors": 13,
-    "merged_prs": 159,
+    "merged_prs": 160,
     "issues_patched": 59,
     "stars": 3,
     "forks": 16
