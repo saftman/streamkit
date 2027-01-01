@@ -458,7 +458,7 @@ If StreamKit saves you time, star the repository or share [the first-stream guid
 Thank you to everyone who contributed to StreamKit. This table is generated automatically from merged pull requests and their linked closing issues. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the full list and credit rules.
 
 <!-- contributors:start -->
-_Generated automatically from merged pull requests through 2026-12-30. "Issues patched" counts unique issues linked with closing references such as `Fixes #12`._
+_Generated automatically from merged pull requests through 2026-12-31. "Issues patched" counts unique issues linked with closing references such as `Fixes #12`._
 
 | Contributor | Merged PRs | Issues patched | Recent merged PRs |
 | --- | ---: | ---: | --- |

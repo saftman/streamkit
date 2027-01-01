@@ -9,7 +9,7 @@ This list credits real, merged contributions. If your work was merged and you ar
 This table is generated automatically from merged pull requests and their linked closing issues. It includes maintainers and automation accounts. "Issues patched" counts unique issues linked to a contributor's merged pull requests with closing references.
 
 <!-- contributors:start -->
-_Generated automatically from merged pull requests through 2026-12-30. "Issues patched" counts unique issues linked with closing references such as `Fixes #12`._
+_Generated automatically from merged pull requests through 2026-12-31. "Issues patched" counts unique issues linked with closing references such as `Fixes #12`._
 
 | Contributor | Merged PRs | Issues patched | Recent merged PRs |
 | --- | ---: | ---: | --- |
