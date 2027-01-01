@@ -11,7 +11,7 @@
   --text: #e8eef5;
   --text-soft: #c3cedc;
   --muted: #91a0b3;
-  --muted-dim: #6f7e91;
+  --muted-dim: #91a0b3;
   --accent: #5b9dff;
   --accent-strong: #3d84ec;
   --accent-soft: rgba(91, 157, 255, 0.12);
@@ -400,7 +400,7 @@ table.data tbody tr:hover td { background: rgba(31, 41, 53, 0.4); }
 /* Forms */
 input[type="text"], input[type="password"], input[type="number"], input[type="search"], select, textarea {
   width: 100%; min-height: 36px; padding: 7px 10px;
-  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md);
+background: var(--bg); border: 1px solid #6f7e91; border-radius: var(--radius-md);
   color: var(--text); font-size: var(--text-base); transition: border-color var(--transition), box-shadow var(--transition);
 }
 input::placeholder, textarea::placeholder { color: var(--muted-dim); }
