@@ -106,8 +106,11 @@ def check_dependency(name: str) -> Dict[str, Any]:
     return {"status": "missing", "path": None}
 
 
-def check_ports(config: SetupConfig, *, host: str = "0.0.0.0") -> List[Dict[str, Any]]:
-    """Report whether the configured local ingest and API ports can be bound."""
+def check_ports(config: SetupConfig, *, host: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Report bind availability for a local relay, or an empty list for a remote relay."""
+    if config.deployment != "local":
+        return []
+    ingest_host = config.listen_host if host is None else host
     entries = [
         ("rtmp", "tcp", config.rtmp_port),
         ("srt", "udp", config.srt_port),
@@ -116,7 +119,7 @@ def check_ports(config: SetupConfig, *, host: str = "0.0.0.0") -> List[Dict[str,
     ]
     results: List[Dict[str, Any]] = []
     for name, kind, port in entries:
-        bind_host = "127.0.0.1" if name in ("api", "metrics") else host
+        bind_host = "127.0.0.1" if name in ("api", "metrics") else ingest_host
         free = port_is_free(bind_host, port, kind=kind)
         results.append(
             {

@@ -262,6 +262,25 @@ class ConnectReportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             connect.build_connect_report(make_config(), scenario="teleport", local_addresses=ADDRESSES)
 
+    def test_ports_follow_configured_listener_and_keep_control_ports_local(self):
+        config = make_config(listen_host="::1")
+        with mock.patch("streamkit.connect.port_is_free", return_value=True) as probe:
+            report = self.report(config)
+        probe.assert_has_calls([
+            mock.call("::1", config.rtmp_port, kind="tcp"),
+            mock.call("::1", config.srt_port, kind="udp"),
+            mock.call("127.0.0.1", config.api_port, kind="tcp"),
+            mock.call("127.0.0.1", config.metrics_port, kind="tcp"),
+        ])
+        self.assertEqual(len(report["detected"]["ports"]), 4)
+
+    def test_remote_relay_does_not_probe_local_relay_ports(self):
+        config = make_config(deployment="vps")
+        with mock.patch("streamkit.connect.port_is_free") as probe:
+            report = self.report(config)
+        probe.assert_not_called()
+        self.assertEqual(report["detected"]["ports"], [])
+
     def test_report_has_security_notes_and_no_secrets(self):
         report = self.report(public_host="home.example.org", scenario="remote")
         text = json.dumps(report)
