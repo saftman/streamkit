@@ -9,7 +9,7 @@ This list credits real, merged contributions. If your work was merged and you ar
 This table is generated automatically from merged pull requests and their linked closing issues. It includes maintainers and automation accounts. "Issues patched" counts unique issues linked to a contributor's merged pull requests with closing references.
 
 <!-- contributors:start -->
-_Generated automatically from merged pull requests through 2026-12-31. "Issues patched" counts unique issues linked with closing references such as `Fixes #12`._
+_Generated automatically from merged pull requests through 2027-01-01. "Issues patched" counts unique issues linked with closing references such as `Fixes #12`._
 
 | Contributor | Merged PRs | Issues patched | Recent merged PRs |
 | --- | ---: | ---: | --- |
@@ -26,7 +26,7 @@ _Generated automatically from merged pull requests through 2026-12-31. "Issues p
 | <img src="https://avatars.githubusercontent.com/u/140731900?v=4" width="32" height="32" alt=""> <a href="https://github.com/zaiduuxd">@zaiduuxd</a> | 5 | 1<br><sub><a href="https://github.com/saftman/streamkit/issues/63">#63</a></sub> | <a href="https://github.com/saftman/streamkit/pull/153">#153</a> · <a href="https://github.com/saftman/streamkit/pull/124">#124</a> · <a href="https://github.com/saftman/streamkit/pull/119">#119</a> · <a href="https://github.com/saftman/streamkit/pull/114">#114</a> · <a href="https://github.com/saftman/streamkit/pull/100">#100</a> |
 | <img src="https://avatars.githubusercontent.com/u/162955781?u=6cca8bd5497bc611c63c8eba874ac72f319e40c9&amp;v=4" width="32" height="32" alt=""> <a href="https://github.com/shi1720">@shi1720</a> | 1 | 1<br><sub><a href="https://github.com/saftman/streamkit/issues/136">#136</a></sub> | <a href="https://github.com/saftman/streamkit/pull/154">#154</a> |
 | <img src="https://avatars.githubusercontent.com/u/333356535?v=4" width="32" height="32" alt=""> <a href="https://github.com/parigupta4213-dotcom">@parigupta4213-dotcom</a> | 1 | 0 | <a href="https://github.com/saftman/streamkit/pull/280">#280</a> |
-| <img src="https://avatars.githubusercontent.com/in/29110?v=4" width="32" height="32" alt=""> <a href="https://github.com/apps/dependabot">dependabot[bot]</a> | 3 | 0 | <a href="https://github.com/saftman/streamkit/pull/13">#13</a> · <a href="https://github.com/saftman/streamkit/pull/14">#14</a> · <a href="https://github.com/saftman/streamkit/pull/12">#12</a> |
+| <img src="https://avatars.githubusercontent.com/in/29110?v=4" width="32" height="32" alt=""> <a href="https://github.com/apps/dependabot">dependabot[bot]</a> | 4 | 0 | <a href="https://github.com/saftman/streamkit/pull/292">#292</a> · <a href="https://github.com/saftman/streamkit/pull/13">#13</a> · <a href="https://github.com/saftman/streamkit/pull/14">#14</a> · <a href="https://github.com/saftman/streamkit/pull/12">#12</a> |
 <!-- contributors:end -->
 
 ## How contributions are credited
