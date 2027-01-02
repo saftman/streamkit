@@ -19,7 +19,7 @@
   },
   "totals": {
     "contributors": 13,
-    "merged_prs": 164,
+    "merged_prs": 165,
     "issues_patched": 59,
     "stars": 3,
     "forks": 16
@@ -184,6 +184,38 @@
       ]
     },
     {
+      "login": "diyaahh-18",
+      "avatar_url": "https://avatars.githubusercontent.com/u/200830140?v=4",
+      "profile_url": "https://github.com/diyaahh-18",
+      "contributions": 3,
+      "merged_prs": 3,
+      "issues_patched": 2,
+      "role": "Contributor",
+      "is_bot": false,
+      "is_founder": false,
+      "is_lead_designer": false,
+      "recent_prs": [
+        {
+          "number": 294,
+          "title": "fix: improve dashboard text and input border contrast",
+          "url": "https://github.com/saftman/streamkit/pull/294",
+          "merged_at": "2027-01-01T17:09:15Z"
+        },
+        {
+          "number": 194,
+          "title": "feat: use empty-state kit in Alerts (Fixes #175)",
+          "url": "https://github.com/saftman/streamkit/pull/194",
+          "merged_at": "2026-12-27T14:32:27Z"
+        },
+        {
+          "number": 167,
+          "title": "docs: add dashboard empty-state design kit (Fixes #68)",
+          "url": "https://github.com/saftman/streamkit/pull/167",
+          "merged_at": "2026-12-27T13:08:22Z"
+        }
+      ]
+    },
+    {
       "login": "ShashankS1011",
       "avatar_url": "https://avatars.githubusercontent.com/u/90891533?v=4",
       "profile_url": "https://github.com/ShashankS1011",
@@ -244,38 +276,6 @@
           "title": "docs: add a tested CLI subcommand contributor recipe",
           "url": "https://github.com/saftman/streamkit/pull/113",
           "merged_at": "2026-12-26T20:44:49Z"
-        }
-      ]
-    },
-    {
-      "login": "diyaahh-18",
-      "avatar_url": "https://avatars.githubusercontent.com/u/200830140?v=4",
-      "profile_url": "https://github.com/diyaahh-18",
-      "contributions": 2,
-      "merged_prs": 3,
-      "issues_patched": 2,
-      "role": "Contributor",
-      "is_bot": false,
-      "is_founder": false,
-      "is_lead_designer": false,
-      "recent_prs": [
-        {
-          "number": 294,
-          "title": "fix: improve dashboard text and input border contrast",
-          "url": "https://github.com/saftman/streamkit/pull/294",
-          "merged_at": "2027-01-01T17:09:15Z"
-        },
-        {
-          "number": 194,
-          "title": "feat: use empty-state kit in Alerts (Fixes #175)",
-          "url": "https://github.com/saftman/streamkit/pull/194",
-          "merged_at": "2026-12-27T14:32:27Z"
-        },
-        {
-          "number": 167,
-          "title": "docs: add dashboard empty-state design kit (Fixes #68)",
-          "url": "https://github.com/saftman/streamkit/pull/167",
-          "merged_at": "2026-12-27T13:08:22Z"
         }
       ]
     },
